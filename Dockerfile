@@ -23,6 +23,8 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests -Djacoco.s
 
 # ---------- 3. Ejecución ----------
 FROM eclipse-temurin:25-jre-alpine
+# La imagen base puede ir atrasada con los parches de Alpine (openssl, busybox…): se actualizan al construir.
+RUN apk upgrade --no-cache
 RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
 WORKDIR /app
 # Capas separadas: las dependencias casi nunca cambian y se reutilizan entre versiones.

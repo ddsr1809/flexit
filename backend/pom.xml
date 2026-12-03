@@ -22,6 +22,14 @@
     <spring-modulith.version>2.1.1</spring-modulith.version>
     <springdoc.version>3.1.1</springdoc.version>
     <bouncycastle.version>1.85.2</bouncycastle.version>
+    <!-- Parches de seguridad por encima de lo que trae Spring Boot 4.1.1 (Trivy bloqueaba la imagen).
+         Quitar cuando el parent de Spring Boot ya traiga estas versiones o más nuevas. -->
+    <!-- Jackson 3 (tools.jackson): CVE-2026-89407, CVE-2026-89425, CVE-2026-68497, CVE-2026-91776, CVE-2026-91777 -->
+    <jackson-bom.version>3.1.7</jackson-bom.version>
+    <!-- Jackson 2 (com.fasterxml.jackson): mismas CVE -->
+    <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
+    <!-- Tomcat embebido: CVE-2026-65182 (crítica), CVE-2026-65637, CVE-2026-65905, CVE-2026-68525 -->
+    <tomcat.version>11.0.25</tomcat.version>
     <google-java-format.version>1.28.0</google-java-format.version>
     <spotless.version>3.7.0</spotless.version>
     <jacoco.version>0.8.15</jacoco.version>
