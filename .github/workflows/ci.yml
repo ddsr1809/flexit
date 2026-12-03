@@ -162,6 +162,9 @@ jobs:
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
       - name: Terraform
         working-directory: infra/terraform
+        env:
+          # validate exige api_key en el bloque provider "vultr" aunque no se conecta a nada.
+          VULTR_API_KEY: solo-para-validate
         run: |
           terraform fmt -check -recursive
           for dir in modulos/servidor preproduccion produccion; do
