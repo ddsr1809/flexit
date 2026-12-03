@@ -210,7 +210,11 @@ function Subir({ tipos }: { tipos: TipoCargaInfo[] }) {
     },
     onSuccess: (carga) => {
       void cliente.invalidateQueries({ queryKey: ['importaciones'] })
-      void navegar({ to: '/migracion/$cargaId', params: { cargaId: String(carga.id) } })
+      void navegar({
+        to: '/migracion/$cargaId',
+        params: { cargaId: String(carga.id) },
+        search: carga.repetida ? { repetida: true } : {},
+      })
     },
   })
 
