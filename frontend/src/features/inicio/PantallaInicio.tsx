@@ -21,7 +21,8 @@ export function PantallaInicio() {
           ))}
         </ul>
         <p className="mt-4 text-sm text-tenue">
-          Catálogos y contratos llegan en el hito H2; existencias y vales, en H4.
+          Contratos, lotes, materiales, existencias, vales y kardex ya están aquí; requisiciones,
+          pedidos y reportes de costo llegan en el hito H6.
         </p>
       </Tarjeta>
       <PieVersion />

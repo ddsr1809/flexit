@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 25 nov 2026 · Hito en curso: **H1 · Plataforma lista** (semanas 1 y 2)
+Última actualización: 28 nov 2026 · Hito en curso: **H9 · Estabilización** (semanas 16 y 17)
 
 ## H1 · issues 1 a 11
 
@@ -41,8 +41,464 @@
   OpenTelemetry entra con la observabilidad del mes 2.
 - Almacenamiento de objetos (S3) y respaldos con restic: en H4 (fotos de merma) y H7.
 
-## Siguiente: H2 · Catálogos y estructura (issues 12 a 16)
+## H2 · issues 12 a 16
 
-Módulos `estructura` y `catalogo`: cliente, frente, contrato, unidad de obra, prototipo, paquete y
-equivalencia Ruba ↔ RM, unidades de medida con conversión, materiales y proveedores, con API y
-pantallas; `usuario_contrato` para el alcance del residente.
+Hito en curso: **H2 · Catálogos y estructura** (semanas 3 y 4).
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 12 | estructura: cliente, frente, contrato (API + pantallas) | Hecho | `CriterioH2Test`, pantalla Contratos y Catálogos |
+| 13 | estructura: unidad de obra, tipo de unidad, prototipo; alcance por contrato | Hecho | `CriterioH2Test.elResidenteSoloVeLosLotesDeSuContrato`, `ClaveUnidadTest` |
+| 14 | estructura: paquetes, contrato_paquete y equivalencia Ruba ↔ RM | Hecho | `CriterioH2Test`, pantalla Paquetes |
+| 15 | catalogo: unidades de medida, conversiones, categorías | Hecho | `ConversionesTest`, `tools/pruebas-sql` |
+| 16 | catalogo: materiales con búsqueda y proveedores | Hecho | `CriterioH2Test`, e2e `estructura.spec.ts` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:** migraciones V003 a V005 y 19 pruebas SQL nuevas contra PostgreSQL 16 (FK
+  compuestas que impiden ligar datos de otra empresa, un lote por frente, equivalencia solo cliente
+  ↔ propio, unidades del sistema de solo lectura, búsqueda con pg_trgm, bitácora); cada consulta
+  de los repositorios corrida a mano contra una base con datos; el código nuevo compilado contra
+  firmas de las APIs; la lógica de claves de lote y conversiones; frontend (tipos, lint, 19 pruebas,
+  build) y el e2e del demo en Chrome contra una API simulada, en escritorio y teléfono.
+- **Se verifica por primera vez en CI:** compilación y pruebas del backend con Spring
+  (`CriterioH2Test`, `ModularidadTest`, `ContratoApiTest`), formato con spotless y el e2e contra
+  la app real. `frontend/openapi.json` se escribió a mano con la forma que publica springdoc: correr
+  `make api` con el backend arriba y revisar que el diff sea vacío.
+- **Criterio de aceptación de H2 pendiente de demostrar en preproducción:** capturar a mano un
+  contrato con 3 lotes y 5 materiales; el residente solo ve los lotes de su contrato. Demo: alta
+  del contrato 60-KZ7-MF6-C002-2026 con dos lotes y búsqueda de un material por nombre parcial.
+
+### Corrección de H1 encontrada al correr las pruebas por primera vez
+
+Con una sesión abierta, cada petición agotaba el pool de conexiones: leer el usuario en sesión
+carga la sesión de la base, esa conexión preguntaba otra vez por el usuario y así en cadena hasta
+tomar las 20 conexiones (`CannotGetJdbcConnectionException`, y de ahí 27 pruebas en rojo).
+`ContextoEmpresa.actual()` ya no vuelve a leer el contexto mientras lo está leyendo; la prueba es
+`ContextoEmpresaTest`. `make sql` usa el cliente de la imagen de PostgreSQL si la máquina no
+tiene `psql`.
+
+Después, dos ajustes más para Spring Boot 4 / Spring 7: `ManejadorErrores` va antes que el
+manejador de Problem Details de Boot (si no, los errores de validación salían sin `codigo` ni
+`campos`), y las pruebas de RLS y permisos revisan el mensaje de PostgreSQL en la causa raíz,
+porque Spring 7 ya no lo copia en la excepción traducida.
+
+### Decisiones de esta etapa
+
+- `usuario_contrato` quedó como `estructura.contrato_usuario` (ADR-006).
+- JdbcClient también para catálogos; versión e `If-Match` en todo cambio (ADR-007).
+- Permisos nuevos: `catalogo:editar` (compras y administración) y `estructura:ver-todo` (todos
+  menos residente). La estructura la escribe `sistema:administrar`.
+- Unidades de medida y conversiones generales son del sistema (`empresa_id` NULL), visibles para
+  todas las empresas y de solo lectura para la app; cada empresa agrega las suyas.
+- Clasificaciones de costo: las 8 razones del almacén, como catálogo fijo del sistema.
+- Nombres de materiales, clientes, proveedores y paquetes se comparan normalizados
+  (`compartido.normalizar`: sin acentos, mayúsculas, espacios simples): "CEMENTO  GRÍS" es el mismo
+  material que "Cemento gris".
+
+## H3 · issues 17 a 20 y 42 a 45
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 17 | importacion: motor de carga (subir, filas, reporte, confirmar) | Hecho | `CriterioH3Test`, pantalla Migración |
+| 42 | Esquema `migracion`, perfiles por hoja y lectura en streaming | Hecho | V006, `LibroXlsxTest`, `tools/pruebas-sql/migracion.sql` |
+| 43 | Motor de reglas: normalización, alias, cuarentena, versión de reglas, idempotencia y reversa | Hecho | `ImportadoresTest`, `CriterioH3Test` |
+| 44 | Pantallas: cargas, orden, cuarentena, alias, bitácora | Hecho | e2e `migracion.spec.ts` |
+| 18 | Importadores de frentes, contratos, lotes, prototipos y paquetes | Hecho | `ImportadoresTest` |
+| 19 | Importadores de materiales y proveedores | Hecho | `ImportadoresTest`, `CriterioH3Test` |
+| 45 | Importador de personas (SUA, destajo, almacén) con sugerencias de parecido | Hecho | `ImportadoresTest`, pantalla Personas |
+| 20 | Carga de los datos en preproducción y validación con coordinación | Pendiente: lo hace administración | `docs/runbooks/migracion-catalogos.md` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:** V006 y 13 pruebas SQL nuevas contra PostgreSQL 16 (RLS de `migracion` y
+  `persona`, idempotencia por sha256, reversa que no toca otra empresa ni borra si algo usa lo
+  creado, sin empresa no corre); el dominio (lector, reglas e importadores, Java puro) con 24
+  pruebas sobre las muestras anonimizadas; el orden de carga completo contra los **tres Excel
+  reales** en una simulación en memoria (resultados en el runbook), y que subirlos por segunda vez
+  no crea nada; el código de aplicación compilado contra firmas de las APIs de Spring; frontend
+  (tipos, lint, 25 pruebas, build) y las pantallas en Chrome contra una API simulada, en
+  escritorio y a 412 px.
+- **Se verifica por primera vez en CI:** `CriterioH3Test` (por HTTP real: orden de carga, subir el
+  mismo archivo dos veces, cuarentena, confirmar, revertir, `CARGA_EN_USO`, permisos y otra
+  empresa), el formato con spotless y el e2e contra la app real. `frontend/openapi.json` se escribió
+  a mano: correr `make api` y revisar el diff.
+
+### Decisiones de esta etapa
+
+- Lector de .xlsx propio (StAX), archivo en `migracion.archivo` hasta S3, proceso en la misma
+  petición; el segundo plano llega en H5 (ADR-008).
+- `persona` en `organizacion`, permiso `personas:administrar` (solo administración); reversa por
+  `origen_carga` con funciones `SECURITY DEFINER` (ADR-009).
+- La relación lote → contrato no está en ningún Excel: la decide coordinación en la cuarentena, por
+  manzana, o con una hoja "Lotes" (frente, contrato, manzana, lote, prototipo).
+- Paquetes: la equivalencia Ruba ↔ RM es por sección (los renglones de las dos listas no se
+  corresponden). Un concepto repetido en la misma sección es otro paquete ("… (2)").
+- Precio de referencia de materiales: ponderado sin IVA y neto de descuento desde Entradas. Los que
+  no tienen entradas con precio entran sin él (advertencia), salvo que se capture en la cuarentena.
+- Un apodo del destajo o del almacén nunca se da de alta solo; uno del SUA sí, salvo que se parezca
+  a otra persona (≥ 0.85).
+
+## H4 · issues 21 a 31
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 21 | Almacenes, saldo y kardex (esquema y repositorios) | Hecho | V007, `tools/pruebas-sql/inventario.sql` |
+| 22 | Recepción con costo promedio, conversión de unidad, descuento y flete | Hecho | `CosteoTest`, `CriterioH4Test` |
+| 23 | Vale con bloqueo de fila y costo congelado; autorización del residente o coordinación | Hecho | `CriterioH4Test` |
+| 24 | Prueba de concurrencia de 50 salidas simultáneas | Hecho | `CriterioH4Test.cincuentaSalidasSimultaneasNoDejanNegativo` |
+| 25 | Reparto entre varias unidades | Hecho | `CosteoTest`, `CriterioH4Test.unBoteRepartidoEntre18LotesSumaExacto`, `reparto.test.ts` |
+| 26 | Devolución de obra y devolución a proveedor | Hecho | `CriterioH4Test.devolverYCancelarRegresanExistenciaYCosto` |
+| 27 | Traspaso entre almacenes y reasignación entre lotes, con autorización | Hecho | pantalla Documentos |
+| 28 | Merma con foto y préstamo de herramienta | Hecho | pantalla Préstamos; `compartido.archivo` |
+| 29 | Ajuste de costo por diferencia de factura | Hecho | `CosteoTest.elAjusteDeFacturaSeDivideEntreAlmacenYVales` |
+| 30 | Conteo físico y ajuste; cierre de mes | Hecho | pantallas Conteo físico y Cierre de mes |
+| 31 | Pantallas de almacén | Hecho | e2e `inventario.spec.ts`, `Buscador.test.tsx` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:**
+  - V007 y 29 pruebas SQL nuevas contra PostgreSQL 16: existencia nunca negativa, kardex que ni
+    el dueño de las tablas modifica, salida sin contrato, lote de otro contrato, quien captura no
+    autoriza, documento aplicado inmutable, mes cerrado, conteo, merma sin foto y RLS.
+  - El dominio de costeo (Java puro) con 15 pruebas.
+  - **Los servicios reales contra PostgreSQL**, sin Spring, con un JdbcClient mínimo sobre JDBC
+    (fuera del repositorio): 18 escenarios, de la recepción al cierre de mes. Incluye 60 vales
+    de 1 saco contra 50 sacos en hilos simultáneos (pool de 20 conexiones): aplican 50, se
+    rechazan 10, la existencia queda en 0 y el kardex suma 0, en tres corridas. Al final, para
+    cada material y almacén, existencia = Σ kardex y valor = Σ importes.
+  - El código compilado contra firmas de las APIs de Spring y con google-java-format 1.28.
+  - Frontend: tipos, lint, 34 pruebas y build. Pantallas en Chrome contra una API simulada, en
+    escritorio y a 412 px.
+- **Se verifica por primera vez en CI:** `CriterioH4Test` por HTTP real, con Spring
+  (`@PreAuthorize`, transacciones y el pool de Hikari), `ModularidadTest` con las APIs nuevas, el
+  formato con spotless y el e2e `inventario.spec.ts`. `frontend/openapi.json` se generó desde los
+  records de Java con las convenciones de springdoc: correr `make api` y revisar el diff.
+- **Criterio de aceptación de H4 pendiente de demostrar en preproducción:** el almacenista captura
+  una semana real del Excel (unos 500 movimientos) en menos de 4 horas.
+
+### Decisiones de esta etapa
+
+- **Un almacén por frente** (CORCELES, PALERMO, GRANADA). Un vale solo va a lotes del frente
+  de su almacén. Si el material está en otro almacén, se traspasa primero.
+- **El vale lo autoriza el residente del contrato o coordinación** (permiso nuevo
+  `vale:autorizar`), en grupo desde la bandeja. Traspaso, reasignación, merma y ajuste de costo
+  los autoriza coordinación o dirección. Nadie autoriza lo que capturó (regla 5, también en la
+  base).
+- **Ajuste de costo por factura:** lo que queda en el almacén ajusta el promedio; lo que ya salió
+  se carga como ajuste a los lotes de los vales posteriores a la recepción, en proporción a lo que
+  cada uno conserva (ADR-010).
+- Valuación con valor y existencia en el saldo; el costo de obra en `inventario.cargo`. Es la
+  fuente de los reportes de H6 (ADR-010).
+- Préstamo: aparta existencia (`saldo.prestado`). Una pérdida crea una merma que coordinación
+  autoriza.
+- Conteo a ciegas: quien cuenta no ve la existencia del sistema. Lo cierra administración, y no
+  quien lo abrió. Mientras está abierto, el almacén no aplica movimientos.
+- Cierre de mes en orden, sin documentos pendientes del mes. No se reabre desde la app.
+- Fotos de merma en `compartido.archivo` (base de datos), detrás de `compartido.Almacenamiento`.
+  Pasan a S3 en H7.
+- Cancelar un vale o una recepción aplicados crea su inverso (devolución o devolución al
+  proveedor). Los demás documentos aplicados se corrigen a mano con su inverso.
+- Rendimiento del frontend: cada pantalla se carga bajo demanda (`lazyRouteComponent`). El JS
+  inicial baja de 590 a 440 kB (de 180 a 140 kB comprimido).
+
+## H5 · issues 46 a 51
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 46 | Esquema `historico` con RLS y la vista de costo que une histórico y vivo | Hecho | V008, `tools/pruebas-sql/historico.sql` |
+| 47 | Histórico de entradas y valuación ponderada sin IVA, con precios estimados | Hecho | `ImportadoresHistoricoTest`, `CriterioH5Test` |
+| 48 | Histórico de salidas: reparto de lotes, "Sin asignar", devoluciones, reasignaciones | Hecho | `ImportadoresHistoricoTest`, `CriterioH5Test` |
+| 49 | Histórico de Semanal, faltantes diarios y préstamos | Hecho | `ImportadoresHistoricoTest` |
+| 50 | Histórico del SUA: altas, asistencia diaria, asignaciones, doble asistencia | Hecho | `ImportadoresHistoricoTest`, `CriterioH5Test` |
+| 51 | Histórico de destajo: pagos parciales, montos compartidos, "sobre importe" | Hecho | `ImportadoresHistoricoTest`, `CriterioH5Test` |
+| — | Conciliación de totales y la historia del lote (demo) | Hecho | pantalla de la carga, *Contratos › lote* |
+| — | Carga de los Excel en preproducción y validación con administración | Pendiente: lo hace administración | `docs/runbooks/migracion-historico.md` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:**
+  - V008 y 21 pruebas SQL nuevas contra PostgreSQL 16: histórico inmutable incluso para el dueño,
+    solo la reversa borra (y solo lo de su empresa, nunca sin empresa), FK compuestas (lote de otro
+    contrato, carga o persona de otra empresa), cuarentena que no entra, vistas de costo con el RLS
+    de quien consulta.
+  - El dominio (Java puro): 9 pruebas nuevas sobre las muestras `muestra-historico-*.xlsx`, una por
+    regla; las 24 de H3 siguen en verde.
+  - **El orden de carga completo (H3 + H5) con los tres Excel reales, por los servicios reales
+    contra PostgreSQL** como rol `app` con RLS, sin Spring (un JdbcClient mínimo sobre JDBC, fuera
+    del repositorio): 15 cargas, más de 13,000 renglones de histórico, todas las conciliaciones de
+    totales en 0, la demo del lote, permisos que ocultan importes y datos personales, la reversa
+    que respeta dependencias y el archivo que se vuelve a subir. Resultados en el runbook.
+  - El escenario de `CriterioH5Test` corrido por el servicio real contra PostgreSQL da los mismos
+    conteos que la prueba espera.
+  - El código compilado contra firmas de las APIs de Spring y con google-java-format 1.28.
+  - Frontend: tipos, lint, 40 pruebas (6 nuevas) y build.
+- **Se verifica por primera vez en CI:** `CriterioH5Test` por HTTP real con Spring,
+  `ModularidadTest` con el módulo nuevo `historico`, spotless y los e2e existentes.
+  `frontend/openapi.json` se escribió a mano con las convenciones de springdoc: correr `make api`
+  y revisar el diff.
+- **Criterio de aceptación de H5 pendiente de demostrar en preproducción:** cargar los Excel,
+  resolver la cuarentena (unas 120 decisiones), verificar 30 renglones al azar y la demo del lote
+  Mza 16 Lote 34.
+
+### Decisiones de esta etapa
+
+- **El histórico vive aparte del kardex**, en el esquema `historico` y su módulo; los reportes
+  suman histórico y vivo por `reportes.v_costo_unidad` (ADR-011).
+- **Valuación del histórico: ponderado acumulado** de las entradas hasta la fecha de la salida,
+  sin IVA. Antes de la primera entrada o sin entradas, costo estimado (ADR-011).
+- **"Sin asignar" es la salida sin lote** (`unidad_obra_id` nulo), con el contrato si la manzana es
+  de uno solo. Las salidas al propio almacén quedan sin frente.
+- **Una decisión de lote vale para el grupo**: todos los renglones con el mismo frente, manzana y
+  lote escritos igual (en el destajo, toda la columna).
+- **Paquetería y solicitantes del almacén no bloquean**: advertencias que se ligan con alias
+  (`paquete` es una entidad de alias nueva). Trabajadores del destajo y personas del SUA sí.
+- **Una carga vigente por tipo de histórico** (el SUA, por mes). Una carga que el histórico usa no
+  se revierte mientras siga confirmado lo que depende de ella.
+- El SUA se sube con su mes y el destajo con el año de sus semanas; el mes del SUA tiene que
+  coincidir con el de sus hojas.
+- Se migran también los vales no entregados (153), marcados: no suman al costo.
+- Además de las reglas de transformación del plan, dos que salieron de los Excel reales: las
+  cantidades de Salidas capturadas como fórmula (`=1/3`, 413 renglones) se evalúan igual que los
+  pagos del destajo, y un renglón de subtotales `=SUM(…)` en el destajo no es un pago.
+- La carga sigue en la misma petición: Salidas valida en 1.8 s y confirma en 1.9 s.
+
+## H6 · issues 32 a 38 y 52
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 32 | Requisición por contrato y lote, con autorización (quien pide no autoriza) | Hecho | V009, `CriterioH6Test`, `tools/pruebas-sql/abastecimiento.sql` |
+| 33 | Reserva al autorizar; el vale ligado la consume y el vale suelto no la toma | Hecho | `CriterioH6Test`, `abastecimiento.sql` |
+| 34 | Faltantes por proveedor sugerido y pedido a proveedor | Hecho | `CriterioH6Test`, `AvanceTest` |
+| 35 | Recepción contra pedido que aparta para la requisición más urgente | Hecho | `CriterioH6Test` |
+| 36 | Presupuesto por lote con aviso al 80% y al 100% | Hecho | `CriterioH6Test`, `SemaforoTest` |
+| 37 | Reportes de costo por contrato, lote, paquete, razón y mes (histórico + vivo) | Hecho | `CriterioH6Test`, `reportes.spec.ts` |
+| 38 | Exportación a Excel de cada reporte | Hecho | `LibroExcelTest`, `reportes.spec.ts` |
+| 52 | Conciliación de un contrato contra la hoja de su frente, con cada diferencia explicada | Hecho | `ConciliacionHojaTest`, runbook |
+| — | Prueba de carga p95 < 500 ms | Script listo; falta correrla en preproducción | `make carga` |
+| — | La junta del miércoles con el reporte del sistema | Pendiente: dirección | `docs/runbooks/abastecimiento-y-reportes.md` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:**
+  - V009 y 29 pruebas SQL nuevas contra PostgreSQL 16: reservado = suma de reservas, la app no
+    borra reservas, ligas de vale y recepción con el mismo material, lo recibido no pasa de lo
+    pedido, documentos cerrados que no cambian, vistas con el RLS de quien consulta.
+  - **El ciclo completo por los servicios reales contra PostgreSQL** como rol `app` con RLS, sin
+    Spring: recepción, requisición de 12 sacos para dos lotes y pintura, reserva de 10, vale suelto
+    rechazado, faltantes, pedido, recepción parcial que aparta, vale ligado que consume lo
+    apartado, avance 88.24%, cierre de pedido que regresa el faltante, alcance del residente,
+    conteo que recorta reservas, y al final existencia = Σ kardex y reservado = Σ reservas.
+  - **La conciliación con el Excel real de almacén**: CORCELES, PALERMO y GRANADA, sistema +
+    efectos = hoja en cada lote (0.5–2.2 s); el recálculo de la hoja coincide con los valores
+    guardados en sus 225 columnas de lote. Resultados en el runbook.
+  - Reportes sobre el histórico sembrado desde el Excel real: 28–97 ms cada uno con un usuario;
+    los .xlsx abren en LibreOffice y openpyxl.
+  - El código compilado contra firmas de las APIs de Spring y con google-java-format 1.28.
+  - Frontend: tipos, lint, 51 pruebas (11 nuevas) y build.
+- **Se verifica por primera vez en CI:** `CriterioH6Test` por HTTP real con Spring,
+  `ModularidadTest` con los módulos `abastecimiento` y `reportes` usando `InventarioApi` y
+  `AbastecimientoApi`, spotless y el e2e `reportes.spec.ts`. `frontend/openapi.json` se generó
+  desde las clases compiladas imitando a springdoc (verificado contra los endpoints existentes):
+  correr `make api` y revisar el diff.
+- **Criterio de aceptación de H6 pendiente de demostrar en preproducción:** el ciclo con usuarios
+  reales sin tocar Excel, la conciliación de un contrato con dirección y `make carga` contra
+  preproducción.
+
+### Decisiones de esta etapa
+
+- **La reserva es de inventario** (`inventario.reserva`, un renglón por renglón de requisición) y
+  `saldo.reservado` es su suma por trigger. Abastecimiento aparta y libera por `InventarioApi`
+  (ADR-012).
+- **Lo surtido y lo recibido se calculan** de los documentos aplicados ligados por renglón, netos
+  de devoluciones. Un documento ligado no se corrige: se cancela.
+- **Faltante = pendiente − (apartado o en vale) − por recibir.** Compras lo ve agrupado por el
+  último proveedor del material (sistema; si no, histórico del Excel).
+- **Recibir contra pedido crea y aplica la recepción** con el precio del pedido y aparta lo
+  recibido por urgencia y fecha requerida.
+- **Presupuesto por lote** en `unidad_obra.presupuesto_material`, asignado por prototipo o lista
+  (permiso nuevo `presupuesto:editar`); solo cuenta Programa; aviso al 80%, rebasado al 100%.
+- **Reportes sobre vistas `security_invoker`**, sin vistas materializadas (no llevan RLS), y
+  Excel propio sin fórmulas.
+- **Conciliación**: recalcula la hoja del frente desde las celdas capturadas del archivo de la
+  carga confirmada y explica cada diferencia por motivo. Hallazgo: seis cantidades de Salidas son
+  copias de `=2/8` sin texto de fórmula; el importador de H5 las deja en cuarentena.
+- IVA del pedido: el del renglón, el del proveedor o 8%.
+
+## H7 · issues 39, 40 y 53
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 39 | Producción con Terraform, despliegue con aprobación, respaldos y prueba de restauración | Hecho en el código; falta el primer `apply` y el primer release | `infra/terraform/produccion`, `deploy-prod.yml`, `respaldo.sh`, `restaurar.sh`, runbook `produccion.md` |
+| 40 | Monitoreo (Uptime Kuma), runbooks y acceso de emergencia | Hecho en el código; falta configurar los monitores y Telegram | `infra/monitoreo`, `vigilar.sh`, runbooks `monitoreo.md`, `incidente.md`, `acceso-emergencia.md` |
+| 53 | Ensayo general: migración completa en producción, conciliación y borrado | Herramienta lista; falta correrlo en producción | `tools/ensayo`, runbook `ensayo-general.md` |
+| — | Segundo factor (TOTP) para administración y dirección, pendiente desde H1 | Hecho | V010, `SegundoFactorTest`, `TotpTest`, `PantallaLogin.test.tsx` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:**
+  - Respaldo y restauración con los scripts reales contra PostgreSQL 16 (con las migraciones V001
+    a V010 y los datos de las pruebas SQL) y restic 0.16.4, la versión de Ubuntu 24.04: respaldo
+    con conteo en la misma instantánea mientras otro proceso insertaba sin parar, prueba de
+    restauración en una segunda base y restauración en sitio con conteos idénticos, retención por
+    etiqueta (un respaldo del mismo día ya no borra otro) y `--confirmo` obligatorio.
+  - V010 contra PostgreSQL 16 como rol `app`: RLS, un código no se reusa (`ultimo_paso`), un alta
+    confirmada no se sobrescribe, la bitácora no guarda el secreto ni cada uso.
+  - TOTP con los vectores del RFC 6238 y Base32 con los del RFC 4648; el cifrado AES-GCM ligado al
+    usuario. El código de organización (login en dos pasos, alta, restablecer) compilado contra
+    firmas de Spring; formato con google-java-format 1.35 (deja igual todo el código existente).
+  - La herramienta del ensayo contra una API simulada: exporta por nombre, repite en otro entorno
+    con otros ids, se detiene si un renglón cambió, no empieza sobre un entorno con cargas, revierte
+    todo y maneja el segundo factor (6 pruebas, también en CI).
+  - Frontend: tipos, lint, pruebas (2 nuevas del login en dos pasos y el alta con QR) y build; el
+    generador de QR se carga aparte (+4 kB al inicio).
+  - shellcheck, actionlint y el HCL de Terraform sin errores; calendarios de los timers con
+    `systemd-analyze`.
+- **Se verifica por primera vez en CI:** `SegundoFactorTest` y `TotpTest` con Spring,
+  `terraform validate` de `produccion/`, el endpoint `destinos/{entidad}/{id}` y spotless.
+  `frontend/openapi.json` se escribió a mano: correr `make api` y revisar el diff.
+- **No se pudo probar aquí** (no hay Docker ni nube): la prueba de restauración con la app
+  arrancando contra la base temporal, `vigilar.sh` contra contenedores reales, los workflows y
+  Uptime Kuma. Se prueban en preproducción y producción siguiendo los runbooks.
+- **Criterios de aceptación de H7 pendientes de demostrar:** restauración desde restic en menos de
+  2 h; ensayo de punta a punta en menos de 1 h con conciliación limpia; Uptime Kuma avisa al
+  apagar la app; revertir una versión en 2 minutos.
+
+### Decisiones de esta etapa
+
+- **Producción solo por release aprobado** (`APROBADORES`) de una imagen que ya quedó sana en
+  preproducción (`preproduccion-<sha>`), con respaldo antes de migrar (ADR-013).
+- **Respaldos con restic a B2**, con el conteo de renglones en la misma instantánea del volcado y
+  la configuración del servidor; retención por etiqueta.
+- **Prueba mensual de restauración en una base temporal de producción**, no en preproducción: los
+  datos personales del SUA no salen del servidor. Corre con un timer, no con un workflow.
+- **Uptime Kuma en preproducción**, solo por Tailscale; producción le manda un latido cada 5
+  minutos y el resultado de cada respaldo. Sentry y métricas quedan para la etapa 2.
+- **Fotos y evidencias siguen en la base**, no en S3 (se revisa con la app de campo o a los 5 GB).
+- **Segundo factor TOTP** obligatorio para `admin` y `direccion` en producción y preproducción
+  (`APP_LLAVE_SEGUNDO_FACTOR` en el `.env`; sin ella la app no arranca). Lo restablece otra persona
+  de administración. V010 cierra las sesiones abiertas.
+- **Ensayo general** con `tools/ensayo/ensayo.py`: lleva las decisiones de la cuarentena por nombre
+  y no por id; el borrado es restaurar el respaldo `ensayo`.
+
+## H8 · issues 41 y 54
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 41 | Saldo de apertura desde el conteo físico, valuado y firmado; arranque del frente piloto | Hecho en el código; falta el corte real | V011, `CriterioH8Test`, `SaldoAperturaTest`, `tools/pruebas-sql/apertura.sql`, pantallas *Apertura*, runbooks `corte.md` y `capacitacion.md` |
+| 54 | Carga final, préstamos abiertos como vivos y saldo de apertura desde el conteo | Hecho en el código; falta correrlo en producción | `ensayo.py congelar` y `corte`, carga *Histórico: foto de Existencias*, `ImportadoresHistoricoTest` |
+| — | Plan de reversa: lo capturado en el sistema con las columnas de la hoja Salidas | Hecho | `GET /almacenes/{id}/salidas.xlsx`, `LibroExcelTest` |
+| — | Capacitación por rol | Guía lista; falta darla | `docs/runbooks/capacitacion.md` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:**
+  - V011 y 27 pruebas SQL nuevas contra PostgreSQL 16 (`apertura.sql`): un almacén con kardex no
+    se abre, una apertura vigente por almacén, el conteo de la apertura no genera ajustes ni se
+    cierra o cancela por fuera, el almacén no aplica nada antes de su apertura, quien contó no
+    firma, dos firmas distintas, lo firmado no cambia, el saldo de apertura necesita las dos firmas,
+    aplicada ya no cambia, la existencia del Excel recalculada, la foto de Existencias inmutable y
+    revertible, y RLS. Las pruebas SQL de H1 a H7 siguen en verde.
+  - **El corte de punta a punta por los servicios reales contra PostgreSQL** como rol `app` con RLS,
+    sin Spring (un JdbcClient mínimo sobre JDBC, fuera del repositorio): 56 verificaciones, de
+    abrir la apertura a la segunda firma, el acta, el primer vale al costo de apertura, el préstamo
+    vivo que regresa, el plan de reversa y cancelar otra apertura. Ahí salieron y se corrigieron el
+    orden de las revisiones al firmar y los textos en singular.
+  - **La foto de Existencias con el Excel real de almacén**: 299 renglones, 0 en cuarentena, 9
+    inventarios iniciales con fórmula simple evaluados, conciliación en 0.
+  - El dominio y los importadores (Java puro, JUnit 5): 115 pruebas en verde, 6 nuevas
+    (`SaldoAperturaTest`, la foto de Existencias, el valor lógico de Excel).
+  - El código compilado con javac contra firmas de las APIs de Spring; `CriterioH8Test` compilado.
+  - `tools/ensayo`: 10 pruebas (4 nuevas: orden de 16 cargas, congelar, el corte no carga un Excel
+    que cambió, el informe con los sha256).
+  - Frontend: tipos, lint, 57 pruebas (4 nuevas) y build; *Apertura* se carga aparte (19 kB).
+- **Se verifica por primera vez en CI:** `CriterioH8Test` por HTTP real con Spring, `ModularidadTest`
+  con la dependencia nueva `inventario → historico`, spotless (aquí no se pudo correr
+  google-java-format: correr `make fmt`) y el e2e `apertura.spec.ts`. `frontend/openapi.json` se
+  escribió a mano con las convenciones de springdoc: correr `make api` y revisar el diff.
+- **Criterios de aceptación de H8 pendientes de demostrar:** saldo de apertura firmado por
+  coordinación y administración; los préstamos sin devolver del frente piloto como abiertos con su
+  responsable; el primer día todas las salidas en el sistema; el primer vale real impreso y firmado.
+
+### Decisiones de esta etapa
+
+- **Cada frente tiene su bodega**: se cuenta solo la del piloto. La existencia del Excel es de todo
+  el almacén del Excel y se muestra como referencia (ADR-014).
+- **La apertura es un documento** (`APE`) con su conteo a ciegas, los préstamos abiertos, los costos
+  y dos firmas; el saldo entra con el movimiento nuevo **`apertura`** (`SAP`), primero del almacén.
+- **Lo prestado es del almacén**: entra con lo contado y se vuelve préstamo vivo con su
+  responsable. La herramienta que no era material se da de alta con la categoría Herramienta.
+- **Costo de apertura**: capturado por administración, o ponderado sin IVA de las entradas del Excel
+  hasta el corte, o precio de referencia. Sin ninguno, no se firma lo que entra.
+- **Firmas**: coordinación y administración, personas distintas que no abrieron el conteo ni
+  contaron. La primera congela, la segunda aplica; se firma la huella de lo revisado.
+- **Carga nueva *Histórico: foto de Existencias*** (16 cargas en total) para comparar contra el
+  Excel; solo celdas capturadas.
+- **Excel congelado por sha256** y carga final con `ensayo.py corte`, que no se borra.
+- Plan de reversa con el formato de la hoja Salidas; la columna Entregado va como VERDADERO de Excel.
+- **`frontend/openapi.json` sale del backend, no de la mano.** Al regenerarlo se vio que desde H2 el
+  archivo del repo no tenía los `pattern`, `minLength` y `exclusiveMinimum` de las validaciones, ni
+  los resúmenes actuales. Se corrigió lo que el backend publicaba mal: `/auth/csrf` ya no pide el
+  token como parámetro, las listas obligatorias salen con `minItems: 1` (`@Size(min = 1, …)`) y
+  `verArchivo` responde binario de cualquier tipo. `make api` ya no necesita `make dev` (usa el
+  contrato que deja `make test-back`) y no vacía el archivo si falla; CI ahora falla si el archivo
+  no coincide.
+
+## H9 · Estabilización (semanas 16 y 17)
+
+H9 no tiene issues propios: sus correcciones salen del piloto (milestone *H9 · Estabilización*). Lo
+que se construyó es lo que hace falta para medir el criterio y para que el primer cierre salga bien.
+
+| Tema | Estado | Dónde se comprueba |
+| --- | --- | --- |
+| Incidentes del piloto: reportar desde cualquier pantalla (con la pantalla y el `X-Request-Id`), clasificar, ligar a GitHub, resolver, descartar, reabrir y notas | Hecho | V012, módulo `soporte`, `CriterioH9Test`, `tools/pruebas-sql/estabilizacion.sql`, pantallas *Reportar un problema* e *Incidentes*, e2e `incidentes.spec.ts` |
+| Reporte de estabilización: uso del almacén por día, capturas tardías, pendientes y el criterio de H9 | Hecho | `GET /reportes/estabilizacion`, `CriterioEstabilizacionTest`, `CriterioH9Test`, pantalla *Estabilización* |
+| Cierre de mes: revisión previa (bloqueos y avisos), defensa en la base y acta en Excel | Hecho | V012, `GET /periodos/{a}/{m}/revision` y `acta.xlsx`, `CriterioH9Test`, `estabilizacion.sql`, pantalla *Cierre de mes* |
+| Que nadie volvió a capturar en el Excel congelado | Hecho | `ensayo.py verificar`, `test_ensayo.py` |
+| Acompañamiento diario, primer cierre de mes e informe de cierre | Guía lista; falta el piloto | Runbooks `estabilizacion.md` y `cierre-de-mes.md` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:**
+  - V012 y 18 pruebas SQL nuevas contra PostgreSQL 16 (`estabilizacion.sql`): un incidente nace
+    abierto, severidad y `X-Request-Id` válidos, lo reportado no cambia, resolver lleva quién,
+    cuándo y cómo, un incidente cerrado no cambia y se reabre sumando la reapertura, no se borra,
+    las notas no se editan, bitácora y RLS; el cierre de mes rechazado con un borrador, con un
+    conteo abierto y con una apertura sin aplicar, y aceptado con un conteo del mes siguiente. Las
+    pruebas SQL de H1 a H8 siguen en verde.
+  - Cada consulta nueva de los repositorios (`RepositorioActividad`, `RepositorioIncidentes`,
+    `RepositorioPeriodos`, `RepositorioRequisiciones`) corrida contra la base de las pruebas SQL
+    como rol `app` con RLS (33 consultas).
+  - El código nuevo compilado con javac contra firmas de las APIs de Spring;
+    `CriterioEstabilizacionTest` (7) y la prueba nueva de `RolTest` en verde.
+  - `tools/ensayo`: 11 pruebas (1 nueva: `verificar` detecta un Excel guardado después del corte).
+  - Frontend: tipos, lint, 68 pruebas (11 nuevas: reportar un problema, la última petición
+    fallida, Incidentes, Estabilización y el menú) y build; *Incidentes* y *Estabilización* se
+    cargan aparte (7 kB cada una).
+- **Se verifica por primera vez en CI:** `CriterioH9Test` por HTTP real con Spring,
+  `ModularidadTest` con el módulo nuevo `soporte` (depende de inventario y organización) y la
+  interfaz `AvisosDeCierre` (inventario la define, abastecimiento la implementa), `RolTest`,
+  spotless (correr `make fmt`) y el e2e `incidentes.spec.ts`. `frontend/openapi.json` se escribió
+  a mano con las convenciones de springdoc: correr `make test-back` y `make api` y revisar el diff.
+- **Criterio de aceptación de H9 pendiente de demostrar:** dos semanas seguidas sin capturar en
+  Excel, cero incidentes críticos abiertos y el primer cierre de mes. Demo: el reporte de costo del
+  frente piloto con histórico y sistema, sin una celda de Excel.
+
+### Decisiones de esta etapa
+
+- **Los incidentes viven en el sistema** (el almacén no tiene GitHub); el responsable técnico pasa
+  a GitHub lo que es un error y anota el número. Permiso nuevo `incidente:atender`
+  (administración). Severidades crítica, mayor y menor (ADR-015).
+- **Captura tardía: más de 1 día** después de la fecha del documento. La racha de 14 días se
+  cuenta hacia atrás desde hoy; un día sin documentos no la rompe; necesita vales aplicados.
+- **Al cerrar el mes, los préstamos vencidos y las requisiciones sin surtir solo avisan.** Lo que
+  impide cerrar: documentos sin aplicar, conteos y aperturas abiertos con fecha hasta el fin del
+  mes (antes de H9 un conteo abierto dejaba el mes cerrado con un conteo que ya no se podía cerrar).
+- El acta del cierre comprueba por almacén que valor inicial + movimientos = valor al cierre.
+- `ensayo.py verificar` cada lunes del piloto contra la copia congelada.
+
+## Siguiente: el segundo frente
+
+Después de H9 se repiten H8 y H9 por cada frente restante (`corte.md` y `estabilizacion.md`): la
+migración ya cubre los tres frentes, así que solo hacen falta la carga final, el conteo físico, la
+apertura y las dos semanas de estabilización.

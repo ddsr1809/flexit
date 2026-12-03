@@ -4,7 +4,24 @@
  */
 
 export interface paths {
-    "/api/v1/auth/login": {
+    "/api/v1/alias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cómo se tradujo cada nombre del Excel */
+        get: operations["listarAlias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alias/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -13,23 +30,316 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Iniciar sesión */
-        post: operations["iniciarSesion"];
-        delete?: never;
+        post?: never;
+        /** Olvidar un alias: la siguiente carga vuelve a preguntar */
+        delete: operations["borrarAlias"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Ligar el nombre a otro registro */
+        patch: operations["cambiarAlias"];
         trace?: never;
     };
-    "/api/v1/auth/yo": {
+    "/api/v1/almacenes": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Usuario en sesión */
-        get: operations["sesionActual"];
+        /** Almacenes (uno por frente) */
+        get: operations["listarAlmacenes"];
+        put?: never;
+        /** Dar de alta el almacén de un frente */
+        post: operations["crearAlmacen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/almacenes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un almacén (ETag con su versión) */
+        get: operations["obtenerAlmacen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar clave, nombre o si está activo */
+        patch: operations["cambiarAlmacen"];
+        trace?: never;
+    };
+    "/api/v1/almacenes/{id}/existencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Existencia, apartado y disponible por material (costo solo con permiso) */
+        get: operations["existenciasDeAlmacen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/almacenes/{id}/salidas.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plan de reversa: vales, devoluciones y reasignaciones con las columnas de la hoja Salidas del Excel */
+        get: operations["salidasDeAlmacenComoExcel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aperturas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aperturas de almacén, en curso primero */
+        get: operations["listarAperturas"];
+        put?: never;
+        /** Abrir la apertura de un almacén sin movimientos: conteo a ciegas y préstamos abiertos del Excel */
+        post: operations["abrirApertura"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aperturas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una apertura: materiales, préstamos, lo que falta y la huella para firmar */
+        get: operations["obtenerApertura"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aperturas/{id}/acta.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Acta de apertura en Excel: firmas, materiales valuados y préstamos */
+        get: operations["actaApertura"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aperturas/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar la apertura y su conteo */
+        post: operations["cancelarApertura"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aperturas/{id}/costos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Capturar o quitar costos sin IVA (administración) */
+        put: operations["capturarCostosApertura"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aperturas/{id}/firmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Firmar como coordinación o administración; la segunda firma aplica el saldo de apertura */
+        post: operations["firmarApertura"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aperturas/{id}/prestamos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agregar un préstamo abierto que no estaba en el Excel */
+        post: operations["agregarPrestamoApertura"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aperturas/{id}/prestamos/traer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a traer los préstamos abiertos del Excel (después de la carga final) */
+        post: operations["traerPrestamosApertura"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aperturas/{id}/prestamos/{prestamoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Resolver un préstamo: listo (material y responsable), pendiente o descartado */
+        patch: operations["cambiarPrestamoApertura"];
+        trace?: never;
+    };
+    "/api/v1/aperturas/{id}/prestamos/{prestamoId}/herramienta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar de alta la herramienta del préstamo como material (categoría Herramienta) */
+        post: operations["altaHerramientaApertura"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aperturas/{id}/retirar-firmas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirar las firmas para corregir (antes de la segunda firma) */
+        post: operations["retirarFirmasApertura"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aperturas/{id}/sin-contar-en-cero": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marcar en 0 lo que no se encontró al contar (almacén) */
+        post: operations["aperturaSinContarEnCero"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/archivos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Subir una foto (JPEG, PNG, WebP) o PDF de hasta 10 MB */
+        post: operations["subirArchivo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/archivos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contenido de un archivo */
+        get: operations["verArchivo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -53,6 +363,1886 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Iniciar sesión. 200 con la sesión; 202 si falta el segundo factor: con paso=codigo se sigue en /auth/segundo-factor y con paso=alta en /auth/segundo-factor/alta */
+        post: operations["iniciarSesion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/segundo-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Código del segundo factor después de la contraseña (login respondió 202 codigo) */
+        post: operations["verificarSegundoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/segundo-factor/alta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Secreto nuevo para dar de alta el segundo factor (login respondió 202 alta) */
+        post: operations["iniciarAltaSegundoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/segundo-factor/alta/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Primer código: confirma el alta e inicia la sesión */
+        post: operations["confirmarAltaSegundoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/yo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usuario en sesión */
+        get: operations["sesionActual"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categorias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categorías de material */
+        get: operations["listarCategorias"];
+        put?: never;
+        /** Dar de alta una categoría */
+        post: operations["crearCategoria"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categorias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar una categoría */
+        patch: operations["cambiarCategoria"];
+        trace?: never;
+    };
+    "/api/v1/clasificaciones-costo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Razones de salida */
+        get: operations["listarClasificaciones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clientes */
+        get: operations["listarClientes"];
+        put?: never;
+        /** Dar de alta un cliente */
+        post: operations["crearCliente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clientes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar un cliente */
+        patch: operations["cambiarCliente"];
+        trace?: never;
+    };
+    "/api/v1/conciliacion/contratos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El costo de Programa de cada lote contra la hoja del frente recalculada, con cada diferencia explicada */
+        get: operations["conciliarContrato"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conteos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conteos físicos, abiertos primero */
+        get: operations["listarConteos"];
+        put?: never;
+        /** Abrir un conteo (el almacén deja de aplicar movimientos) */
+        post: operations["abrirConteo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conteos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un conteo con sus líneas */
+        get: operations["obtenerConteo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conteos/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar sin ajustes */
+        post: operations["cancelarConteo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conteos/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar y aplicar los ajustes (administración) */
+        post: operations["cerrarConteo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conteos/{id}/lineas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Capturar lo contado (agrega materiales si faltan) */
+        put: operations["capturarConteo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contratos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contratos al alcance del usuario */
+        get: operations["listarContratos"];
+        put?: never;
+        /** Dar de alta un contrato */
+        post: operations["crearContrato"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contratos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un contrato (ETag con su versión) */
+        get: operations["obtenerContrato"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar un contrato */
+        patch: operations["cambiarContrato"];
+        trace?: never;
+    };
+    "/api/v1/contratos/{id}/precios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Precio de cobro y destajo por paquete */
+        get: operations["listarPrecios"];
+        /** Fijar el precio de un paquete */
+        put: operations["fijarPrecio"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contratos/{id}/presupuesto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Presupuesto de material para los lotes de un prototipo o una lista de lotes */
+        put: operations["asignarPresupuesto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contratos/{id}/residentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usuarios asignados al contrato */
+        get: operations["listarResidentes"];
+        /** Reemplazar los usuarios asignados */
+        put: operations["asignarResidentes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contratos/{id}/unidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unidades de obra del contrato */
+        get: operations["listarUnidades"];
+        put?: never;
+        /** Dar de alta lotes (manzana y lista de lotes) u otra unidad (clave) */
+        post: operations["crearUnidades"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conversiones generales y, con materialId, las de ese material */
+        get: operations["listarConversiones"];
+        put?: never;
+        /** Dar de alta una conversión */
+        post: operations["crearConversion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversiones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar el factor de una conversión */
+        patch: operations["cambiarConversion"];
+        trace?: never;
+    };
+    "/api/v1/faltantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que falta comprar de las requisiciones autorizadas, por proveedor sugerido (el último que surtió cada material) */
+        get: operations["faltantesPorProveedor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/frentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Frentes */
+        get: operations["listarFrentes"];
+        put?: never;
+        /** Dar de alta un frente */
+        post: operations["crearFrente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/frentes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar un frente */
+        patch: operations["cambiarFrente"];
+        trace?: never;
+    };
+    "/api/v1/historico/unidades/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que dice el Excel de un lote: sus vales, sus pagos de destajo y las altas del IMSS de su contrato */
+        get: operations["historiaDeUnidad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bitácora de cargas, la más reciente primero */
+        get: operations["listarCargas"];
+        put?: never;
+        /** Subir un Excel y validarlo. 201 si es una carga nueva; 200 con repetida=true si el mismo archivo ya estaba cargado */
+        post: operations["subirCarga"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/destinos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registros a los que se puede ligar un nombre del Excel (50 como máximo) */
+        get: operations["destinosPosibles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/destinos/{entidad}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cómo se muestra un registro, con el mismo texto que destinosPosibles (el ensayo general lleva así las decisiones de un entorno a otro) */
+        get: operations["destinoPorId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/tipos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tipos de carga en su orden, con lo que ya está confirmado */
+        get: operations["ordenDeCarga"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una carga con su conciliación */
+        get: operations["obtenerCarga"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/{id}/conciliacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Totales del Excel contra lo que se carga (solo histórico). Sin todas=true, solo las líneas con diferencia, cuarentena o descartes */
+        get: operations["conciliacionDeCarga"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/{id}/conciliacion.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La conciliación de totales de una carga del histórico, completa, en Excel */
+        get: operations["conciliacionDeCargaExcel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/{id}/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirmar: escribe todo en una transacción si no queda nada en cuarentena */
+        post: operations["confirmarCarga"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/{id}/decisiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolver incidencias (una o en grupo) y volver a validar */
+        post: operations["decidirCarga"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/{id}/decisiones/{numero}/{regla}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una decisión y volver a validar */
+        delete: operations["quitarDecision"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/{id}/filas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Renglones de la carga con sus incidencias, filtrados y paginados */
+        get: operations["filasDeCarga"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/{id}/revalidar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a validar con los catálogos y alias de ahora */
+        post: operations["revalidarCarga"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importaciones/{id}/revertir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revertir: borra lo que creó la carga si nada lo usa */
+        post: operations["revertirCarga"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Incidentes (quien atiende ve todos; los demás, los que reportaron) */
+        get: operations["listarIncidentes"];
+        put?: never;
+        /** Reportar un problema (cualquier usuario) */
+        post: operations["reportarIncidente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidentes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un incidente con su seguimiento (ETag) */
+        get: operations["obtenerIncidente"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar severidad e issue de GitHub (quien atiende; If-Match) */
+        patch: operations["clasificarIncidente"];
+        trace?: never;
+    };
+    "/api/v1/incidentes/{id}/descartar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** No era un error o está repetido: por qué (quien atiende) */
+        post: operations["descartarIncidente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidentes/{id}/notas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agregar una nota al seguimiento */
+        post: operations["anotarIncidente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidentes/{id}/reabrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sigue pasando: por qué se reabre */
+        post: operations["reabrirIncidente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidentes/{id}/resolver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resuelto: qué se hizo (quien atiende) */
+        post: operations["resolverIncidente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/materiales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Materiales paginados con filtros */
+        get: operations["listarMateriales"];
+        put?: never;
+        /** Dar de alta un material */
+        post: operations["crearMaterial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/materiales/buscar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Búsqueda rápida por clave o nombre parcial (20 activos) */
+        get: operations["buscarMateriales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/materiales/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un material (ETag con su versión) */
+        get: operations["obtenerMaterial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar un material */
+        patch: operations["cambiarMaterial"];
+        trace?: never;
+    };
+    "/api/v1/materiales/{id}/kardex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kardex del material, del más reciente al más antiguo (1000 renglones) */
+        get: operations["kardexDeMaterial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Documentos filtrados, más recientes primero */
+        get: operations["listarMovimientos"];
+        put?: never;
+        /** Capturar un documento en borrador (Idempotency-Key evita duplicarlo al reintentar) */
+        post: operations["crearMovimiento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimientos/aplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aplicar varios; cada uno en su propia transacción */
+        post: operations["aplicarMovimientos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimientos/autorizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Autorizar varios; cada uno en su propia transacción */
+        post: operations["autorizarMovimientos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimientos/por-autorizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bandeja: lo pendiente que el usuario puede autorizar */
+        get: operations["movimientosPorAutorizar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimientos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un documento con sus líneas (ETag) */
+        get: operations["obtenerMovimiento"];
+        /** Corregir un borrador (If-Match) */
+        put: operations["reemplazarMovimiento"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimientos/{id}/aplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aplicar: mueve existencia y costo */
+        post: operations["aplicarMovimiento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimientos/{id}/autorizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Autorizar (nunca lo propio) */
+        post: operations["autorizarMovimiento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimientos/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar; un vale o recepción aplicados se cancelan con su movimiento inverso */
+        post: operations["cancelarMovimiento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimientos/{id}/enviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enviar a autorizar */
+        post: operations["enviarMovimiento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimientos/{id}/rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Regresar a borrador con una nota */
+        post: operations["rechazarMovimiento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimientos/{id}/restantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que queda en obra de cada línea (para devolver o reasignar) */
+        get: operations["restantesDeMovimiento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paquetes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Paquetes en orden de árbol; filtra por cliente o solo los propios */
+        get: operations["listarPaquetes"];
+        put?: never;
+        /** Dar de alta un paquete */
+        post: operations["crearPaquete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paquetes/equivalencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Equivalencias cliente ↔ propio */
+        get: operations["listarEquivalencias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paquetes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar un paquete */
+        patch: operations["cambiarPaquete"];
+        trace?: never;
+    };
+    "/api/v1/paquetes/{id}/equivalencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reemplazar los paquetes propios equivalentes a un paquete del cliente */
+        put: operations["fijarEquivalencias"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pedidos filtrados, más recientes primero */
+        get: operations["listarPedidos"];
+        put?: never;
+        /** Capturar un pedido; lo pedido se asigna a las requisiciones más urgentes */
+        post: operations["crearPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un pedido con lo recibido y las requisiciones que cubre (ETag) */
+        get: operations["obtenerPedido"];
+        /** Corregir un borrador (If-Match) */
+        put: operations["reemplazarPedido"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar un borrador o un pedido enviado sin nada recibido */
+        post: operations["cancelarPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar por terminado un pedido enviado; lo que no llegó vuelve a ser faltante */
+        post: operations["cerrarPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}/enviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marcar como enviado al proveedor */
+        post: operations["enviarPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}/recibir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recibir contra el pedido: crea y aplica la recepción y aparta lo recibido para las requisiciones que cubre */
+        post: operations["recibirPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periodos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Meses cerrados y el siguiente por cerrar */
+        get: operations["listarPeriodos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periodos/{anio}/{mes}/acta.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Acta del cierre en Excel: valor por almacén, inventario y movimientos del mes */
+        get: operations["actaDeCierre"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periodos/{anio}/{mes}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar el mes (administración) */
+        post: operations["cerrarPeriodo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periodos/{anio}/{mes}/revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Antes de cerrar: lo que impide cerrar el mes y los avisos que no lo impiden */
+        get: operations["revisarCierre"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personas por nombre, NSS o CURP (200 como máximo) */
+        get: operations["buscarPersonas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personas/nombres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nombres de personas activas para elegir solicitante o responsable (20) */
+        get: operations["buscarNombresPersonas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una persona (ETag con su versión) */
+        get: operations["obtenerPersona"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Corregir nombre, NSS, CURP o notas */
+        patch: operations["cambiarPersona"];
+        trace?: never;
+    };
+    "/api/v1/prestamos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Préstamos; vencidos=true: abiertos con fecha de regreso pasada */
+        get: operations["listarPrestamos"];
+        put?: never;
+        /** Prestar: aparta la existencia */
+        post: operations["crearPrestamo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prestamos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un préstamo */
+        get: operations["obtenerPrestamo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prestamos/{id}/devolver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Regresó: libera lo apartado */
+        post: operations["devolverPrestamo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prestamos/{id}/perdido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Se perdió: crea la merma por autorizar */
+        post: operations["prestamoPerdido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prototipos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prototipos de vivienda */
+        get: operations["listarPrototipos"];
+        put?: never;
+        /** Dar de alta un prototipo */
+        post: operations["crearPrototipo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prototipos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar un prototipo */
+        patch: operations["cambiarPrototipo"];
+        trace?: never;
+    };
+    "/api/v1/proveedores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proveedores, con búsqueda opcional */
+        get: operations["listarProveedores"];
+        put?: never;
+        /** Dar de alta un proveedor */
+        post: operations["crearProveedor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proveedores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar un proveedor */
+        patch: operations["cambiarProveedor"];
+        trace?: never;
+    };
+    "/api/v1/reportes/contratos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Costo por contrato: material (histórico + sistema), destajo y presupuesto */
+        get: operations["reporteContratos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reportes/contratos/{id}/lotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Costo de cada lote por clasificación, destajo y presupuesto (reemplaza la hoja del frente) */
+        get: operations["reporteCostoPorLote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reportes/costo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Costo de obra agrupado por contrato, frente, unidad, paquete, clasificación, material o mes */
+        get: operations["reporteCosto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reportes/estabilizacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estabilización del piloto (H9): uso del almacén por día, capturas tardías, pendientes, incidentes y el criterio del hito */
+        get: operations["reporteEstabilizacion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reportes/presupuesto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Presupuesto de material por lote con semáforo (aviso al 80% y al 100%); solo Programa consume */
+        get: operations["reportePresupuesto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reportes/requisicion-vs-surtido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cada renglón de requisición contra lo surtido, apartado, por recibir y faltante */
+        get: operations["reporteRequisicionVsSurtido"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reportes/valor-inventario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Existencia valorizada por almacén y material (costo promedio sin IVA) */
+        get: operations["reporteValorInventario"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisiciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requisiciones filtradas, más recientes primero (el residente, solo sus contratos) */
+        get: operations["listarRequisiciones"];
+        put?: never;
+        /** Capturar una requisición en borrador */
+        post: operations["crearRequisicion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisiciones/por-autorizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bandeja: requisiciones pendientes que el usuario puede autorizar */
+        get: operations["requisicionesPorAutorizar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisiciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una requisición con el avance de cada renglón (ETag) */
+        get: operations["obtenerRequisicion"];
+        /** Corregir un borrador (If-Match) */
+        put: operations["reemplazarRequisicion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisiciones/{id}/autorizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Autorizar (nunca lo propio) y apartar lo que haya en el almacén */
+        post: operations["autorizarRequisicion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisiciones/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar (autorizada, solo sin vales); libera lo apartado */
+        post: operations["cancelarRequisicion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisiciones/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar por terminada una requisición autorizada; libera lo apartado */
+        post: operations["cerrarRequisicion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisiciones/{id}/enviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enviar a autorizar */
+        post: operations["enviarRequisicion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisiciones/{id}/rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Regresar a borrador con una nota */
+        post: operations["rechazarRequisicion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisiciones/{id}/reservar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a apartar lo que haya en el almacén para lo pendiente */
+        post: operations["reservarRequisicion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisiciones/{id}/surtir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear el vale que surte la requisición; queda enviado a autorizar */
+        post: operations["surtirRequisicion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/residentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usuarios con rol residente */
+        get: operations["candidatosResidente"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tipos-unidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tipos de unidad de obra */
+        get: operations["listarTiposUnidad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/unidades-medida": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unidades del sistema y propias */
+        get: operations["listarUnidadesMedida"];
+        put?: never;
+        /** Dar de alta una unidad propia */
+        post: operations["crearUnidadMedida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/unidades-medida/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar una unidad propia */
+        patch: operations["cambiarUnidadMedida"];
+        trace?: never;
+    };
+    "/api/v1/unidades/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar prototipo, presupuesto o estado */
+        patch: operations["cambiarUnidad"];
         trace?: never;
     };
     "/api/v1/usuarios": {
@@ -90,6 +2280,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usuarios/{id}/segundo-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar el segundo factor de otro usuario (perdió el teléfono) */
+        delete: operations["restablecerSegundoFactor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/version": {
         parameters: {
             query?: never;
@@ -111,54 +2318,2173 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        SolicitudLogin: {
-            usuario: string;
-            contrasena: string;
+        Acciones: {
+            aplicar: boolean;
+            autorizar: boolean;
+            cancelar: boolean;
+            editar: boolean;
+            enviar: boolean;
         };
-        RolDto: {
-            clave: string;
-            nombre: string;
+        AccionesPedido: {
+            cancelar: boolean;
+            cerrar: boolean;
+            editar: boolean;
+            enviar: boolean;
+            recibir: boolean;
         };
-        SesionDto: {
+        AccionesRequisicion: {
+            autorizar: boolean;
+            cancelar: boolean;
+            cerrar: boolean;
+            editar: boolean;
+            enviar: boolean;
+            reservar: boolean;
+            surtir: boolean;
+        };
+        AliasCarga: {
             /** Format: int64 */
-            usuarioId: number;
-            usuario: string;
-            nombre: string;
+            cargaId?: number;
+            /** Format: date-time */
+            creado: string;
+            /** @description Nombre del registro; vacío si ya no existe */
+            destino?: string;
             /** Format: int64 */
-            empresaId: number;
-            empresa: string;
-            roles: components["schemas"]["RolDto"][];
-            permisos: string[];
-        };
-        CsrfDto: {
-            token: string;
-            encabezado: string;
-        };
-        SolicitudNuevoUsuario: {
-            usuario: string;
-            nombre: string;
-            /** Format: email */
-            correo?: string;
-            contrasena: string;
-            roles: string[];
-        };
-        UsuarioDto: {
+            destinoId: number;
+            entidad: string;
             /** Format: int64 */
             id: number;
-            usuario: string;
-            nombre: string;
-            correo?: string;
+            /** @description regla, sugerencia_aceptada o manual */
+            origen: string;
+            texto: string;
+            usuario?: string;
+            /** Format: int32 */
+            version: number;
+        };
+        Almacen: {
             activo: boolean;
-            roles: components["schemas"]["RolDto"][];
+            clave: string;
+            frente: string;
+            /** Format: int64 */
+            frenteId: number;
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            /** Format: int32 */
+            version: number;
+        };
+        AltaHistorica: {
+            /** Format: int32 */
+            dias?: number;
+            estatus?: string;
+            /** Format: date */
+            mes: string;
+            /** @description mes o anterior */
+            origen: string;
+            persona: string;
+        };
+        AltaSegundoFactorDto: {
+            /** @description Base32, para capturarlo a mano */
+            secreto: string;
+            /** @description otpauth://… para el código QR */
+            uri: string;
+        };
+        Apartado: {
+            cantidad: number;
+            folio: string;
+            material: string;
+            /** Format: int64 */
+            requisicionId: number;
+            unidadObra: string;
+        };
+        Apertura: {
+            abrio: string;
+            almacen: string;
+            /** Format: int64 */
+            almacenId: number;
+            conteoFolio: string;
+            /** Format: int64 */
+            conteoId: number;
+            /** @enum {string} */
+            estado: "abierta" | "en_firma" | "aplicada" | "cancelada";
+            /** Format: date */
+            fecha: string;
+            firmaAdministracion?: string;
+            /** Format: date-time */
+            firmaAdministracionEn?: string;
+            firmaCoordinacion?: string;
+            /** Format: date-time */
+            firmaCoordinacionEn?: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            /** @description Valor firmado, sin IVA (con permiso de ver costos) */
+            importe?: number;
+            motivoCancelacion?: string;
+            /** Format: int64 */
+            movimientoId?: number;
+            observaciones?: string;
+            /** Format: int32 */
+            version: number;
+        };
+        Archivo: {
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            /** Format: int32 */
+            tamano: number;
+            tipo: string;
+        };
+        CambioAlias: {
+            /** Format: int64 */
+            destinoId: number;
+        };
+        Cancelacion: {
+            motivo: string;
+        };
+        CapturaConteo: {
+            lineas: components["schemas"]["Contado"][];
+        };
+        CapturaCostos: {
+            costos: components["schemas"]["CostoApertura"][];
         };
         CatalogoRolDto: {
             clave: string;
             nombre: string;
             permisos: string[];
         };
+        Categoria: {
+            activa: boolean;
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            /** Format: int32 */
+            version: number;
+        };
+        ClasificacionCosto: {
+            clave: string;
+            consumePrograma: boolean;
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+        };
+        ClasificacionIncidente: {
+            /** Format: int32 */
+            issue?: number;
+            nota?: string;
+            severidad: string;
+        };
+        Cliente: {
+            activo: boolean;
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            rfc?: string;
+            /** Format: int32 */
+            version: number;
+        };
+        Cobertura: {
+            cantidad: number;
+            folio: string;
+            recibido: number;
+            /** Format: int64 */
+            requisicionId: number;
+            /** Format: int64 */
+            requisicionLineaId: number;
+            unidadObra: string;
+        };
+        ColumnaClasificacion: {
+            clave: string;
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+        };
+        ConceptoConciliado: {
+            cargado: number;
+            /**
+             * Format: int64
+             * @description Líneas con diferencia distinta de 0
+             */
+            conDiferencia: number;
+            concepto: string;
+            descartado: number;
+            diferencia: number;
+            excel: number;
+            /** Format: int64 */
+            lineas: number;
+            pendiente: number;
+        };
+        ConciliacionCarga: {
+            /** Format: int64 */
+            cargaId: number;
+            conceptos: components["schemas"]["ConceptoConciliado"][];
+            /** @description Líneas con diferencia, pendiente o descartado (o todas, si se piden), hasta 500 */
+            lineas: components["schemas"]["TotalConciliado"][];
+            recortada: boolean;
+        };
+        ConciliacionContrato: {
+            archivo: string;
+            avisos: string[];
+            /** Format: int64 */
+            cargaId: number;
+            /** Format: int32 */
+            columnasDeLote: number;
+            contrato: string;
+            /** Format: int64 */
+            contratoId: number;
+            /** @description Por motivo, del mayor al menor */
+            efectos: components["schemas"]["Efecto"][];
+            hoja: string;
+            hojaTotal: number;
+            lotes: components["schemas"]["LoteConciliado"][];
+            razon: string;
+            recortada: boolean;
+            /** @description Los renglones que más pesan, hasta 500 */
+            renglones: components["schemas"]["RenglonDiferencia"][];
+            sistema: number;
+        };
+        Contado: {
+            contado: number;
+            costoUnitario?: number;
+            /** Format: int64 */
+            materialId: number;
+        };
+        Conteo: {
+            abrio: string;
+            almacen: string;
+            /** Format: int64 */
+            almacenId: number;
+            aperturaFolio?: string;
+            /**
+             * Format: int64
+             * @description La apertura del almacén a la que pertenece el conteo (H8)
+             */
+            aperturaId?: number;
+            /** Format: date-time */
+            cerradoEn?: string;
+            cerro?: string;
+            /** Format: int32 */
+            contadas: number;
+            /** @enum {string} */
+            estado: "abierto" | "cerrado" | "cancelado";
+            /** Format: date */
+            fecha: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            lineas: number;
+            observaciones?: string;
+            /** Format: int32 */
+            version: number;
+        };
+        Contrato: {
+            cliente: string;
+            /** Format: int64 */
+            clienteId: number;
+            codigo: string;
+            descripcion?: string;
+            /** @enum {string} */
+            estado: "activo" | "terminado" | "cancelado";
+            /** Format: date */
+            fin?: string;
+            frente?: string;
+            /** Format: int64 */
+            frenteId?: number;
+            /** Format: int64 */
+            id: number;
+            /** Format: date */
+            inicio?: string;
+            /** @description Solo para quien ve costos */
+            monto?: number;
+            numeroObra?: string;
+            /** Format: int32 */
+            unidades: number;
+            /** Format: int32 */
+            version: number;
+        };
+        Conversion: {
+            delSistema: boolean;
+            destino: string;
+            /** Format: int64 */
+            destinoId: number;
+            factor: number;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            materialId?: number;
+            origen: string;
+            /** Format: int64 */
+            origenId: number;
+            /** Format: int32 */
+            version: number;
+        };
+        CostoApertura: {
+            costoUnitario?: number;
+            /** Format: int64 */
+            materialId: number;
+            nota?: string;
+        };
+        CostoContrato: {
+            clasificaciones: components["schemas"]["ColumnaClasificacion"][];
+            contrato: string;
+            /** Format: int64 */
+            contratoId: number;
+            lotes: components["schemas"]["LoteCosto"][];
+            totales: components["schemas"]["LoteCosto"];
+        };
+        CriterioH9: {
+            /** Format: int32 */
+            criticosAbiertos: number;
+            cumple: boolean;
+            /**
+             * Format: int32
+             * @description Días que pide el criterio (14)
+             */
+            diasRequeridos: number;
+            /** @description Dos semanas seguidas capturando a tiempo, con vales */
+            dosSemanasATiempo: boolean;
+            /** @description Ya se cerró un mes desde la apertura */
+            primerCierre: boolean;
+            /**
+             * Format: int32
+             * @description Días seguidos sin capturas tardías
+             */
+            racha: number;
+            sinCriticos: boolean;
+            /** @description Último mes cerrado (AAAA-MM) */
+            ultimoMesCerrado?: string;
+            /**
+             * Format: int32
+             * @description Vales aplicados dentro de la racha
+             */
+            valesEnRacha: number;
+        };
+        CriticoEstabilizacion: {
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            reportadoEn: string;
+            titulo: string;
+        };
+        CsrfDto: {
+            encabezado: string;
+            token: string;
+        };
+        DatosAlmacen: {
+            activo?: boolean;
+            clave: string;
+            /** Format: int64 */
+            frenteId: number;
+            nombre: string;
+        };
+        DatosApertura: {
+            /** Format: int64 */
+            almacenId: number;
+            /** Format: date */
+            fecha: string;
+            observaciones?: string;
+        };
+        DatosCategoria: {
+            activa?: boolean;
+            nombre: string;
+        };
+        DatosCliente: {
+            activo?: boolean;
+            nombre: string;
+            rfc?: string;
+        };
+        DatosConteo: {
+            /** Format: int64 */
+            almacenId: number;
+            /** Format: date */
+            fecha: string;
+            materialIds?: number[];
+            observaciones?: string;
+        };
+        DatosContrato: {
+            /** Format: int64 */
+            clienteId: number;
+            codigo: string;
+            descripcion?: string;
+            estado?: string;
+            /** Format: date */
+            fin?: string;
+            /** Format: int64 */
+            frenteId?: number;
+            /** Format: date */
+            inicio?: string;
+            monto?: number;
+            numeroObra?: string;
+        };
+        DatosConversion: {
+            /** Format: int64 */
+            destinoId: number;
+            factor: number;
+            /** Format: int64 */
+            materialId?: number;
+            /** Format: int64 */
+            origenId: number;
+        };
+        DatosFactor: {
+            factor: number;
+        };
+        DatosFrente: {
+            activo?: boolean;
+            clave: string;
+            /** Format: int64 */
+            clienteId: number;
+            nombre: string;
+        };
+        DatosIncidente: {
+            /** Format: int64 */
+            almacenId?: number;
+            descripcion: string;
+            documento?: string;
+            pantalla?: string;
+            peticion?: string;
+            severidad: string;
+            titulo: string;
+        };
+        DatosMaterial: {
+            activo?: boolean;
+            /** Format: int64 */
+            categoriaId?: number;
+            clave?: string;
+            nombre: string;
+            precioReferencia?: number;
+            /** Format: int64 */
+            unidadControlId: number;
+        };
+        DatosMovimiento: {
+            /** Format: int64 */
+            almacenDestinoId?: number;
+            /** Format: int64 */
+            almacenId: number;
+            /** Format: int64 */
+            archivoId?: number;
+            /** @description Crear y enviar a autorizar en un paso */
+            enviar?: boolean;
+            /** Format: date */
+            fecha: string;
+            flete?: number;
+            folioFactura?: string;
+            lineas: components["schemas"]["LineaCaptura"][];
+            motivo?: string;
+            /** Format: int64 */
+            movimientoOrigenId?: number;
+            observaciones?: string;
+            /** Format: int64 */
+            proveedorId?: number;
+            /** Format: int64 */
+            solicitanteId?: number;
+            /** @enum {string} */
+            tipo: "entrada" | "salida" | "devolucion" | "devolucion_proveedor" | "traspaso" | "reasignacion" | "merma" | "ajuste_costo";
+        };
+        DatosPaquete: {
+            activo?: boolean;
+            clave: string;
+            /** Format: int64 */
+            clienteId?: number;
+            nombre: string;
+            /** Format: int32 */
+            orden?: number;
+            /** Format: int64 */
+            padreId?: number;
+            unidad?: string;
+        };
+        DatosPedido: {
+            /** Format: int64 */
+            almacenId: number;
+            /** @description Crear y enviar en un paso */
+            enviar?: boolean;
+            /** Format: date */
+            fechaEntrega?: string;
+            observaciones?: string;
+            /** Format: int64 */
+            proveedorId: number;
+            renglones: components["schemas"]["RenglonPedidoCaptura"][];
+        };
+        DatosPersona: {
+            activa?: boolean;
+            curp?: string;
+            nombre: string;
+            nota?: string;
+            nss?: string;
+            revisar?: boolean;
+        };
+        DatosPrecio: {
+            /** Format: int64 */
+            paqueteId: number;
+            precioCobro?: number;
+            precioDestajo?: number;
+            /** Format: int64 */
+            prototipoId?: number;
+        };
+        DatosPrestamo: {
+            /** Format: int64 */
+            almacenId: number;
+            cantidad: number;
+            /** Format: date */
+            compromiso?: string;
+            /** Format: int64 */
+            contratoId?: number;
+            /** Format: date */
+            fecha: string;
+            /** Format: int64 */
+            materialId: number;
+            observaciones?: string;
+            /** Format: int64 */
+            responsableId: number;
+        };
+        DatosPrestamoApertura: {
+            cantidad: number;
+            estado: string;
+            /** Format: int64 */
+            materialId?: number;
+            motivo?: string;
+            /** Format: int64 */
+            responsableId?: number;
+        };
+        DatosPresupuesto: {
+            monto?: number;
+            /** Format: int64 */
+            prototipoId?: number;
+            unidadIds?: number[];
+        };
+        DatosPrototipo: {
+            activo?: boolean;
+            clave: string;
+            descripcion?: string;
+            nombre: string;
+        };
+        DatosProveedor: {
+            activo?: boolean;
+            contacto?: string;
+            /** Format: email */
+            correo?: string;
+            /** Format: int32 */
+            diasCredito?: number;
+            nombre: string;
+            rfc?: string;
+            tasaIva?: number;
+            telefono?: string;
+        };
+        DatosRecepcion: {
+            /** Format: date */
+            fecha: string;
+            flete?: number;
+            folioFactura?: string;
+            observaciones?: string;
+            renglones: components["schemas"]["RenglonRecibido"][];
+        };
+        DatosRequisicion: {
+            /** Format: int64 */
+            contratoId: number;
+            /** @description Crear y enviar a autorizar en un paso */
+            enviar?: boolean;
+            /** Format: date */
+            fechaRequerida: string;
+            observaciones?: string;
+            renglones: components["schemas"]["RenglonCaptura"][];
+            urgente?: boolean;
+        };
+        DatosSurtido: {
+            /** Format: date */
+            fecha: string;
+            observaciones?: string;
+            renglones: components["schemas"]["RenglonSurtido"][];
+            /**
+             * Format: int64
+             * @description Persona que recibe en obra
+             */
+            solicitanteId?: number;
+        };
+        DatosUnidad: {
+            activa: boolean;
+            presupuestoMaterial?: number;
+            /** Format: int64 */
+            prototipoId?: number;
+        };
+        DatosUnidadMedida: {
+            activa?: boolean;
+            clave: string;
+            fraccionable?: boolean;
+            magnitud: string;
+            nombre: string;
+        };
+        DecisionCarga: {
+            /** Format: int64 */
+            destinoId?: number;
+            motivo?: string;
+            /** Format: int32 */
+            numero: number;
+            opcion: string;
+            regla: string;
+            valor?: string;
+        };
+        DecisionesCarga: {
+            decisiones: components["schemas"]["DecisionCarga"][];
+        };
+        DestinoPosible: {
+            /** Format: int64 */
+            id: number;
+            texto: string;
+        };
+        DetalleApertura: {
+            apertura: components["schemas"]["Apertura"];
+            faltaParaFirmar: string[];
+            /** @enum {string} */
+            firmaComo?: "coordinacion" | "administracion";
+            huella: string;
+            lineas: components["schemas"]["LineaApertura"][];
+            prestamos: components["schemas"]["PrestamoApertura"][];
+            resumen: components["schemas"]["Resumen"];
+        };
+        DetalleCarga: {
+            conciliacion: components["schemas"]["HojaConciliada"][];
+            confirmadaPor?: string;
+            /** @description Registros creados al confirmar, por entidad */
+            creados: {
+                [key: string]: number;
+            };
+            parametros: {
+                [key: string]: string;
+            };
+            reglas: components["schemas"]["ReglaAplicada"][];
+            resumen: components["schemas"]["ResumenCarga"];
+            revertidaPor?: string;
+        };
+        DetalleConteo: {
+            conteo: components["schemas"]["Conteo"];
+            lineas: components["schemas"]["LineaConteo"][];
+        };
+        Devolucion: {
+            /** Format: date */
+            fecha?: string;
+        };
+        DiaEstabilizacion: {
+            /** Format: int32 */
+            cancelados: number;
+            /** Format: int32 */
+            documentos: number;
+            /** Format: int32 */
+            entradas: number;
+            /** Format: date */
+            fecha: string;
+            /** Format: int32 */
+            salidas: number;
+            /** Format: int32 */
+            tardios: number;
+        };
+        DocumentoEstabilizacion: {
+            /**
+             * Format: date
+             * @description Día en que se capturó (solo los tardíos)
+             */
+            capturado?: string;
+            /**
+             * Format: int32
+             * @description Tardío: días de la fecha a la captura; pendiente: días que lleva
+             */
+            dias: number;
+            estado: string;
+            /** Format: date */
+            fecha: string;
+            folio: string;
+            tipo: string;
+        };
+        DocumentoRevision: {
+            almacen?: string;
+            estado?: string;
+            /**
+             * Format: date
+             * @description Fecha del documento; del préstamo, la fecha en que debía regresar
+             */
+            fecha?: string;
+            folio: string;
+            /** @description Tipo de movimiento, o conteo, apertura, prestamo o requisicion */
+            tipo: string;
+        };
+        Efecto: {
+            descripcion: string;
+            /** @description Con signo: lo que suma o resta al sistema */
+            importe: number;
+            /** @enum {string} */
+            motivo: "SIN_COLUMNA" | "REPARTO" | "LOTE_CORREGIDO" | "MATERIAL" | "RAZON" | "FRENTE" | "NO_ENTREGADO" | "CANTIDAD" | "SOLO_EN_HOJA" | "SIN_PRECIO" | "PONDERACION" | "IVA";
+        };
+        Equivalencia: {
+            /** Format: int64 */
+            paqueteClienteId: number;
+            /** Format: int64 */
+            paquetePropioId: number;
+        };
+        Equivalencias: {
+            paquetePropioIds: number[];
+        };
+        Estabilizacion: {
+            almacen: string;
+            /** Format: int64 */
+            almacenId: number;
+            /**
+             * Format: date
+             * @description Fecha del saldo de apertura; vacío si el almacén no ha abierto
+             */
+            apertura?: string;
+            criterio: components["schemas"]["CriterioH9"];
+            criticos: components["schemas"]["CriticoEstabilizacion"][];
+            /** Format: date */
+            desde: string;
+            dias: components["schemas"]["DiaEstabilizacion"][];
+            /** Format: date */
+            hasta: string;
+            indicadores: components["schemas"]["IndicadoresEstabilizacion"];
+            /** @description Hasta 100, del más viejo al más nuevo */
+            pendientes: components["schemas"]["DocumentoEstabilizacion"][];
+            /** @description Hasta 100, del más tardío al menos */
+            tardios: components["schemas"]["DocumentoEstabilizacion"][];
+            /**
+             * Format: int32
+             * @description Días que se toleran para capturar
+             */
+            toleranciaDias: number;
+        };
+        Existencia: {
+            /** Format: date-time */
+            actualizado: string;
+            clave: string;
+            /** @description Sin IVA; solo para quien ve costos */
+            costoPromedio?: number;
+            disponible: number;
+            existencia: number;
+            material: string;
+            /** Format: int64 */
+            materialId: number;
+            prestado: number;
+            reservado: number;
+            unidad: string;
+            /** @description Solo para quien ve costos */
+            valor?: number;
+        };
+        ExistenciaValorizada: {
+            almacen: string;
+            /** Format: int64 */
+            almacenId: number;
+            clave: string;
+            costoPromedio: number;
+            disponible: number;
+            existencia: number;
+            material: string;
+            /** Format: int64 */
+            materialId: number;
+            prestado: number;
+            reservado: number;
+            unidad: string;
+            valor: number;
+        };
+        Faltante: {
+            /** Format: int64 */
+            almacenId: number;
+            contrato: string;
+            /** Format: int64 */
+            contratoId: number;
+            faltante: number;
+            /** Format: date */
+            fechaRequerida: string;
+            folio: string;
+            material: string;
+            materialClave: string;
+            /** Format: int64 */
+            materialId: number;
+            /**
+             * @description De dónde sale el proveedor sugerido
+             * @enum {string}
+             */
+            origenSugerencia?: "sistema" | "excel";
+            /** @description Sin IVA; vacío sin permiso de precios */
+            precioReferencia?: number;
+            /** Format: int32 */
+            renglon: number;
+            /** Format: int64 */
+            requisicionId: number;
+            /** Format: int64 */
+            requisicionLineaId: number;
+            unidadControl: string;
+            /** Format: int64 */
+            unidadControlId: number;
+            unidadObra: string;
+            urgente: boolean;
+        };
+        FilaCargada: {
+            /** @description crear, existe u omitir */
+            accion: string;
+            crudo: {
+                [key: string]: string;
+            };
+            estado: string;
+            /** Format: int32 */
+            filaExcel?: number;
+            hoja: string;
+            incidencias: components["schemas"]["IncidenciaCarga"][];
+            normal: {
+                [key: string]: string;
+            };
+            /** Format: int32 */
+            numero: number;
+        };
+        FilaReporteCosto: {
+            /** @description Solo al agrupar por material */
+            cantidad?: number;
+            clave: string;
+            /** @description Incluye renglones con costo estimado */
+            estimado: boolean;
+            /** @description Del Excel (junio a la fecha del corte) */
+            historico: number;
+            /** @description Id del contrato, lote, paquete…; o el mes (2026-07). Vacío: sin dato */
+            llave?: string;
+            /** Format: int32 */
+            movimientos: number;
+            nombre: string;
+            /** @description De los vales del sistema */
+            sistema: number;
+            total: number;
+            unidad?: string;
+        };
+        Firma: {
+            huella: string;
+        };
+        Frente: {
+            activo: boolean;
+            clave: string;
+            cliente: string;
+            /** Format: int64 */
+            clienteId: number;
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            /** Format: int32 */
+            version: number;
+        };
+        GrupoFaltantes: {
+            faltantes: components["schemas"]["Faltante"][];
+            proveedor: string;
+            /**
+             * Format: int64
+             * @description Vacío si ningún proveedor ha surtido estos materiales
+             */
+            proveedorId?: number;
+        };
+        Herramienta: {
+            nombre?: string;
+            /** Format: int64 */
+            unidadId: number;
+        };
+        HistoriaUnidad: {
+            /** @description Altas del IMSS en el contrato; vacía sin permiso de personas */
+            altas: components["schemas"]["AltaHistorica"][];
+            clave: string;
+            contrato: string;
+            /** Format: int64 */
+            contratoId: number;
+            /** @description Σ importe de lo entregado; vacío sin permiso de costo */
+            costoMaterial?: number;
+            /** @description Σ pagos de destajo; vacío sin permiso de costo */
+            destajo?: number;
+            pagos: components["schemas"]["PagoHistorico"][];
+            salidas: components["schemas"]["SalidaHistorica"][];
+            /** Format: int64 */
+            unidadId: number;
+            veCostos: boolean;
+            vePersonas: boolean;
+        };
+        HojaConciliada: {
+            /** Format: int64 */
+            corregidos: number;
+            /** Format: int64 */
+            descartados: number;
+            /**
+             * Format: int64
+             * @description Leídos que no quedaron en ningún estado: 0
+             */
+            diferencia: number;
+            /** Format: int64 */
+            enCuarentena: number;
+            /** Format: int64 */
+            existentes: number;
+            hoja: string;
+            /** Format: int64 */
+            leidos: number;
+            /** Format: int64 */
+            porCrear: number;
+            /** Format: int64 */
+            validos: number;
+        };
+        Ids: {
+            ids: number[];
+        };
+        IncidenciaCarga: {
+            detalle: string;
+            /** @description ACEPTAR, ELEGIR, CREAR, VALOR o DESCARTAR */
+            opciones: string[];
+            pendiente: boolean;
+            regla: string;
+            resolucion?: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            resueltaEn?: string;
+            resueltaPor?: string;
+            /** @description info, advertencia, cuarentena o bloqueo */
+            severidad: string;
+            /** @description Sugerencia: destinoId y destino; con entidad y texto, aceptarla guarda un alias */
+            sugerencia?: {
+                [key: string]: unknown;
+            };
+        };
+        Incidente: {
+            almacen?: string;
+            /** Format: int64 */
+            almacenId?: number;
+            /** Format: date-time */
+            cerradoEn?: string;
+            cerro?: string;
+            descripcion: string;
+            /** @description Folio del documento relacionado */
+            documento?: string;
+            /** @enum {string} */
+            estado: "abierto" | "resuelto" | "descartado";
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int32
+             * @description Número del issue en GitHub
+             */
+            issue?: number;
+            notas: components["schemas"]["NotaIncidente"][];
+            pantalla?: string;
+            /** @description X-Request-Id de la petición que falló */
+            peticion?: string;
+            /** @description Quien consulta lo puede clasificar y cerrar */
+            puedeAtender: boolean;
+            /** Format: int32 */
+            reaperturas: number;
+            /** Format: date-time */
+            reportadoEn: string;
+            reporto: string;
+            resolucion?: string;
+            /** @enum {string} */
+            severidad: "critica" | "mayor" | "menor";
+            titulo: string;
+            /** Format: int32 */
+            version: number;
+        };
+        IncidenteResumen: {
+            almacen?: string;
+            /** Format: int64 */
+            almacenId?: number;
+            /** Format: date-time */
+            cerradoEn?: string;
+            /** @enum {string} */
+            estado: "abierto" | "resuelto" | "descartado";
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            issue?: number;
+            /** Format: int32 */
+            reaperturas: number;
+            /** Format: date-time */
+            reportadoEn: string;
+            reporto: string;
+            /** @enum {string} */
+            severidad: "critica" | "mayor" | "menor";
+            titulo: string;
+        };
+        IndicadoresEstabilizacion: {
+            /**
+             * Format: int32
+             * @description Renglones de ajuste de los conteos
+             */
+            ajustesDeConteo: number;
+            /** Format: int32 */
+            cancelados: number;
+            /** Format: int32 */
+            conteosCerrados: number;
+            /**
+             * Format: int32
+             * @description Días sin ningún documento
+             */
+            diasSinCaptura: number;
+            /** Format: int32 */
+            documentos: number;
+            /**
+             * Format: int32
+             * @description Recepciones aplicadas
+             */
+            entradas: number;
+            /** Format: int32 */
+            incidentesReportados: number;
+            /** Format: int32 */
+            incidentesResueltos: number;
+            /** Format: int32 */
+            mayoresAbiertos: number;
+            /** @description Mediana de horas de reporte a resolución */
+            medianaHorasResolucion?: number;
+            /** @description Mediana de horas de captura a aplicación de los vales */
+            medianaHorasVale?: number;
+            /** Format: int32 */
+            menoresAbiertos: number;
+            /**
+             * Format: int32
+             * @description Sin aplicar ni cancelar, hoy
+             */
+            pendientes: number;
+            /**
+             * Format: int32
+             * @description Pendientes de más de 2 días
+             */
+            pendientesViejos: number;
+            /** @description De 0 a 100 */
+            porcentajeCancelados: number;
+            /** @description De 0 a 100 */
+            porcentajeTardios: number;
+            /** Format: int32 */
+            prestamosAbiertos: number;
+            /** Format: int32 */
+            prestamosVencidos: number;
+            /**
+             * Format: int32
+             * @description Vales aplicados
+             */
+            salidas: number;
+            /** Format: int32 */
+            tardios: number;
+        };
+        LineaApertura: {
+            cantidad: number;
+            clave: string;
+            contado?: number;
+            costoUnitario?: number;
+            detalleCosto?: string;
+            diferenciaExcel?: number;
+            existenciaExcel?: number;
+            faltaCosto: boolean;
+            importe?: number;
+            material: string;
+            /** Format: int64 */
+            materialId: number;
+            /** @enum {string} */
+            origenCosto?: "capturado" | "historico" | "referencia";
+            prestado: number;
+            unidad: string;
+        };
+        LineaCaptura: {
+            /** @description En la unidad capturada; el ajuste de costo no la usa */
+            cantidad?: number;
+            /** Format: int32 */
+            clasificacionId?: number;
+            /** Format: int64 */
+            contratoId?: number;
+            /** @description Ajuste de costo: costo correcto por unidad de control, sin IVA */
+            costoNuevo?: number;
+            /** @description Recepción: descuento del renglón, en pesos */
+            descuento?: number;
+            /**
+             * Format: int64
+             * @description Devolución, reasignación, devolución a proveedor y ajuste
+             */
+            lineaOrigenId?: number;
+            /**
+             * Format: int64
+             * @description En devolución, reasignación y ajuste se toma de la línea de origen
+             */
+            materialId?: number;
+            /** Format: int64 */
+            paqueteId?: number;
+            /** @description Recepción: precio sin IVA por unidad capturada */
+            precio?: number;
+            /** @description Recepción: tasa de IVA; vacía, la del proveedor */
+            tasaIva?: number;
+            /**
+             * Format: int64
+             * @description Unidad capturada; vacía: la unidad de control del material
+             */
+            unidadId?: number;
+            /** @description Vale: uno o varios lotes; con varios, la cantidad se reparte exacta */
+            unidadObraIds?: number[];
+        };
+        LineaConteo: {
+            clave: string;
+            contado?: number;
+            /** Format: date-time */
+            contadoEn?: string;
+            costoUnitario?: number;
+            diferencia?: number;
+            existenciaSistema?: number;
+            material: string;
+            /** Format: int64 */
+            materialId: number;
+            unidad: string;
+        };
+        LineaMovimiento: {
+            cantidad: number;
+            cantidadCaptura: number;
+            clasificacion?: string;
+            /** Format: int32 */
+            clasificacionId?: number;
+            contrato?: string;
+            /** Format: int64 */
+            contratoId?: number;
+            costoNuevo?: number;
+            costoUnitario?: number;
+            descuento?: number;
+            /** Format: int64 */
+            id: number;
+            importe?: number;
+            /** Format: int64 */
+            lineaOrigenId?: number;
+            material: string;
+            materialClave: string;
+            /** Format: int64 */
+            materialId: number;
+            paquete?: string;
+            /** Format: int64 */
+            paqueteId?: number;
+            /**
+             * Format: int64
+             * @description Recepción contra pedido: el renglón del pedido que recibe
+             */
+            pedidoLineaId?: number;
+            precio?: number;
+            /** Format: int32 */
+            renglon: number;
+            /**
+             * Format: int64
+             * @description Vale surtido desde una requisición: el renglón que surte
+             */
+            requisicionLineaId?: number;
+            tasaIva?: number;
+            unidadCaptura: string;
+            /** Format: int64 */
+            unidadCapturaId: number;
+            unidadControl: string;
+            unidadObra?: string;
+            /** Format: int64 */
+            unidadObraId?: number;
+        };
+        LineaRestante: {
+            cantidad: number;
+            /** Format: int64 */
+            lineaId: number;
+        };
+        LoteConciliado: {
+            clave: string;
+            /** @description El lote es columna de la hoja del frente */
+            columnaEnHoja: boolean;
+            efectos: components["schemas"]["Efecto"][];
+            /** @description Lo que diría la hoja recalculada */
+            hoja: number;
+            /** @description Centavos por redondear cada efecto */
+            redondeo: number;
+            /** @description Programa del histórico, sin IVA, ponderado */
+            sistema: number;
+            /** Format: int64 */
+            unidadObraId?: number;
+        };
+        LoteCosto: {
+            clave: string;
+            /** @description Material de Programa */
+            consumido: number;
+            destajo: number;
+            estimado: boolean;
+            historico: number;
+            material: number;
+            /** @description Material, en el orden de las clasificaciones */
+            porClasificacion: number[];
+            porcentaje?: number;
+            presupuesto?: number;
+            prototipo?: string;
+            /** @enum {string} */
+            semaforo: "sin" | "verde" | "amarillo" | "rojo";
+            sistema: number;
+            /** @description Material + destajo */
+            total: number;
+            /**
+             * Format: int64
+             * @description Vacío: salidas sin lote ("Sin asignar") o el renglón de totales
+             */
+            unidadObraId?: number;
+        };
+        LotePresupuesto: {
+            clave: string;
+            consumido: number;
+            contrato: string;
+            /** Format: int64 */
+            contratoId: number;
+            porcentaje?: number;
+            presupuesto?: number;
+            prototipo?: string;
+            /** @description Presupuesto − consumido (negativo si se rebasó) */
+            restante?: number;
+            /** @enum {string} */
+            semaforo: "sin" | "verde" | "amarillo" | "rojo";
+            /** Format: int64 */
+            unidadObraId: number;
+        };
+        Material: {
+            activo: boolean;
+            categoria?: string;
+            /** Format: int64 */
+            categoriaId?: number;
+            clave: string;
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            /** @description Sin IVA. Solo para quien ve precios o costos */
+            precioReferencia?: number;
+            unidadControl: string;
+            /** Format: int64 */
+            unidadControlId: number;
+            /** Format: int32 */
+            version: number;
+        };
+        Motivo: {
+            motivo: string;
+        };
+        Movimiento: {
+            acciones: components["schemas"]["Acciones"];
+            almacen: string;
+            almacenDestino?: string;
+            /** Format: int64 */
+            almacenDestinoId?: number;
+            /** Format: int64 */
+            almacenId: number;
+            /** Format: date-time */
+            aplicadoEn?: string;
+            aplico?: string;
+            /** Format: int64 */
+            archivoId?: number;
+            /** Format: date-time */
+            autorizadoEn?: string;
+            autorizo?: string;
+            /** Format: date-time */
+            canceladoEn?: string;
+            capturo: string;
+            /** Format: int64 */
+            conteoId?: number;
+            /** Format: date-time */
+            creado: string;
+            /** @enum {string} */
+            estado: "borrador" | "pendiente" | "autorizado" | "aplicado" | "cancelado";
+            /** Format: date */
+            fecha: string;
+            flete?: number;
+            folio: string;
+            folioFactura?: string;
+            /** Format: int64 */
+            id: number;
+            /** @description Suma de importes; solo para quien ve costos */
+            importe?: number;
+            lineas: components["schemas"]["LineaMovimiento"][];
+            motivo?: string;
+            motivoCancelacion?: string;
+            /** Format: int64 */
+            movimientoOrigenId?: number;
+            notaRechazo?: string;
+            observaciones?: string;
+            /** Format: int64 */
+            prestamoId?: number;
+            proveedor?: string;
+            /** Format: int64 */
+            proveedorId?: number;
+            solicitante?: string;
+            /** Format: int64 */
+            solicitanteId?: number;
+            tipo: string;
+            /** Format: int32 */
+            version: number;
+        };
+        Nota: {
+            nota: string;
+        };
+        NotaIncidente: {
+            /** Format: date-time */
+            creado: string;
+            /** Format: int64 */
+            id: number;
+            texto: string;
+            /** @enum {string} */
+            tipo: "nota" | "severidad" | "issue" | "resuelto" | "descartado" | "reabierto";
+            usuario: string;
+        };
+        NuevasUnidades: {
+            clave?: string;
+            /** @example 29-31, 35 */
+            lotes?: string;
+            manzana?: string;
+            presupuestoMaterial?: number;
+            /** Format: int64 */
+            prototipoId?: number;
+            /** @example LOTE */
+            tipo: string;
+        };
+        NuevoPrestamoApertura: {
+            articulo: string;
+            cantidad: number;
+            /** Format: date */
+            fecha?: string;
+            responsableTexto?: string;
+        };
+        PaginaFilas: {
+            elementos: components["schemas"]["FilaCargada"][];
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PaginaMateriales: {
+            elementos: components["schemas"]["Material"][];
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PagoHistorico: {
+            /** Format: int32 */
+            anio: number;
+            concepto?: string;
+            /** Format: int64 */
+            id: number;
+            importeConcepto?: number;
+            /** @description Vacío sin permiso de costo */
+            monto?: number;
+            montoCompartido: boolean;
+            origen: string;
+            paquete?: string;
+            /** Format: int32 */
+            parcial: number;
+            semanaTexto?: string;
+            semanas: number[];
+            sobreImporte: boolean;
+            /** @description Quién cobró; vacío sin permiso de personas */
+            trabajadores: string[];
+        };
+        Paquete: {
+            activo: boolean;
+            clave: string;
+            cliente?: string;
+            /** Format: int64 */
+            clienteId?: number;
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            /** Format: int32 */
+            orden: number;
+            /** Format: int64 */
+            padreId?: number;
+            unidad?: string;
+            /** Format: int32 */
+            version: number;
+        };
+        PasoSegundoFactorDto: {
+            /** @description codigo o alta */
+            paso: string;
+        };
+        Pedido: {
+            acciones: components["schemas"]["AccionesPedido"];
+            almacen: string;
+            /** Format: int64 */
+            almacenId: number;
+            /** @description Porcentaje recibido (0 a 100) */
+            avance: number;
+            capturo: string;
+            /** Format: date-time */
+            cerradoEn?: string;
+            /** Format: date-time */
+            creado: string;
+            /** Format: date-time */
+            enviadoEn?: string;
+            envio?: string;
+            /** @enum {string} */
+            estado: "borrador" | "enviado" | "recibido" | "cerrado" | "cancelado";
+            /** Format: date */
+            fecha: string;
+            /** Format: date */
+            fechaEntrega?: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            iva?: number;
+            motivoCierre?: string;
+            observaciones?: string;
+            proveedor: string;
+            /** Format: int64 */
+            proveedorId: number;
+            recepciones: components["schemas"]["RecepcionDePedido"][];
+            renglones: components["schemas"]["RenglonPedido"][];
+            /** @description Sin IVA; vacío sin permiso de precios */
+            subtotal?: number;
+            total?: number;
+            /** Format: int32 */
+            version: number;
+        };
+        PedidoDeRequisicion: {
+            cantidad: number;
+            estado: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            recibido: number;
+        };
+        Perdida: {
+            motivo: string;
+        };
+        Periodo: {
+            /** Format: int32 */
+            anio: number;
+            /** Format: date-time */
+            cerradoEn: string;
+            cerro: string;
+            /** Format: int32 */
+            mes: number;
+            valor: components["schemas"]["ValorAlmacen"][];
+        };
+        Periodos: {
+            cerrados: components["schemas"]["Periodo"][];
+            /**
+             * Format: int32
+             * @description Documentos sin aplicar en el siguiente mes
+             */
+            pendientesSiguiente: number;
+            /** @description Siguiente mes por cerrar (AAAA-MM); vacío si no hay movimientos */
+            siguiente?: string;
+            /** @description El siguiente mes ya terminó */
+            siguienteTerminado: boolean;
+        };
+        Persona: {
+            activa: boolean;
+            curp?: string;
+            /** Format: int64 */
+            id: number;
+            /** @description La dio de alta una carga de Excel */
+            importada: boolean;
+            nombre: string;
+            nota?: string;
+            nss?: string;
+            /** @description Alta desde un apodo o posible duplicado */
+            revisar: boolean;
+            /** Format: int32 */
+            version: number;
+        };
+        PersonaNombre: {
+            activa: boolean;
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+        };
+        PrecioPaquete: {
+            deCliente: boolean;
+            /** Format: int64 */
+            id: number;
+            paquete: string;
+            paqueteClave: string;
+            /** Format: int64 */
+            paqueteId: number;
+            precioCobro?: number;
+            precioDestajo?: number;
+            prototipo?: string;
+            /** Format: int64 */
+            prototipoId?: number;
+            /** Format: int32 */
+            version: number;
+        };
+        Prestamo: {
+            almacen: string;
+            /** Format: int64 */
+            almacenId: number;
+            cantidad: number;
+            /** Format: date */
+            compromiso?: string;
+            contrato?: string;
+            /** Format: int64 */
+            contratoId?: number;
+            /** Format: date */
+            devueltoEn?: string;
+            /** @enum {string} */
+            estado: "abierto" | "devuelto" | "perdido";
+            /** Format: date */
+            fecha: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            material: string;
+            materialClave: string;
+            /** Format: int64 */
+            materialId: number;
+            observaciones?: string;
+            presto: string;
+            recibio?: string;
+            responsable: string;
+            /** Format: int64 */
+            responsableId: number;
+            unidad: string;
+            vencido: boolean;
+            /** Format: int32 */
+            version: number;
+        };
+        PrestamoApertura: {
+            articulo: string;
+            cantidad: number;
+            /** @enum {string} */
+            estado: "pendiente" | "listo" | "descartado";
+            /** Format: date */
+            fecha?: string;
+            /** Format: int32 */
+            filaExcel?: number;
+            /** Format: int64 */
+            id: number;
+            material?: string;
+            materialClave?: string;
+            /** Format: int64 */
+            materialId?: number;
+            motivo?: string;
+            /**
+             * Format: int64
+             * @description Renglón del histórico de préstamos; nulo si se agregó a mano
+             */
+            origenId?: number;
+            /** Format: int64 */
+            prestamoId?: number;
+            responsable?: string;
+            /** Format: int64 */
+            responsableId?: number;
+            responsableTexto?: string;
+            unidad?: string;
+            /** Format: int32 */
+            version: number;
+        };
+        PrestamoPerdido: {
+            /** Format: int64 */
+            mermaId: number;
+            prestamo: components["schemas"]["Prestamo"];
+        };
+        Prototipo: {
+            activo: boolean;
+            clave: string;
+            descripcion?: string;
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            /** Format: int32 */
+            version: number;
+        };
+        Proveedor: {
+            activo: boolean;
+            contacto?: string;
+            correo?: string;
+            /** Format: int32 */
+            diasCredito?: number;
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            rfc?: string;
+            /** @description Tasa de IVA por defecto: 0.16, 0.08 o 0 */
+            tasaIva?: number;
+            telefono?: string;
+            /** Format: int32 */
+            version: number;
+        };
+        PuntoRevision: {
+            codigo: string;
+            /** Format: int32 */
+            cuantos: number;
+            /** @description Los primeros 50 (20 de otros módulos) */
+            documentos: components["schemas"]["DocumentoRevision"][];
+            mensaje: string;
+        };
+        RecepcionDePedido: {
+            estado: string;
+            /** Format: date */
+            fecha: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+        };
+        ReglaAplicada: {
+            ejemplo: string;
+            /** Format: int64 */
+            pendientes: number;
+            regla: string;
+            /** Format: int64 */
+            renglones: number;
+            severidad: string;
+        };
+        RenglonCaptura: {
+            /** @description En la unidad capturada; con varios lotes, el total que se reparte */
+            cantidad: number;
+            /** Format: int32 */
+            clasificacionId: number;
+            /** Format: int64 */
+            materialId: number;
+            observaciones?: string;
+            /** Format: int64 */
+            paqueteId: number;
+            /**
+             * Format: int64
+             * @description Unidad capturada; vacía: la unidad de control del material
+             */
+            unidadId?: number;
+            unidadObraIds: number[];
+        };
+        RenglonDiferencia: {
+            cantidad?: number;
+            /** Format: int32 */
+            filaExcel: number;
+            importe: number;
+            lote: string;
+            material?: string;
+            motivo: string;
+            nota?: string;
+        };
+        RenglonKardex: {
+            almacen: string;
+            /** Format: int64 */
+            almacenId: number;
+            /** @description Con signo: + entra, − sale */
+            cantidad: number;
+            costoPromedio?: number;
+            costoUnitario?: number;
+            existencia: number;
+            /** Format: date */
+            fecha: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            importe?: number;
+            /** Format: int64 */
+            movimientoId: number;
+            /** Format: date-time */
+            registrado: string;
+            tipo: string;
+            valor?: number;
+        };
+        RenglonPedido: {
+            cantidad: number;
+            cantidadCaptura: number;
+            /** Format: int64 */
+            id: number;
+            /** @description Cantidad capturada × precio, sin IVA */
+            importe?: number;
+            material: string;
+            materialClave: string;
+            /** Format: int64 */
+            materialId: number;
+            observaciones?: string;
+            pendiente: number;
+            /** @description Vacío sin permiso de precios */
+            precio?: number;
+            /** @description En unidad de control, neto de devoluciones */
+            recibido: number;
+            /** Format: int32 */
+            renglon: number;
+            requisiciones: components["schemas"]["Cobertura"][];
+            tasaIva: number;
+            unidadCaptura: string;
+            /** Format: int64 */
+            unidadCapturaId: number;
+            unidadControl: string;
+        };
+        RenglonPedidoCaptura: {
+            /** @description En la unidad capturada */
+            cantidad: number;
+            /** Format: int64 */
+            materialId: number;
+            observaciones?: string;
+            /** @description Sin IVA, por unidad capturada */
+            precio: number;
+            /** @description Renglones de requisición que cubre, el más urgente primero */
+            requisicionLineaIds?: number[];
+            /** @description Vacía: la del proveedor (o 8%) */
+            tasaIva?: number;
+            /**
+             * Format: int64
+             * @description Unidad capturada; vacía: la unidad de control
+             */
+            unidadId?: number;
+        };
+        RenglonRecibido: {
+            cantidad: number;
+            /** Format: int64 */
+            pedidoLineaId: number;
+        };
+        RenglonRequisicion: {
+            cantidad: number;
+            cantidadCaptura: number;
+            clasificacion: string;
+            /** Format: int32 */
+            clasificacionId: number;
+            /** @description Libre en el almacén para cualquier vale */
+            disponible: number;
+            /** @description En vales que todavía no se aplican */
+            enVale: number;
+            /** @description Pendiente sin cubrir ni pedir: hay que comprar */
+            faltante: number;
+            /** Format: int64 */
+            id: number;
+            material: string;
+            materialClave: string;
+            /** Format: int64 */
+            materialId: number;
+            observaciones?: string;
+            paquete: string;
+            /** Format: int64 */
+            paqueteId: number;
+            /** @description Pedido al proveedor, sin llegar */
+            porRecibir: number;
+            /** @description Lo que puede ir en un vale nuevo */
+            porSurtir: number;
+            /** Format: int32 */
+            renglon: number;
+            /** @description Apartado en el almacén */
+            reservado: number;
+            /** @description Salió en vales aplicados, neto de devoluciones */
+            surtido: number;
+            unidadCaptura: string;
+            /** Format: int64 */
+            unidadCapturaId: number;
+            unidadControl: string;
+            unidadObra: string;
+            /** Format: int64 */
+            unidadObraId: number;
+        };
+        RenglonSurtido: {
+            cantidad: number;
+            /** Format: int64 */
+            requisicionLineaId: number;
+        };
+        ReporteCosto: {
+            agrupar: string;
+            filas: components["schemas"]["FilaReporteCosto"][];
+            historico: number;
+            sistema: number;
+            total: number;
+        };
+        Requisicion: {
+            acciones: components["schemas"]["AccionesRequisicion"];
+            almacen: string;
+            /** Format: int64 */
+            almacenId: number;
+            /** Format: date-time */
+            autorizadaEn?: string;
+            autorizo?: string;
+            /** @description Porcentaje surtido (0 a 100) */
+            avance: number;
+            capturo: string;
+            /** Format: date-time */
+            cerradaEn?: string;
+            contrato: string;
+            /** Format: int64 */
+            contratoId: number;
+            /** Format: date-time */
+            creado: string;
+            /** @enum {string} */
+            estado: "borrador" | "pendiente" | "autorizada" | "cerrada" | "cancelada";
+            /** Format: date */
+            fecha: string;
+            /** Format: date */
+            fechaRequerida: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            motivoCierre?: string;
+            notaRechazo?: string;
+            observaciones?: string;
+            pedidos: components["schemas"]["PedidoDeRequisicion"][];
+            renglones: components["schemas"]["RenglonRequisicion"][];
+            urgente: boolean;
+            vales: components["schemas"]["ValeDeRequisicion"][];
+            /** Format: int32 */
+            version: number;
+        };
+        Residentes: {
+            usuarioIds: number[];
+        };
+        ResultadoLote: {
+            codigo?: string;
+            folio?: string;
+            /** Format: int64 */
+            id: number;
+            mensaje?: string;
+            ok: boolean;
+        };
+        ResultadoRecepcion: {
+            apartados: components["schemas"]["Apartado"][];
+            folio: string;
+            /** Format: int64 */
+            movimientoId: number;
+            pedido: components["schemas"]["Pedido"];
+        };
+        Resumen: {
+            /** Format: int32 */
+            conDiferenciaExcel?: number;
+            /** Format: int32 */
+            conExistencia: number;
+            conFotoExcel: boolean;
+            /** Format: int32 */
+            contados: number;
+            importe?: number;
+            /** Format: int32 */
+            materiales: number;
+            /** Format: int32 */
+            prestamosDescartados: number;
+            /** Format: int32 */
+            prestamosListos: number;
+            /** Format: int32 */
+            prestamosPendientes: number;
+            /** Format: int32 */
+            sinContar: number;
+            /** Format: int32 */
+            sinCosto: number;
+        };
+        ResumenCarga: {
+            archivo: string;
+            /** Format: date-time */
+            confirmada?: string;
+            /** Format: int64 */
+            corregidos: number;
+            /** Format: date-time */
+            creada: string;
+            /** Format: int64 */
+            descartados: number;
+            /** Format: int64 */
+            enCuarentena: number;
+            /** @description validada, confirmada o revertida */
+            estado: string;
+            /** Format: int64 */
+            existentes: number;
+            hojas: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            porCrear: number;
+            /** Format: int64 */
+            renglones: number;
+            /** @description El mismo archivo ya estaba cargado: se devuelve esa carga */
+            repetida: boolean;
+            /** Format: date-time */
+            revertida?: string;
+            tipo: string;
+            tipoNombre: string;
+            usuario: string;
+            /** Format: int64 */
+            validos: number;
+            versionReglas: string;
+        };
+        ResumenContrato: {
+            /** @description Programa de los lotes con presupuesto */
+            consumido: number;
+            contrato: string;
+            /** Format: int64 */
+            contratoId: number;
+            destajo: number;
+            estado: string;
+            frente?: string;
+            historico: number;
+            /** Format: int32 */
+            lotes: number;
+            /**
+             * Format: int32
+             * @description Lotes del 80% al 100%
+             */
+            lotesEnAviso: number;
+            /**
+             * Format: int32
+             * @description Lotes en o arriba del 100%
+             */
+            lotesRebasados: number;
+            material: number;
+            porcentaje?: number;
+            /** @description Suma de los lotes con presupuesto */
+            presupuesto?: number;
+            /** @enum {string} */
+            semaforo: "sin" | "verde" | "amarillo" | "rojo";
+            sistema: number;
+            total: number;
+        };
+        ResumenMovimiento: {
+            almacen: string;
+            almacenDestino?: string;
+            autorizo?: string;
+            capturo: string;
+            contratos: string[];
+            /** Format: date-time */
+            creado: string;
+            estado: string;
+            /** Format: date */
+            fecha: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            importe?: number;
+            /** Format: int32 */
+            lineas: number;
+            solicitante?: string;
+            tipo: string;
+        };
+        ResumenPedido: {
+            almacen: string;
+            /** Format: date-time */
+            creado: string;
+            estado: string;
+            /** Format: date */
+            fecha: string;
+            /** Format: date */
+            fechaEntrega?: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            proveedor: string;
+            /** Format: int32 */
+            renglones: number;
+            /** @description Sin IVA; vacío sin permiso de precios */
+            subtotal?: number;
+        };
+        ResumenRequisicion: {
+            almacen: string;
+            autorizo?: string;
+            avance: number;
+            capturo: string;
+            /** @description Algún renglón tiene faltante por comprar */
+            conFaltante: boolean;
+            contrato: string;
+            /** Format: int64 */
+            contratoId: number;
+            /** Format: date-time */
+            creado: string;
+            estado: string;
+            /** Format: date */
+            fecha: string;
+            /** Format: date */
+            fechaRequerida: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            renglones: number;
+            urgente: boolean;
+        };
+        RevisionCierre: {
+            avisos: components["schemas"]["PuntoRevision"][];
+            bloqueos: components["schemas"]["PuntoRevision"][];
+            cerrado: boolean;
+            /** @description AAAA-MM */
+            mes: string;
+            /** @description Sin bloqueos: se puede cerrar ya */
+            sePuedeCerrar: boolean;
+        };
+        RolDto: {
+            clave: string;
+            nombre: string;
+        };
+        SalidaHistorica: {
+            cantidad: number;
+            clasificacion?: string;
+            costoEstimado: boolean;
+            /** @description Sin IVA; vacío sin permiso de costo */
+            costoUnitario?: number;
+            documento?: string;
+            entregado: boolean;
+            /** Format: date */
+            fecha: string;
+            folio?: string;
+            /** Format: int64 */
+            id: number;
+            importe?: number;
+            /** @description El renglón del Excel decía varios lotes ("32-43") */
+            lotesTexto?: string;
+            material: string;
+            observaciones?: string;
+            origen: string;
+            paquete?: string;
+            solicitante?: string;
+            /** @description salida, devolucion o reasignacion */
+            tipo: string;
+            unidad: string;
+        };
+        SesionDto: {
+            empresa: string;
+            /** Format: int64 */
+            empresaId: number;
+            nombre: string;
+            permisos: string[];
+            roles: components["schemas"]["RolDto"][];
+            usuario: string;
+            /** Format: int64 */
+            usuarioId: number;
+        };
+        SolicitudCodigo: {
+            codigo: string;
+        };
+        SolicitudLogin: {
+            contrasena: string;
+            usuario: string;
+        };
+        SolicitudNuevoUsuario: {
+            contrasena: string;
+            /** Format: email */
+            correo?: string;
+            nombre: string;
+            roles: string[];
+            usuario: string;
+        };
+        SurtidoRequisicion: {
+            contrato?: string;
+            /** Format: int64 */
+            contratoId?: number;
+            enVale?: number;
+            estado?: string;
+            faltante?: number;
+            /** Format: date */
+            fecha?: string;
+            /** Format: date */
+            fechaRequerida?: string;
+            folio?: string;
+            material?: string;
+            materialClave?: string;
+            pedido?: number;
+            porRecibir?: number;
+            porcentaje?: number;
+            /** Format: int64 */
+            requisicionId?: number;
+            reservado?: number;
+            surtido?: number;
+            unidad?: string;
+            unidadObra?: string;
+            /** Format: int64 */
+            unidadObraId?: number;
+        };
+        TextoIncidente: {
+            texto: string;
+        };
+        TipoCargaInfo: {
+            /** @description Hay al menos una carga confirmada */
+            confirmada: boolean;
+            /** @description Sus cargas previas ya están confirmadas */
+            disponible: boolean;
+            nombre: string;
+            origen: string;
+            parametros: string[];
+            /** Format: int32 */
+            paso: number;
+            requiere: string[];
+            tipo: string;
+            /** Format: int64 */
+            ultimaCargaId?: number;
+            ultimoEstado?: string;
+        };
+        TipoUnidad: {
+            clave: string;
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+            usaManzanaLote: boolean;
+        };
+        TotalConciliado: {
+            cargado: number;
+            concepto: string;
+            /** @description Descartado con motivo */
+            descartado: number;
+            /** @description excel − cargado − pendiente − descartado: tiene que ser 0 */
+            diferencia: number;
+            excel: number;
+            /** @description Material y mes, frente y lote, trabajador… */
+            llave: string;
+            /** @description En cuarentena */
+            pendiente: number;
+        };
+        UnidadMedida: {
+            activa: boolean;
+            clave: string;
+            delSistema: boolean;
+            fraccionable: boolean;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            magnitud: "conteo" | "masa" | "volumen" | "longitud" | "superficie";
+            nombre: string;
+            /** Format: int32 */
+            version: number;
+        };
+        UnidadObra: {
+            activa: boolean;
+            clave: string;
+            /** Format: int64 */
+            contratoId: number;
+            /** Format: int64 */
+            id: number;
+            lote?: string;
+            manzana?: string;
+            presupuestoMaterial?: number;
+            prototipo?: string;
+            /** Format: int64 */
+            prototipoId?: number;
+            tipo: string;
+            /** Format: int32 */
+            version: number;
+        };
+        UsuarioDto: {
+            activo: boolean;
+            correo?: string;
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            roles: components["schemas"]["RolDto"][];
+            /** @description Tiene segundo factor confirmado */
+            segundoFactor: boolean;
+            usuario: string;
+        };
+        UsuarioResumen: {
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            usuario: string;
+        };
+        ValeCreado: {
+            folio: string;
+            /** Format: int64 */
+            movimientoId: number;
+        };
+        ValeDeRequisicion: {
+            estado: string;
+            /** Format: date */
+            fecha: string;
+            folio: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            renglones: number;
+        };
+        ValorAlmacen: {
+            almacen: string;
+            /** Format: int64 */
+            almacenId: number;
+            /** Format: int32 */
+            materiales: number;
+            /** @description Solo para quien ve costos */
+            valor?: number;
+        };
+        ValorInventario: {
+            materiales: components["schemas"]["ExistenciaValorizada"][];
+            valor: number;
+        };
         VersionDto: {
-            version: string;
             entorno: string;
+            version: string;
         };
     };
     responses: never;
@@ -169,6 +4495,604 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listarAlias: {
+        parameters: {
+            query?: {
+                entidad?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AliasCarga"][];
+                };
+            };
+        };
+    };
+    borrarAlias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cambiarAlias: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambioAlias"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AliasCarga"];
+                };
+            };
+        };
+    };
+    listarAlmacenes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Almacen"][];
+                };
+            };
+        };
+    };
+    crearAlmacen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosAlmacen"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Almacen"];
+                };
+            };
+        };
+    };
+    obtenerAlmacen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Almacen"];
+                };
+            };
+        };
+    };
+    cambiarAlmacen: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosAlmacen"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Almacen"];
+                };
+            };
+        };
+    };
+    existenciasDeAlmacen: {
+        parameters: {
+            query?: {
+                q?: string;
+                soloConExistencia?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Existencia"][];
+                };
+            };
+        };
+    };
+    salidasDeAlmacenComoExcel: {
+        parameters: {
+            query: {
+                desde: string;
+                hasta: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    listarAperturas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Apertura"][];
+                };
+            };
+        };
+    };
+    abrirApertura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosApertura"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleApertura"];
+                };
+            };
+        };
+    };
+    obtenerApertura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleApertura"];
+                };
+            };
+        };
+    };
+    actaApertura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    cancelarApertura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Cancelacion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleApertura"];
+                };
+            };
+        };
+    };
+    capturarCostosApertura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapturaCostos"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleApertura"];
+                };
+            };
+        };
+    };
+    firmarApertura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Firma"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleApertura"];
+                };
+            };
+        };
+    };
+    agregarPrestamoApertura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NuevoPrestamoApertura"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleApertura"];
+                };
+            };
+        };
+    };
+    traerPrestamosApertura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleApertura"];
+                };
+            };
+        };
+    };
+    cambiarPrestamoApertura: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+                prestamoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPrestamoApertura"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleApertura"];
+                };
+            };
+        };
+    };
+    altaHerramientaApertura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                prestamoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Herramienta"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleApertura"];
+                };
+            };
+        };
+    };
+    retirarFirmasApertura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleApertura"];
+                };
+            };
+        };
+    };
+    aperturaSinContarEnCero: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleApertura"];
+                };
+            };
+        };
+    };
+    subirArchivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    archivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Archivo"];
+                };
+            };
+        };
+    };
+    verArchivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo con su tipo: JPEG, PNG, WebP o PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    tokenCsrf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CsrfDto"];
+                };
+            };
+        };
+    };
     iniciarSesion: {
         parameters: {
             query?: never;
@@ -179,6 +5103,83 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SolicitudLogin"];
+            };
+        };
+        responses: {
+            /** @description Sesión iniciada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SesionDto"];
+                };
+            };
+            /** @description Contraseña correcta; falta el segundo factor */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasoSegundoFactorDto"];
+                };
+            };
+        };
+    };
+    verificarSegundoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudCodigo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SesionDto"];
+                };
+            };
+        };
+    };
+    iniciarAltaSegundoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AltaSegundoFactorDto"];
+                };
+            };
+        };
+    };
+    confirmarAltaSegundoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudCodigo"];
             };
         };
         responses: {
@@ -213,7 +5214,7 @@ export interface operations {
             };
         };
     };
-    tokenCsrf: {
+    listarCategorias: {
         parameters: {
             query?: never;
             header?: never;
@@ -228,7 +5229,3167 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CsrfDto"];
+                    "application/json": components["schemas"]["Categoria"][];
+                };
+            };
+        };
+    };
+    crearCategoria: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosCategoria"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Categoria"];
+                };
+            };
+        };
+    };
+    cambiarCategoria: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosCategoria"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Categoria"];
+                };
+            };
+        };
+    };
+    listarClasificaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClasificacionCosto"][];
+                };
+            };
+        };
+    };
+    listarClientes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cliente"][];
+                };
+            };
+        };
+    };
+    crearCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosCliente"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cliente"];
+                };
+            };
+        };
+    };
+    cambiarCliente: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosCliente"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cliente"];
+                };
+            };
+        };
+    };
+    conciliarContrato: {
+        parameters: {
+            query?: {
+                formato?: "json" | "xlsx";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConciliacionContrato"];
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    listarConteos: {
+        parameters: {
+            query?: {
+                almacenId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conteo"][];
+                };
+            };
+        };
+    };
+    abrirConteo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosConteo"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleConteo"];
+                };
+            };
+        };
+    };
+    obtenerConteo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleConteo"];
+                };
+            };
+        };
+    };
+    cancelarConteo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleConteo"];
+                };
+            };
+        };
+    };
+    cerrarConteo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleConteo"];
+                };
+            };
+        };
+    };
+    capturarConteo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapturaConteo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleConteo"];
+                };
+            };
+        };
+    };
+    listarContratos: {
+        parameters: {
+            query?: {
+                estado?: string;
+                frenteId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contrato"][];
+                };
+            };
+        };
+    };
+    crearContrato: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosContrato"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contrato"];
+                };
+            };
+        };
+    };
+    obtenerContrato: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contrato"];
+                };
+            };
+        };
+    };
+    cambiarContrato: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosContrato"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contrato"];
+                };
+            };
+        };
+    };
+    listarPrecios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecioPaquete"][];
+                };
+            };
+        };
+    };
+    fijarPrecio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPrecio"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecioPaquete"];
+                };
+            };
+        };
+    };
+    asignarPresupuesto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPresupuesto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadObra"][];
+                };
+            };
+        };
+    };
+    listarResidentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioResumen"][];
+                };
+            };
+        };
+    };
+    asignarResidentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Residentes"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioResumen"][];
+                };
+            };
+        };
+    };
+    listarUnidades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadObra"][];
+                };
+            };
+        };
+    };
+    crearUnidades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NuevasUnidades"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadObra"][];
+                };
+            };
+        };
+    };
+    listarConversiones: {
+        parameters: {
+            query?: {
+                materialId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversion"][];
+                };
+            };
+        };
+    };
+    crearConversion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosConversion"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversion"];
+                };
+            };
+        };
+    };
+    cambiarConversion: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosFactor"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversion"];
+                };
+            };
+        };
+    };
+    faltantesPorProveedor: {
+        parameters: {
+            query?: {
+                proveedorId?: number;
+                almacenId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrupoFaltantes"][];
+                };
+            };
+        };
+    };
+    listarFrentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Frente"][];
+                };
+            };
+        };
+    };
+    crearFrente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosFrente"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Frente"];
+                };
+            };
+        };
+    };
+    cambiarFrente: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosFrente"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Frente"];
+                };
+            };
+        };
+    };
+    historiaDeUnidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoriaUnidad"];
+                };
+            };
+        };
+    };
+    listarCargas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenCarga"][];
+                };
+            };
+        };
+    };
+    subirCarga: {
+        parameters: {
+            query: {
+                tipo: string;
+                clienteId?: number;
+                mes?: string;
+                anio?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    archivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenCarga"];
+                };
+            };
+        };
+    };
+    destinosPosibles: {
+        parameters: {
+            query: {
+                entidad: string;
+                q?: string;
+                frenteId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinoPosible"][];
+                };
+            };
+        };
+    };
+    destinoPorId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entidad: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinoPosible"];
+                };
+            };
+        };
+    };
+    ordenDeCarga: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TipoCargaInfo"][];
+                };
+            };
+        };
+    };
+    obtenerCarga: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleCarga"];
+                };
+            };
+        };
+    };
+    conciliacionDeCarga: {
+        parameters: {
+            query?: {
+                todas?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConciliacionCarga"];
+                };
+            };
+        };
+    };
+    conciliacionDeCargaExcel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    confirmarCarga: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleCarga"];
+                };
+            };
+        };
+    };
+    decidirCarga: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionesCarga"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleCarga"];
+                };
+            };
+        };
+    };
+    quitarDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                numero: number;
+                regla: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleCarga"];
+                };
+            };
+        };
+    };
+    filasDeCarga: {
+        parameters: {
+            query?: {
+                estado?: string;
+                regla?: string;
+                q?: string;
+                pendientes?: boolean;
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaFilas"];
+                };
+            };
+        };
+    };
+    revalidarCarga: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleCarga"];
+                };
+            };
+        };
+    };
+    revertirCarga: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleCarga"];
+                };
+            };
+        };
+    };
+    listarIncidentes: {
+        parameters: {
+            query?: {
+                estado?: string;
+                severidad?: string;
+                almacenId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidenteResumen"][];
+                };
+            };
+        };
+    };
+    reportarIncidente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosIncidente"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incidente"];
+                };
+            };
+        };
+    };
+    obtenerIncidente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incidente"];
+                };
+            };
+        };
+    };
+    clasificarIncidente: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClasificacionIncidente"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incidente"];
+                };
+            };
+        };
+    };
+    descartarIncidente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextoIncidente"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incidente"];
+                };
+            };
+        };
+    };
+    anotarIncidente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextoIncidente"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incidente"];
+                };
+            };
+        };
+    };
+    reabrirIncidente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextoIncidente"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incidente"];
+                };
+            };
+        };
+    };
+    resolverIncidente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextoIncidente"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incidente"];
+                };
+            };
+        };
+    };
+    listarMateriales: {
+        parameters: {
+            query?: {
+                q?: string;
+                categoriaId?: number;
+                soloActivos?: boolean;
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaMateriales"];
+                };
+            };
+        };
+    };
+    crearMaterial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosMaterial"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Material"];
+                };
+            };
+        };
+    };
+    buscarMateriales: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Material"][];
+                };
+            };
+        };
+    };
+    obtenerMaterial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Material"];
+                };
+            };
+        };
+    };
+    cambiarMaterial: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosMaterial"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Material"];
+                };
+            };
+        };
+    };
+    kardexDeMaterial: {
+        parameters: {
+            query?: {
+                almacenId?: number;
+                desde?: string;
+                hasta?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenglonKardex"][];
+                };
+            };
+        };
+    };
+    listarMovimientos: {
+        parameters: {
+            query?: {
+                tipo?: string;
+                /** @description Separados por coma: borrador,pendiente… */
+                estados?: string;
+                almacenId?: number;
+                desde?: string;
+                hasta?: string;
+                folio?: string;
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenMovimiento"][];
+                };
+            };
+        };
+    };
+    crearMovimiento: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosMovimiento"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Movimiento"];
+                };
+            };
+        };
+    };
+    aplicarMovimientos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ids"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoLote"][];
+                };
+            };
+        };
+    };
+    autorizarMovimientos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ids"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoLote"][];
+                };
+            };
+        };
+    };
+    movimientosPorAutorizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenMovimiento"][];
+                };
+            };
+        };
+    };
+    obtenerMovimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Movimiento"];
+                };
+            };
+        };
+    };
+    reemplazarMovimiento: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosMovimiento"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Movimiento"];
+                };
+            };
+        };
+    };
+    aplicarMovimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Movimiento"];
+                };
+            };
+        };
+    };
+    autorizarMovimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Movimiento"];
+                };
+            };
+        };
+    };
+    cancelarMovimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Motivo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Movimiento"];
+                };
+            };
+        };
+    };
+    enviarMovimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Movimiento"];
+                };
+            };
+        };
+    };
+    rechazarMovimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Nota"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Movimiento"];
+                };
+            };
+        };
+    };
+    restantesDeMovimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineaRestante"][];
+                };
+            };
+        };
+    };
+    listarPaquetes: {
+        parameters: {
+            query?: {
+                clienteId?: number;
+                propios?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paquete"][];
+                };
+            };
+        };
+    };
+    crearPaquete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPaquete"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paquete"];
+                };
+            };
+        };
+    };
+    listarEquivalencias: {
+        parameters: {
+            query?: {
+                clienteId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Equivalencia"][];
+                };
+            };
+        };
+    };
+    cambiarPaquete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPaquete"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paquete"];
+                };
+            };
+        };
+    };
+    fijarEquivalencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Equivalencias"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Equivalencia"][];
+                };
+            };
+        };
+    };
+    listarPedidos: {
+        parameters: {
+            query?: {
+                /** @description Separados por coma: borrador,enviado,recibido… */
+                estados?: string;
+                proveedorId?: number;
+                almacenId?: number;
+                desde?: string;
+                hasta?: string;
+                folio?: string;
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenPedido"][];
+                };
+            };
+        };
+    };
+    crearPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPedido"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pedido"];
+                };
+            };
+        };
+    };
+    obtenerPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pedido"];
+                };
+            };
+        };
+    };
+    reemplazarPedido: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPedido"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pedido"];
+                };
+            };
+        };
+    };
+    cancelarPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Motivo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pedido"];
+                };
+            };
+        };
+    };
+    cerrarPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Motivo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pedido"];
+                };
+            };
+        };
+    };
+    enviarPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pedido"];
+                };
+            };
+        };
+    };
+    recibirPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosRecepcion"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoRecepcion"];
+                };
+            };
+        };
+    };
+    listarPeriodos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Periodos"];
+                };
+            };
+        };
+    };
+    actaDeCierre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                anio: number;
+                mes: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    cerrarPeriodo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                anio: number;
+                mes: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Periodos"];
+                };
+            };
+        };
+    };
+    revisarCierre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                anio: number;
+                mes: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionCierre"];
+                };
+            };
+        };
+    };
+    buscarPersonas: {
+        parameters: {
+            query?: {
+                q?: string;
+                soloRevisar?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Persona"][];
+                };
+            };
+        };
+    };
+    buscarNombresPersonas: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaNombre"][];
+                };
+            };
+        };
+    };
+    obtenerPersona: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Persona"];
+                };
+            };
+        };
+    };
+    cambiarPersona: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPersona"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Persona"];
+                };
+            };
+        };
+    };
+    listarPrestamos: {
+        parameters: {
+            query?: {
+                almacenId?: number;
+                estado?: string;
+                vencidos?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Prestamo"][];
+                };
+            };
+        };
+    };
+    crearPrestamo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPrestamo"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Prestamo"];
+                };
+            };
+        };
+    };
+    obtenerPrestamo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Prestamo"];
+                };
+            };
+        };
+    };
+    devolverPrestamo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Devolucion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Prestamo"];
+                };
+            };
+        };
+    };
+    prestamoPerdido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Perdida"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrestamoPerdido"];
+                };
+            };
+        };
+    };
+    listarPrototipos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Prototipo"][];
+                };
+            };
+        };
+    };
+    crearPrototipo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPrototipo"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Prototipo"];
+                };
+            };
+        };
+    };
+    cambiarPrototipo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPrototipo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Prototipo"];
+                };
+            };
+        };
+    };
+    listarProveedores: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proveedor"][];
+                };
+            };
+        };
+    };
+    crearProveedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosProveedor"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proveedor"];
+                };
+            };
+        };
+    };
+    cambiarProveedor: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosProveedor"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proveedor"];
+                };
+            };
+        };
+    };
+    reporteContratos: {
+        parameters: {
+            query?: {
+                formato?: "json" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenContrato"][];
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    reporteCostoPorLote: {
+        parameters: {
+            query?: {
+                formato?: "json" | "xlsx";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostoContrato"];
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    reporteCosto: {
+        parameters: {
+            query?: {
+                agrupar?: "contrato" | "frente" | "unidad" | "paquete" | "clasificacion" | "material" | "mes";
+                contratoId?: number;
+                frenteId?: number;
+                unidadObraId?: number;
+                paqueteId?: number;
+                clasificacionId?: number;
+                materialId?: number;
+                desde?: string;
+                hasta?: string;
+                fuente?: "historico" | "sistema";
+                formato?: "json" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteCosto"];
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    reporteEstabilizacion: {
+        parameters: {
+            query: {
+                almacenId: number;
+                /** @description Por omisión, la fecha de la apertura del almacén */
+                desde?: string;
+                /** @description Por omisión, hoy */
+                hasta?: string;
+                formato?: "json" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Estabilizacion"];
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    reportePresupuesto: {
+        parameters: {
+            query?: {
+                contratoId?: number;
+                /** @description Lotes separados por coma (avisos al capturar) */
+                unidadIds?: number[];
+                /** @description Solo los lotes del 80% en adelante */
+                avisos?: boolean;
+                formato?: "json" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotePresupuesto"][];
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    reporteRequisicionVsSurtido: {
+        parameters: {
+            query?: {
+                contratoId?: number;
+                desde?: string;
+                hasta?: string;
+                formato?: "json" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurtidoRequisicion"][];
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    reporteValorInventario: {
+        parameters: {
+            query?: {
+                almacenId?: number;
+                formato?: "json" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValorInventario"];
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+        };
+    };
+    listarRequisiciones: {
+        parameters: {
+            query?: {
+                /** @description Separados por coma: borrador,pendiente,autorizada… */
+                estados?: string;
+                contratoId?: number;
+                desde?: string;
+                hasta?: string;
+                folio?: string;
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenRequisicion"][];
+                };
+            };
+        };
+    };
+    crearRequisicion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosRequisicion"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requisicion"];
+                };
+            };
+        };
+    };
+    requisicionesPorAutorizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenRequisicion"][];
+                };
+            };
+        };
+    };
+    obtenerRequisicion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requisicion"];
+                };
+            };
+        };
+    };
+    reemplazarRequisicion: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosRequisicion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requisicion"];
+                };
+            };
+        };
+    };
+    autorizarRequisicion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requisicion"];
+                };
+            };
+        };
+    };
+    cancelarRequisicion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Motivo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requisicion"];
+                };
+            };
+        };
+    };
+    cerrarRequisicion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Motivo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requisicion"];
+                };
+            };
+        };
+    };
+    enviarRequisicion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requisicion"];
+                };
+            };
+        };
+    };
+    rechazarRequisicion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Nota"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requisicion"];
+                };
+            };
+        };
+    };
+    reservarRequisicion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requisicion"];
+                };
+            };
+        };
+    };
+    surtirRequisicion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosSurtido"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValeCreado"];
+                };
+            };
+        };
+    };
+    candidatosResidente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioResumen"][];
+                };
+            };
+        };
+    };
+    listarTiposUnidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TipoUnidad"][];
+                };
+            };
+        };
+    };
+    listarUnidadesMedida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadMedida"][];
+                };
+            };
+        };
+    };
+    crearUnidadMedida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosUnidadMedida"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadMedida"];
+                };
+            };
+        };
+    };
+    cambiarUnidadMedida: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosUnidadMedida"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadMedida"];
+                };
+            };
+        };
+    };
+    cambiarUnidad: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosUnidad"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadObra"];
                 };
             };
         };
@@ -266,7 +8427,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Creado */
+            /** @description Created */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -294,6 +8455,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CatalogoRolDto"][];
                 };
+            };
+        };
+    };
+    restablecerSegundoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -13,8 +13,16 @@ public final class Permisos {
   /** Crear requisiciones de material. */
   public static final String REQUISICION_CREAR = "requisicion:crear";
 
-  /** Autorizar requisiciones, traspasos y reasignaciones de otra persona. */
+  /**
+   * Autorizar requisiciones, traspasos, reasignaciones, mermas y ajustes de costo de otra persona.
+   */
   public static final String DOCUMENTO_AUTORIZAR = "documento:autorizar";
+
+  /**
+   * Autorizar vales de salida capturados por otra persona. El residente solo los de sus contratos;
+   * coordinación y dirección, todos.
+   */
+  public static final String VALE_AUTORIZAR = "vale:autorizar";
 
   /** Crear pedidos a proveedor. */
   public static final String PEDIDO_CREAR = "pedido:crear";
@@ -31,8 +39,38 @@ public final class Permisos {
   /** Ver el costo de todos los contratos. */
   public static final String COSTO_VER_TODO = "costo:ver-todo";
 
-  /** Cerrar mes y administrar catálogos. */
+  /**
+   * Asignar el presupuesto de material de los lotes (en pesos, por lote o por prototipo):
+   * coordinación, dirección y administración.
+   */
+  public static final String PRESUPUESTO_EDITAR = "presupuesto:editar";
+
+  /**
+   * Cerrar mes, cerrar conteos físicos, dar de alta almacenes y administrar la estructura:
+   * clientes, frentes, contratos, lotes y paquetes.
+   */
   public static final String ADMINISTRAR = "sistema:administrar";
+
+  /** Dar de alta y cambiar materiales, proveedores, unidades de medida y categorías. */
+  public static final String CATALOGO_EDITAR = "catalogo:editar";
+
+  /**
+   * Ver todos los contratos y sus lotes. Sin este permiso (residente) solo se ven los contratos
+   * asignados al usuario.
+   */
+  public static final String ESTRUCTURA_VER_TODO = "estructura:ver-todo";
+
+  /**
+   * Ver y corregir el registro de personas (trabajadores, solicitantes): son datos personales, solo
+   * administración (y RH cuando exista el rol).
+   */
+  public static final String PERSONAS_ADMINISTRAR = "personas:administrar";
+
+  /**
+   * Atender los incidentes del piloto: cambiar la severidad, ligarlos a GitHub, resolverlos o
+   * descartarlos y ver los de todos. Reportar uno no necesita permiso.
+   */
+  public static final String INCIDENTE_ATENDER = "incidente:atender";
 
   /** Dar de alta usuarios y asignar roles. */
   public static final String USUARIOS_ADMINISTRAR = "usuarios:administrar";

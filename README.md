@@ -23,15 +23,24 @@ Entra con `admin` / `admin-local-2026` (solo existe en local).
 | `frontend/` | React + TypeScript; `openapi.json` es el contrato con el backend |
 | `infra/compose/` | Docker Compose de producción, local y e2e; Caddyfile |
 | `infra/terraform/` | Servidores en Vultr y DNS en Cloudflare |
-| `infra/scripts/` | `desplegar.sh`, `revertir.sh` |
+| `infra/scripts/` | `desplegar.sh`, `revertir.sh` y la operación (respaldos, vigilancia) |
+| `infra/apache/` | Sitio de Apache para cada entorno en el servidor compartido |
 | `tools/` | Pruebas SQL, configuración del repositorio en GitHub, validación de datos |
 | `docs/` | Estado, plan por hitos, decisiones y runbooks |
 
-## Cómo llega un cambio a preproducción
+## Cómo llega un cambio a los servidores
 
-PR → CI (backend contra PostgreSQL 18, frontend, Playwright, Terraform, pruebas SQL, gitleaks) →
-fusión a `main` → `release.yml` construye la imagen, la escanea con Trivy, la publica en GHCR con
-su SHA, migra con el rol `migrador` y la despliega. El paso final comprueba desde internet que
-`/api/v1/version` responde con ese SHA.
+`development` → `testing` → `main`. CI corre en cada push y PR (backend contra PostgreSQL 18,
+frontend, Playwright, Terraform, pruebas SQL, gitleaks). Un push a `testing` o a `main` con todo
+en verde llama a `desplegar.yml`: construye la imagen, la escanea con Trivy, la publica en GHCR
+con su SHA, migra con el rol `migrador` y la despliega en el servidor compartido de d2600:
+
+| Rama | Entorno | URL |
+| --- | --- | --- |
+| `testing` | flextest | https://flextest.d2600.com |
+| `main` | flexit | https://flexit.d2600.com |
+
+El paso final comprueba desde internet que `/api/v1/version` responde con ese SHA. Ver
+`docs/runbooks/desplegar.md` y `docs/runbooks/servidor-compartido.md`.
 
 Más detalle en `CLAUDE.md` y `docs/`.

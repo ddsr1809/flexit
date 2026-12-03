@@ -1,5 +1,8 @@
 # Primer arranque de preproducción
 
+> Esto es para un servidor propio creado con Terraform. Para el servidor compartido de d2600
+> (flexit y flextest detrás de Apache) ver [servidor-compartido.md](servidor-compartido.md).
+
 Se hace una sola vez, al cerrar H1. Toma de 1 a 2 horas, casi todo creando cuentas. Después, cada
 fusión a `main` llega sola a preproducción.
 

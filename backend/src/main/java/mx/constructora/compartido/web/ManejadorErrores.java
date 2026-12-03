@@ -5,6 +5,10 @@ import java.util.Map;
 import mx.constructora.compartido.ErrorNegocio;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -14,12 +18,17 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * Todos los errores de la API salen como Problem Details (RFC 9457) con un {@code codigo} estable.
  * El frontend traduce el código a un mensaje en un solo archivo.
+ *
+ * <p>Va antes que el manejador de Problem Details de Spring Boot ({@code @Order(0)}): si no, los
+ * errores de validación y de cuerpo ilegible salían sin {@code codigo} ni {@code campos}.
  */
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
 class ManejadorErrores {
 
   private static final Logger LOG = LoggerFactory.getLogger(ManejadorErrores.class);
@@ -45,6 +54,26 @@ class ManejadorErrores {
   ProblemDetail cuerpoInvalido(HttpMessageNotReadableException error) {
     return problema(
         HttpStatus.BAD_REQUEST, "CUERPO_INVALIDO", "La petición no tiene el formato esperado");
+  }
+
+  /**
+   * Una restricción de la base que el servicio no tradujo a un error propio (por ejemplo dos
+   * personas dando de alta la misma clave al mismo tiempo). No es un error interno: es un dato que
+   * choca con otro, y el usuario puede corregirlo.
+   */
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  ProblemDetail integridad(DataIntegrityViolationException error) {
+    LOG.warn("Restricción de la base: {}", error.getMessage());
+    if (error instanceof DuplicateKeyException) {
+      return problema(HttpStatus.CONFLICT, "DUPLICADO", "Ya existe un registro con esos datos");
+    }
+    return problema(
+        HttpStatus.CONFLICT, "DATOS_INCONSISTENTES", "Los datos no son consistentes con otros");
+  }
+
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  ProblemDetail archivoGrande(MaxUploadSizeExceededException error) {
+    return problema(HttpStatus.PAYLOAD_TOO_LARGE, "ARCHIVO_GRANDE", "El archivo pasa de 20 MB");
   }
 
   @ExceptionHandler(AccessDeniedException.class)
