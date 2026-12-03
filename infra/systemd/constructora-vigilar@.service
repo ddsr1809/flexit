@@ -1,0 +1,11 @@
+[Unit]
+Description=Constructora (%i) · latido a Uptime Kuma (disco, memoria, contenedores, respaldo)
+After=docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+WorkingDirectory=/opt/%i
+ExecStart=/opt/%i/vigilar.sh
+TimeoutStartSec=2min

@@ -60,10 +60,6 @@ cargar_volcado() {
   registrar "Conteos idénticos: $TABLAS tablas, $RENGLONES renglones"
 }
 
-valor_env() {
-  grep -E "^$1=" "$DIR_APP/.env" 2>/dev/null | tail -1 | cut -d= -f2- || true
-}
-
 # ----------------------------------------------------------------------------- prueba
 
 ID_PRUEBA="restauracion-$$"
@@ -93,7 +89,7 @@ arrancar_base_prueba() {
   docker network create --internal "$RED_PRUEBA" >/dev/null
   # Volumen de Docker propio (la imagen le pone los permisos de su usuario) que se borra al final.
   docker run -d --name "$DB_PRUEBA" --network "$RED_PRUEBA" --network-alias db \
-    --memory 2g --shm-size 256m \
+    --memory "$(valor_env PRUEBA_PG_MEMORIA 2g)" --shm-size 256m \
     -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" \
     -v "$ID_PRUEBA-datos:/var/lib/postgresql" \
     postgres:18 -c max_connections=60 -c default_transaction_isolation='read committed' >/dev/null
@@ -129,7 +125,7 @@ arrancar_app_prueba() {
   docker image inspect "$imagen" >/dev/null 2>&1 || fallar "No está la imagen $imagen en el servidor"
   # Sin el .env del servidor: solo la base temporal y nada más (ni usuario inicial ni llaves).
   local -a comun=(
-    --network "$RED_PRUEBA" --memory 1500m
+    --network "$RED_PRUEBA" --memory "$(valor_env PRUEBA_APP_MEMORIA 1500m)"
     -e "DB_URL=jdbc:postgresql://db:5432/$BASE" -e DB_USUARIO=app -e "DB_CONTRASENA=$CLAVE_APP"
     -e "DB_MIGRADOR_URL=jdbc:postgresql://db:5432/$BASE" -e DB_MIGRADOR_USUARIO=migrador
     -e "DB_MIGRADOR_CONTRASENA=$CLAVE_MIGRADOR" -e APP_ENTORNO=restauracion
@@ -222,15 +218,7 @@ en_sitio() {
     registrar "Migraciones y arranque de $VERSION"
     (cd "$DIR_APP" && docker compose run --rm --no-deps -e SPRING_PROFILES_ACTIVE=prod,migrar app)
     (cd "$DIR_APP" && docker compose up -d app)
-    local lista=no
-    for _ in $(seq 1 60); do
-      if curl -fsS http://127.0.0.1:8080/actuator/health/readiness >/dev/null 2>&1; then
-        lista=si
-        break
-      fi
-      sleep 2
-    done
-    [[ $lista == si ]] || fallar "La app no quedó lista después de restaurar; ver docs/runbooks/incidente.md"
+    esperar_app || fallar "La app no quedó lista después de restaurar; ver docs/runbooks/incidente.md"
   fi
   local tardo=$(($(date +%s) - inicio))
   registrar "Restaurado $instantanea en sitio en $(duracion "$tardo"): $TABLAS tablas, $RENGLONES renglones"

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Respaldo completo de la base, cifrado con restic en un bucket de otro proveedor.
-#   /opt/constructora/respaldo.sh                      → etiqueta "diario" (timer de las 02:30)
-#   /opt/constructora/respaldo.sh antes-de-desplegar   → lo llama deploy-prod.yml antes de migrar
-#   /opt/constructora/respaldo.sh ensayo               → antes del ensayo general (H7)
-#   /opt/constructora/respaldo.sh --iniciar            → crea el repositorio de restic (una vez)
+#   /opt/<entorno>/respaldo.sh                      → etiqueta "diario" (timer de las 02:30)
+#   /opt/<entorno>/respaldo.sh antes-de-desplegar   → lo llama deploy-prod.yml antes de migrar
+#   /opt/<entorno>/respaldo.sh ensayo               → antes del ensayo general (H7)
+#   /opt/<entorno>/respaldo.sh --iniciar            → crea el repositorio de restic (una vez)
 #
 # Cada respaldo guarda: el volcado de PostgreSQL (pg_dump -Fc), los roles sin contraseñas, el
 # conteo exacto de renglones por tabla tomado en la misma instantánea que el volcado, la versión

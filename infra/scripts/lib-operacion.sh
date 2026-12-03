@@ -2,13 +2,34 @@
 # Funciones comunes de respaldo.sh, restaurar.sh y vigilar.sh. No se ejecuta: se carga con
 #   source "$(dirname "$0")/lib-operacion.sh"
 #
-# Todo vive en /opt/constructora (DIR_APP). La configuración de respaldos está en
-# /opt/constructora/respaldo.env (permisos 600, fuera del repositorio; ver respaldo.env.ejemplo).
+# Todo vive en la carpeta del entorno (DIR_APP), la misma donde están estos scripts: /opt/flexit,
+# /opt/flextest, /opt/constructora… La configuración de respaldos está en DIR_APP/respaldo.env
+# (permisos 600, fuera del repositorio; ver respaldo.env.ejemplo).
 # shellcheck shell=bash
 
-DIR_APP=${DIR_APP:-/opt/constructora}
-DIR_TRABAJO=${DIR_TRABAJO:-/mnt/datos/respaldos}
+DIR_APP=${DIR_APP:-$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")}
+
+# Valor de una variable del .env del entorno: valor_env <NOMBRE> [predeterminado]
+valor_env() {
+  local valor
+  valor=$(grep -E "^$1=" "$DIR_APP/.env" 2>/dev/null | tail -1 | cut -d= -f2- || true)
+  echo "${valor:-${2:-}}"
+}
+
+DIR_DATOS=${DIR_DATOS:-$(valor_env DIR_DATOS /mnt/datos)}
+DIR_TRABAJO=${DIR_TRABAJO:-$DIR_DATOS/respaldos}
 BASE=${BASE:-constructora}
+
+# Espera hasta 2 minutos a que la app de este entorno esté lista (puerto PUERTO del .env).
+esperar_app() {
+  local puerto
+  puerto=$(valor_env PUERTO 8080)
+  for _ in $(seq 1 60); do
+    curl -fsS "http://127.0.0.1:$puerto/actuator/health/readiness" >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
 
 registrar() {
   local linea

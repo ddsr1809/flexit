@@ -1,5 +1,5 @@
 [Unit]
-Description=Constructora · respaldo diario a las 02:30 (Ciudad de México)
+Description=Constructora (%i) · respaldo diario a las 02:30 (Ciudad de México)
 
 [Timer]
 OnCalendar=*-*-* 02:30:00 America/Mexico_City

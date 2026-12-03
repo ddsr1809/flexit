@@ -1,6 +1,9 @@
-# Preproducción y producción: la misma definición, distinto .env y distintos secretos.
-# Vive en /opt/constructora en el servidor; desplegar.sh fija VERSION.
-name: constructora
+# Todos los entornos: la misma definición, distinto .env y distintos secretos.
+# Vive en /opt/<entorno> en el servidor (p. ej. /opt/flexit y /opt/flextest); desplegar.sh fija
+# VERSION. PROYECTO, PUERTO y DIR_DATOS en el .env separan a los entornos que comparten servidor.
+# Caddy solo arranca en un servidor propio (COMPOSE_PROFILES=caddy en el .env); en un servidor
+# compartido el proxy es el Apache del servidor (infra/apache/).
+name: ${PROYECTO:-constructora}
 
 services:
   app:
@@ -16,7 +19,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
     ports:
-      - "127.0.0.1:8080:8080"           # solo para la revisión de salud de desplegar.sh
+      - "127.0.0.1:${PUERTO:-8080}:8080"   # solo local: el proxy y la revisión de salud de desplegar.sh
     deploy:
       resources:
         limits: { memory: "${APP_MEMORIA:-2g}" }
@@ -37,8 +40,8 @@ services:
       postgres
         -c shared_buffers=${PG_SHARED_BUFFERS:-1GB}
         -c effective_cache_size=${PG_EFFECTIVE_CACHE:-2GB}
-        -c work_mem=16MB
-        -c maintenance_work_mem=256MB
+        -c work_mem=${PG_WORK_MEM:-16MB}
+        -c maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-256MB}
         -c max_connections=60
         -c default_transaction_isolation='read committed'
         -c lock_timeout=10s
@@ -47,7 +50,8 @@ services:
         -c log_min_duration_statement=500
         -c timezone=UTC
     volumes:
-      - /mnt/datos/postgres:/var/lib/postgresql   # disco de bloque aparte: el servidor se puede recrear
+      # Disco de bloque aparte (/mnt/datos) o, en un servidor compartido, /opt/<entorno>/datos.
+      - ${DIR_DATOS:-/mnt/datos}/postgres:/var/lib/postgresql
       - ./db-init:/docker-entrypoint-initdb.d:ro
     secrets: [pg_postgres_password, pg_migrador_password, pg_app_password]
     healthcheck:
@@ -55,13 +59,17 @@ services:
       interval: 10s
       retries: 6
     shm_size: 256mb
+    deploy:
+      resources:
+        limits: { memory: "${PG_MEMORIA:-4g}" }
 
   caddy:
     image: caddy:2
+    profiles: [caddy]
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
-      DOMINIO: ${DOMINIO:?Falta DOMINIO}
+      DOMINIO: ${DOMINIO:-}
       CORREO_ACME: ${CORREO_ACME:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

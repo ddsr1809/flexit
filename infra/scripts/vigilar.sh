@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Latido del servidor a Uptime Kuma cada 5 minutos (timer constructora-vigilar). Revisa lo que el
+# Latido del entorno a Uptime Kuma cada 5 minutos (timer constructora-vigilar@<entorno>). Revisa lo que el
 # monitor HTTP no ve desde fuera: disco, memoria, contenedores y la antigüedad del último respaldo.
 # Si algo está mal manda "down" con el motivo; si el servidor se apaga, deja de llegar el latido y
 # Uptime Kuma avisa igual.
@@ -19,7 +19,7 @@ VERSION=$(version_actual)
 problemas=()
 resumen=()
 
-for punto in / /mnt/datos; do
+for punto in / "$DIR_DATOS"; do
   mountpoint -q "$punto" || [[ $punto == / ]] || continue
   uso=$(df -P "$punto" | awk 'NR==2 {gsub("%", "", $5); print $5}')
   resumen+=("disco $punto $uso%")
@@ -30,7 +30,9 @@ libre_mb=$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)
 resumen+=("memoria libre ${libre_mb} MB")
 ((libre_mb > ${MEMORIA_MINIMA_MB:-300})) || problemas+=("solo ${libre_mb} MB de memoria libre")
 
-for servicio in db app caddy; do
+# Los servicios activos del entorno: db y app, y caddy solo en un servidor propio.
+servicios=$(docker compose --project-directory "$DIR_APP" config --services 2>/dev/null || echo "db app")
+for servicio in $servicios; do
   estado=$(docker compose --project-directory "$DIR_APP" ps -a --format '{{.State}} {{.Health}}' \
     "$servicio" 2>/dev/null || true)
   case $estado in
