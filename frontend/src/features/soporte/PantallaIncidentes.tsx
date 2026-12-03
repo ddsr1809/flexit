@@ -93,7 +93,9 @@ export function PantallaIncidentes() {
 
       {lista.isError && <Aviso>{mensajeDe(lista.error)}</Aviso>}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {/* grid-cols-1 (minmax(0,1fr)): sin él, en teléfono la columna crece al ancho de la tabla y la
+          página queda más ancha que la pantalla. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Tarjeta className="p-0">
           <Tabla
             filas={lista.data}
@@ -236,7 +238,7 @@ function Detalle({ id }: { id: number }) {
         {i.peticion && (
           <>
             <dt className="text-tenue">Petición</dt>
-            <dd className="font-mono text-xs">{i.peticion}</dd>
+            <dd className="font-mono text-xs break-all">{i.peticion}</dd>
           </>
         )}
         {i.issue && (

@@ -63,7 +63,7 @@ export function PantallaPaquetes() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Tarjeta className="self-start p-0">
           {paquetes.isError && (
             <div className="p-4">
