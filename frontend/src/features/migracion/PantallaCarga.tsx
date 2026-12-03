@@ -37,7 +37,7 @@ import { Totales } from './Totales'
  * Una carga: conciliación por hoja y por regla, renglones con su cuarentena, y los botones de
  * confirmar y revertir. Cada decisión vuelve a validar la carga completa.
  */
-export function PantallaCarga({ cargaId }: { cargaId: number }) {
+export function PantallaCarga({ cargaId, repetida }: { cargaId: number; repetida?: boolean }) {
   const cliente = useQueryClient()
   const carga = useQuery(consultasMigracion.carga(cargaId))
   const [filtro, setFiltro] = useState<FiltroFilas>({ pendientes: false, pagina: 0 })
@@ -102,7 +102,7 @@ export function PantallaCarga({ cargaId }: { cargaId: number }) {
             ? ` · revertida por ${detalle.revertidaPor} el ${formatearFecha(r.revertida)}`
             : ''}
         </p>
-        {r.repetida && (
+        {(r.repetida || repetida) && (
           <Aviso tipo="exito">Este archivo ya estaba cargado: no se creó otra carga.</Aviso>
         )}
       </header>

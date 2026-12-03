@@ -291,12 +291,18 @@ const alias = createRoute({
 
 function RutaCarga() {
   const { cargaId } = carga.useParams()
-  return <PantallaCarga key={cargaId} cargaId={Number(cargaId)} />
+  const { repetida } = carga.useSearch()
+  return <PantallaCarga key={cargaId} cargaId={Number(cargaId)} repetida={repetida} />
 }
 
 const carga = createRoute({
   getParentRoute: () => privado,
   path: '/migracion/$cargaId',
+  // Al subir un archivo que ya estaba cargado se llega aquí con ?repetida=true: el detalle de la
+  // carga no lo sabe, solo la respuesta de la subida.
+  validateSearch: (busqueda: Record<string, unknown>): { repetida?: boolean } => ({
+    repetida: busqueda.repetida === true || busqueda.repetida === 'true' ? true : undefined,
+  }),
   beforeLoad: conPermiso(PERMISOS.administrar),
   component: RutaCarga,
 })
