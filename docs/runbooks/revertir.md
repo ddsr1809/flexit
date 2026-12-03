@@ -4,19 +4,22 @@ Tiempo esperado: menos de 2 minutos (criterio de H7).
 
 ## Lo más rápido: en el servidor
 
+Como root en el servidor de d2600, siempre a través del usuario `deploy` (dueño de los archivos
+del entorno):
+
 ```bash
-ssh deploy@constructora-prod          # o constructora-preprod, por Tailscale
-/opt/constructora/revertir.sh         # a la versión anterior (.version.anterior)
-/opt/constructora/revertir.sh <sha>   # a una versión concreta (ver despliegues.log)
+sudo -u deploy /opt/flexit/revertir.sh         # a la versión anterior (.version.anterior)
+sudo -u deploy /opt/flexit/revertir.sh <sha>   # a una versión concreta (ver despliegues.log)
 ```
 
-La imagen anterior sigue en el servidor (no se borran imágenes con etiqueta), así que no hace
-falta descargar nada.
+Para flextest, lo mismo con `/opt/flextest`. La imagen anterior sigue en el servidor (no se
+borran imágenes con etiqueta), así que no hace falta descargar nada.
 
 ## Desde GitHub (sin SSH)
 
-*Actions › deploy-prod › Run workflow* con el SHA completo de la versión a la que se regresa (solo
-para quien está en `APROBADORES`). Saca un respaldo antes, igual que un despliegue normal.
+*Actions › desplegar › Run workflow*, desde la rama del entorno (`main` para flexit), con el SHA
+completo de la versión a la que se regresa. Saca un respaldo antes, igual que un despliegue
+normal. Ojo: el siguiente push a esa rama vuelve a desplegar lo último de la rama.
 
 ## Y la base
 

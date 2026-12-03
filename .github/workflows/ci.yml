@@ -1,6 +1,8 @@
 name: ci
 # Cada push y cada PR hacia las tres ramas del flujo: development → testing → main.
 # Ningún PR se fusiona con algo en rojo (protección de ramas).
+# Un push a testing o a main con todo en verde despliega (desplegar.yml):
+#   testing → flextest.d2600.com    main → flexit.d2600.com
 on:
   pull_request:
     branches: [development, testing, main]
@@ -187,3 +189,16 @@ jobs:
           fetch-depth: 0
       - name: gitleaks
         run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --verbose
+
+  desplegar:
+    name: Desplegar
+    needs: [backend, frontend, e2e, infraestructura, secretos]
+    if: github.event_name == 'push' && (github.ref_name == 'testing' || github.ref_name == 'main')
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      entorno: ${{ github.ref_name == 'main' && 'flexit' || 'flextest' }}
+      version: ${{ github.sha }}
+    secrets: inherit

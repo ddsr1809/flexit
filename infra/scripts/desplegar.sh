@@ -21,6 +21,8 @@ registrar "Desplegando $NUEVA (anterior: ${ANTERIOR:-ninguna})"
 docker compose pull --quiet app
 
 registrar "Migraciones"
+# La base tiene que estar arriba antes de migrar (en el primer despliegue todavía no existe).
+docker compose up -d --wait db
 docker compose run --rm --no-deps -e SPRING_PROFILES_ACTIVE=prod,migrar app
 
 docker compose up -d --remove-orphans

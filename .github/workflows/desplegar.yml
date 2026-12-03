@@ -1,0 +1,196 @@
+name: desplegar
+# Despliega una versión en un entorno del servidor compartido (docs/runbooks/servidor-compartido.md):
+#   testing → flextest (https://flextest.d2600.com)    main → flexit (https://flexit.d2600.com)
+#
+# Lo llama ci.yml después de un push a testing o main con todo en verde. También se corre a mano
+# (Actions › desplegar › Run workflow) para volver a desplegar o regresar a una versión: elegir la
+# rama del entorno (testing para flextest, main para flexit; los environments de GitHub no
+# aceptan otra) y, si se quiere otra versión, su SHA completo.
+#
+# Cada environment de GitHub (flextest, flexit) tiene: secretos DEPLOY_SSH_KEY y
+# DEPLOY_KNOWN_HOSTS; variables DEPLOY_HOST, DEPLOY_USER y APP_URL.
+on:
+  workflow_call:
+    inputs:
+      entorno:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      entorno:
+        description: Entorno
+        required: true
+        type: choice
+        options: [flextest, flexit]
+      version:
+        description: SHA completo de la versión (vacío = el último commit de la rama elegida)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  IMAGEN: ghcr.io/${{ github.repository }}
+
+jobs:
+  imagen:
+    name: Imagen (construir, escanear y publicar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.sha }}
+    steps:
+      - id: version
+        env:
+          ENTORNO: ${{ inputs.entorno }}
+          ENTRADA: ${{ inputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          [[ $ENTORNO == flextest || $ENTORNO == flexit ]] || { echo "::error::Entorno desconocido: $ENTORNO"; exit 1; }
+          v=${ENTRADA:-$SHA}
+          [[ $v =~ ^[0-9a-f]{40}$ ]] || { echo "::error::La versión tiene que ser un SHA completo de 40 caracteres"; exit 1; }
+          echo "sha=$v" >> "$GITHUB_OUTPUT"
+          echo "IMAGEN=${IMAGEN,,}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.version.outputs.sha }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Una versión que ya se publicó (p. ej. al regresar a ella) no se vuelve a construir.
+      - id: existe
+        env:
+          SHA: ${{ steps.version.outputs.sha }}
+        run: |
+          if docker buildx imagetools inspect "$IMAGEN:$SHA" >/dev/null 2>&1; then
+            echo "La imagen $SHA ya está en GHCR"; echo "si=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "si=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Construir (misma caché que el e2e de CI)
+        if: steps.existe.outputs.si != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGEN }}:${{ steps.version.outputs.sha }}
+          build-args: APP_VERSION=${{ steps.version.outputs.sha }}
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,scope=app,mode=max
+      # Fijado al commit de v0.35.0: el único tag que no fue alterado en el ataque de marzo de 2026
+      # (GHSA-69fq-xp46-6x23). Trivy v0.69.3 es versión verificada como segura.
+      - name: Escaneo de vulnerabilidades (crítica o alta sin parche bloquea)
+        if: steps.existe.outputs.si != 'true'
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          version: v0.69.3
+          image-ref: ${{ env.IMAGEN }}:${{ steps.version.outputs.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Publicar
+        if: steps.existe.outputs.si != 'true'
+        env:
+          SHA: ${{ steps.version.outputs.sha }}
+        run: docker push "$IMAGEN:$SHA"
+
+  desplegar:
+    name: Desplegar en ${{ inputs.entorno }}
+    needs: imagen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.entorno }}
+      url: ${{ vars.APP_URL }}
+    concurrency:
+      group: desplegar-${{ inputs.entorno }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write # el servidor descarga la imagen con este token; al final se etiqueta la imagen
+    env:
+      ENTORNO: ${{ inputs.entorno }}
+      VERSION: ${{ needs.imagen.outputs.version }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.imagen.outputs.version }}
+      - name: Llave SSH y huella del servidor
+        env:
+          LLAVE: ${{ secrets.DEPLOY_SSH_KEY }}
+          HUELLAS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          for v in DEPLOY_HOST DEPLOY_USER APP_URL LLAVE HUELLAS; do
+            [[ -n ${!v} ]] || { echo "::error::Falta $v en el environment $ENTORNO"; exit 1; }
+          done
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$LLAVE" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$HUELLAS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+          # Sin preguntar nunca: si la huella del servidor no es la guardada, falla aquí.
+          printf 'Host *\n  BatchMode yes\n  StrictHostKeyChecking yes\n  ConnectTimeout 20\n' > ~/.ssh/config
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" true
+      - name: Copiar la definición del entorno e instalar la operación
+        run: infra/scripts/copiar-entorno.sh "$DEPLOY_HOST" "$ENTORNO"
+      - name: Respaldo previo y despliegue
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          # shellcheck disable=SC2029  # ENTORNO, VERSION y ACTOR se expanden aquí a propósito
+          # El token de GitHub dura lo que dura este job: el servidor no guarda credenciales vigentes.
+          printf '%s' "$TOKEN" | ssh "$DEPLOY_USER@$DEPLOY_HOST" "
+            set -e
+            cd /opt/$ENTORNO
+            test -f .env || { echo '::error::Falta /opt/$ENTORNO/.env (docs/runbooks/servidor-compartido.md)'; exit 1; }
+            if [ -f respaldo.env ] && [ -s .version ]; then
+              ./respaldo.sh antes-de-desplegar </dev/null
+            else
+              echo 'Sin respaldo previo: no hay respaldo.env o es el primer despliegue'
+            fi
+            docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
+            s=0; ./desplegar.sh '$VERSION' </dev/null || s=\$?
+            docker logout ghcr.io >/dev/null
+            exit \$s"
+      - name: Comprobar desde internet que responde la versión nueva
+        run: |
+          for _ in $(seq 1 20); do
+            if curl -fsS "$APP_URL/api/v1/version" | jq -e --arg v "$VERSION" '.version == $v' >/dev/null; then
+              echo "$ENTORNO sirve $VERSION"; exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::$APP_URL no responde con la versión $VERSION"; exit 1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Etiquetar la imagen con el entorno
+        run: |
+          imagen="${IMAGEN,,}"
+          docker buildx imagetools create -t "$imagen:$ENTORNO" "$imagen:$VERSION"
+      - name: Resumen
+        if: always()
+        env:
+          ESTADO: ${{ job.status }}
+        run: |
+          {
+            echo "### $ENTORNO"
+            echo "- Versión: \`$VERSION\`"
+            echo "- URL: $APP_URL"
+            echo "- Quién: $GITHUB_ACTOR"
+            echo "- Estado: $ESTADO"
+          } >> "$GITHUB_STEP_SUMMARY"
