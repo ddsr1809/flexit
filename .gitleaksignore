@@ -1,0 +1,3 @@
+# Falsos positivos revisados. Cada línea es la huella que imprime gitleaks (commit:archivo:regla:línea).
+# TotpTest: URI otpauth:// armada con el vector de prueba público del RFC 6238, no es un secreto.
+17c0750b5dd3c4e3332def39f21a9b81d8d6d38d:backend/src/test/java/mx/constructora/organizacion/aplicacion/TotpTest.java:generic-api-key:64

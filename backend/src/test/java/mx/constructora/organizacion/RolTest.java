@@ -1,12 +1,18 @@
 package mx.constructora.organizacion;
 
+import static mx.constructora.compartido.Permisos.CATALOGO_EDITAR;
 import static mx.constructora.compartido.Permisos.COSTO_VER_PROPIO;
 import static mx.constructora.compartido.Permisos.COSTO_VER_TODO;
 import static mx.constructora.compartido.Permisos.DOCUMENTO_AUTORIZAR;
+import static mx.constructora.compartido.Permisos.ESTRUCTURA_VER_TODO;
+import static mx.constructora.compartido.Permisos.INCIDENTE_ATENDER;
 import static mx.constructora.compartido.Permisos.MOVIMIENTO_CAPTURAR;
 import static mx.constructora.compartido.Permisos.PEDIDO_CREAR;
+import static mx.constructora.compartido.Permisos.PERSONAS_ADMINISTRAR;
+import static mx.constructora.compartido.Permisos.PRESUPUESTO_EDITAR;
 import static mx.constructora.compartido.Permisos.REQUISICION_CREAR;
 import static mx.constructora.compartido.Permisos.USUARIOS_ADMINISTRAR;
+import static mx.constructora.compartido.Permisos.VALE_AUTORIZAR;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
@@ -16,6 +22,15 @@ import org.junit.jupiter.api.Test;
 
 /** La matriz "Roles y permisos" del plan técnico, fila por fila. */
 class RolTest {
+
+  @Test
+  void losIncidentesLosAtiendeAdministracion() {
+    for (Rol rol : Rol.values()) {
+      assertThat(rol.permisos().contains(INCIDENTE_ATENDER))
+          .as(rol.clave())
+          .isEqualTo(rol == Rol.ADMIN);
+    }
+  }
 
   @Test
   void soloElAlmacenistaCapturaMovimientos() {
@@ -43,11 +58,29 @@ class RolTest {
   }
 
   @Test
+  void losValesLosAutorizanResidenteCoordinacionYDireccion() {
+    for (Rol rol : Rol.values()) {
+      assertThat(rol.permisos().contains(VALE_AUTORIZAR))
+          .as(rol.clave())
+          .isEqualTo(rol == Rol.RESIDENTE || rol == Rol.COORDINACION || rol == Rol.DIRECCION);
+    }
+  }
+
+  @Test
   void soloComprasCreaPedidos() {
     for (Rol rol : Rol.values()) {
       assertThat(rol.permisos().contains(PEDIDO_CREAR))
           .as(rol.clave())
           .isEqualTo(rol == Rol.COMPRAS);
+    }
+  }
+
+  @Test
+  void elPresupuestoLoAsignanCoordinacionDireccionYAdministracion() {
+    for (Rol rol : Rol.values()) {
+      assertThat(rol.permisos().contains(PRESUPUESTO_EDITAR))
+          .as(rol.clave())
+          .isEqualTo(rol == Rol.COORDINACION || rol == Rol.DIRECCION || rol == Rol.ADMIN);
     }
   }
 
@@ -63,6 +96,33 @@ class RolTest {
       assertThat(rol.permisos().contains(USUARIOS_ADMINISTRAR))
           .as(rol.clave())
           .isEqualTo(rol == Rol.ADMIN);
+    }
+  }
+
+  @Test
+  void losDatosPersonalesSoloLosVeAdministracion() {
+    for (Rol rol : Rol.values()) {
+      assertThat(rol.permisos().contains(PERSONAS_ADMINISTRAR))
+          .as(rol.clave())
+          .isEqualTo(rol == Rol.ADMIN);
+    }
+  }
+
+  @Test
+  void soloElResidenteVeUnicamenteSusContratos() {
+    for (Rol rol : Rol.values()) {
+      assertThat(rol.permisos().contains(ESTRUCTURA_VER_TODO))
+          .as(rol.clave())
+          .isEqualTo(rol != Rol.RESIDENTE);
+    }
+  }
+
+  @Test
+  void elCatalogoLoEditanComprasYAdministracion() {
+    for (Rol rol : Rol.values()) {
+      assertThat(rol.permisos().contains(CATALOGO_EDITAR))
+          .as(rol.clave())
+          .isEqualTo(rol == Rol.COMPRAS || rol == Rol.ADMIN);
     }
   }
 
