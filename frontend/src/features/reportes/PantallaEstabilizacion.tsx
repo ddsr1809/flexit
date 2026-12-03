@@ -207,7 +207,7 @@ export function Reporte({ r }: { r: Estabilizacion }) {
         </Tarjeta>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section aria-labelledby="tardios" className="flex flex-col gap-3">
           <h2 id="tardios" className="text-lg font-semibold">
             Capturas tardías

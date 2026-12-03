@@ -50,6 +50,9 @@ test('administración carga los frentes desde Excel sin duplicarlos', async ({ p
   await page.getByRole('button', { name: 'Descartar', exact: true }).click()
   await page.getByLabel('Por qué se descarta').fill('Es el almacén, no una obra')
   await page.getByRole('button', { name: 'Guardar' }).click()
+  // Ya decidido, el renglón sale de "Solo pendientes"; sin el filtro se ve la decisión.
+  await expect(page.getByText('No hay renglones con estos filtros.')).toBeVisible()
+  await page.getByLabel('Solo pendientes').uncheck()
   await expect(page.getByText(/Decidido: descartar/)).toBeVisible()
 
   await page.getByRole('button', { name: 'Confirmar carga' }).click()
