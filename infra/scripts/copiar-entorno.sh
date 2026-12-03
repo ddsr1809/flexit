@@ -15,9 +15,13 @@ DESTINO="$USUARIO@$HOST"
 DIR="/opt/$ENTORNO"
 
 chmod +x infra/scripts/*.sh infra/db/init/*.sh
+# db-init se monta en el contenedor de Postgres y su entrypoint la lista como el usuario postgres
+# (uid 999, ajeno a deploy): con 0750 falla "Permission denied" y la base nunca arranca. No guarda
+# secretos (los scripts leen las contraseñas de /run/secrets), así que va 0755; /opt/<entorno>
+# sigue en 0750 y protege el resto. install -d también corrige el modo si la carpeta ya existe.
 # shellcheck disable=SC2029  # DIR y USUARIO se expanden aquí a propósito (ya validados)
 ssh "$DESTINO" "test -d $DIR || { echo '::error::Falta $DIR en el servidor (docs/runbooks/servidor-compartido.md)'; exit 1; }
-  install -d -m 0750 $DIR/systemd $DIR/db-init"
+  install -d -m 0750 $DIR/systemd && install -d -m 0755 $DIR/db-init"
 scp -pq infra/compose/compose.yml infra/compose/Caddyfile infra/scripts/*.sh infra/scripts/conteos.sql \
   "$DESTINO:$DIR/"
 scp -pq infra/systemd/constructora-* "$DESTINO:$DIR/systemd/"
