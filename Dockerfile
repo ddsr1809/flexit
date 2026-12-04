@@ -2,7 +2,7 @@
 # Una sola imagen: el frontend construido viaja dentro del JAR y Spring Boot lo sirve.
 
 # ---------- 1. Frontend ----------
-FROM node:24-alpine AS frontend
+FROM node:25-alpine AS frontend
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
