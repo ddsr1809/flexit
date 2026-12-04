@@ -1,18 +1,29 @@
-# Parches semanales; las versiones mayores se revisan a mano (Spring Boot, React, PostgreSQL).
+# Parches semanales; las versiones mayores se revisan a mano (Spring Boot, React, PostgreSQL,
+# TypeScript, Node, el JDK). Todas las PR van a development y suben por testing hasta main, como
+# cualquier cambio: nunca directo a main.
 version: 2
 updates:
   - package-ecosystem: maven
     directory: /backend
+    target-branch: development
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: America/Mexico_City }
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       spring: { patterns: ["org.springframework*"] }
       pruebas: { patterns: ["org.testcontainers*", "org.junit*", "org.assertj*"] }
     labels: [dependencias, "modulo:backend"]
   - package-ecosystem: npm
     directory: /frontend
+    target-branch: development
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: America/Mexico_City }
     open-pull-requests-limit: 5
+    # TypeScript 7 rompe openapi-typescript (pide typescript ^5): una mayor no entra sola.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       produccion: { dependency-type: production, update-types: [minor, patch] }
       desarrollo: { dependency-type: development, update-types: [minor, patch] }
@@ -20,13 +31,22 @@ updates:
   # Las acciones están fijadas a un commit; Dependabot propone el commit nuevo con su versión.
   - package-ecosystem: github-actions
     directory: /
+    target-branch: development
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: America/Mexico_City }
     labels: [dependencias, "modulo:infra"]
+  # Node y el JDK se quedan en versiones LTS (Node 24, Java 25). La imagen de Maven lleva el JDK
+  # en la etiqueta (3.9-eclipse-temurin-25): se cambia a mano junto con eclipse-temurin.
   - package-ecosystem: docker
     directory: /
+    target-branch: development
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: America/Mexico_City }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: maven
     labels: [dependencias, "modulo:infra"]
   - package-ecosystem: terraform
     directories: [/infra/terraform/preproduccion, /infra/terraform/modulos/servidor]
+    target-branch: development
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: America/Mexico_City }
     labels: [dependencias, "modulo:infra"]
