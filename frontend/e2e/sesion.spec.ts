@@ -32,7 +32,7 @@ test('administración da de alta un almacenista y este entra con otro menú', as
   await page.getByLabel('Almacenista').check()
   await page.getByRole('button', { name: 'Dar de alta' }).click()
   await expect(page.getByRole('status')).toContainText(almacenista)
-  await expect(page.getByRole('cell', { name: almacenista })).toBeVisible()
+  await expect(page.getByRole('cell', { name: almacenista, exact: true })).toBeVisible()
 
   await page
     .getByRole('button', { name: /Cerrar sesión|Salir/ })
