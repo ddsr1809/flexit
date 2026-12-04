@@ -23,7 +23,28 @@ public class RepositorioUsuarios {
 
   /** Renglón de la lista de usuarios. */
   public record FilaUsuario(
-      long id, String usuario, String nombre, String correo, boolean activo, List<Rol> roles) {}
+      long id,
+      String usuario,
+      String nombre,
+      String correo,
+      boolean activo,
+      List<Rol> roles,
+      int version) {}
+
+  /** Lo que respondió {@code organizacion.borrar_usuario}. */
+  public enum ResultadoBorrado {
+    BORRADO,
+    NO_EXISTE,
+    CON_HISTORIA
+  }
+
+  private static final String SELECT_USUARIOS =
+      """
+      SELECT u.id, u.usuario, u.nombre, u.correo, u.activo, u.version,
+             coalesce(array_agg(r.rol ORDER BY r.rol) FILTER (WHERE r.rol IS NOT NULL), '{}') AS roles
+        FROM organizacion.usuario u
+        LEFT JOIN organizacion.usuario_rol r ON r.usuario_id = u.id
+      """;
 
   /** Usuario sin roles ni datos de acceso, para mostrar su nombre. */
   public record FilaResumen(long id, String usuario, String nombre) {}
@@ -52,26 +73,82 @@ public class RepositorioUsuarios {
 
   public List<FilaUsuario> listar(long empresaId) {
     return jdbc.sql(
+            SELECT_USUARIOS
+                + """
+                 WHERE u.empresa_id = :empresa
+                 GROUP BY u.id
+                 ORDER BY u.nombre
+                """)
+        .param("empresa", empresaId)
+        .query(RepositorioUsuarios::aFila)
+        .list();
+  }
+
+  /** Un usuario de la empresa, con candado: nadie más lo cambia ni lo borra hasta terminar. */
+  public Optional<FilaUsuario> paraCambiar(long empresaId, long id) {
+    jdbc.sql(
             """
-            SELECT u.id, u.usuario, u.nombre, u.correo, u.activo,
-                   coalesce(array_agg(r.rol ORDER BY r.rol) FILTER (WHERE r.rol IS NOT NULL), '{}') AS roles
-              FROM organizacion.usuario u
-              LEFT JOIN organizacion.usuario_rol r ON r.usuario_id = u.id
-             WHERE u.empresa_id = :empresa
-             GROUP BY u.id
-             ORDER BY u.nombre
+            SELECT 1 FROM organizacion.usuario
+             WHERE empresa_id = :empresa AND id = :id
+               FOR UPDATE
             """)
         .param("empresa", empresaId)
-        .query(
-            (rs, n) ->
-                new FilaUsuario(
-                    rs.getLong("id"),
-                    rs.getString("usuario"),
-                    rs.getString("nombre"),
-                    rs.getString("correo"),
-                    rs.getBoolean("activo"),
-                    roles(rs.getArray("roles"))))
+        .param("id", id)
+        .query((rs, n) -> 1)
         .list();
+    return buscar(empresaId, id);
+  }
+
+  public Optional<FilaUsuario> buscar(long empresaId, long id) {
+    return jdbc.sql(
+            SELECT_USUARIOS
+                + """
+                 WHERE u.empresa_id = :empresa AND u.id = :id
+                 GROUP BY u.id
+                """)
+        .param("empresa", empresaId)
+        .param("id", id)
+        .query(RepositorioUsuarios::aFila)
+        .optional();
+  }
+
+  /** Activa o desactiva si nadie lo cambió desde {@code version}; devuelve las filas tocadas. */
+  public int cambiarActivo(long empresaId, long id, int version, boolean activo) {
+    return jdbc.sql(
+            """
+            UPDATE organizacion.usuario
+               SET activo = :activo, version = version + 1
+             WHERE empresa_id = :empresa AND id = :id AND version = :version
+            """)
+        .param("empresa", empresaId)
+        .param("id", id)
+        .param("version", version)
+        .param("activo", activo)
+        .update();
+  }
+
+  /** Cierra todas las sesiones abiertas del usuario (Spring Session JDBC). */
+  public int cerrarSesiones(String usuario) {
+    return jdbc.sql("DELETE FROM organizacion.sesion WHERE principal_name = :usuario")
+        .param("usuario", usuario)
+        .update();
+  }
+
+  /**
+   * Borra al usuario de la empresa en curso solo si nunca hizo nada en el sistema (función SECURITY
+   * DEFINER, V013). También borra sus roles, su segundo factor y sus sesiones.
+   */
+  public ResultadoBorrado borrar(long id) {
+    String resultado =
+        jdbc.sql("SELECT organizacion.borrar_usuario(:id)")
+            .param("id", id)
+            .query(String.class)
+            .single();
+    return switch (resultado) {
+      case "borrado" -> ResultadoBorrado.BORRADO;
+      case "con_historia" -> ResultadoBorrado.CON_HISTORIA;
+      default -> ResultadoBorrado.NO_EXISTE;
+    };
   }
 
   public long insertar(
@@ -160,6 +237,17 @@ public class RepositorioUsuarios {
         rs.getBoolean("activo"),
         bloqueado == null ? null : bloqueado.toInstant(),
         roles(rs.getArray("roles")));
+  }
+
+  private static FilaUsuario aFila(ResultSet rs, int fila) throws SQLException {
+    return new FilaUsuario(
+        rs.getLong("id"),
+        rs.getString("usuario"),
+        rs.getString("nombre"),
+        rs.getString("correo"),
+        rs.getBoolean("activo"),
+        roles(rs.getArray("roles")),
+        rs.getInt("version"));
   }
 
   private static FilaResumen aResumen(ResultSet rs, int fila) throws SQLException {

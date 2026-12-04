@@ -67,6 +67,9 @@ Docker Compose, Caddy, Terraform (Vultr + Cloudflare), GitHub Actions + GHCR.
     `AvisosDeCierre`; el inventario no depende de quien avisa.
 22. Un incidente (`soporte.incidente`) no se borra y lo reportado no cambia: se agregan notas. Lo
     atiende `incidente:atender`; cualquiera reporta y quien reportó lo reabre.
+23. Un usuario con historia no se borra: se desactiva. Solo `organizacion.borrar_usuario` borra, y
+    únicamente a quien nunca hizo nada en el sistema; la app no tiene `DELETE` sobre
+    `organizacion.usuario` (ADR-016).
 
 ## Cómo funciona la seguridad por empresa
 `ContextoEmpresa` (sesión web o `ContextoEmpresa.como(...)`) → `DataSourceConEmpresa` fija

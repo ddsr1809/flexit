@@ -7,24 +7,34 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Set;
+import mx.constructora.compartido.Versiones;
 import mx.constructora.organizacion.Rol;
 import mx.constructora.organizacion.aplicacion.ServicioSegundoFactor;
 import mx.constructora.organizacion.aplicacion.ServicioUsuarios;
 import mx.constructora.organizacion.aplicacion.ServicioUsuarios.NuevoUsuario;
 import mx.constructora.organizacion.infraestructura.RepositorioUsuarios.FilaUsuario;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Usuarios y roles de la empresa en sesión. Requiere el permiso {@code usuarios:administrar}. */
+/**
+ * Usuarios y roles de la empresa en sesión. Requiere el permiso {@code usuarios:administrar}. La
+ * baja es desactivar; borrar solo procede con quien nunca usó el sistema (ADR-016).
+ */
 @RestController
 @RequestMapping("/api/v1/usuarios")
 @Tag(name = "Usuarios")
@@ -42,7 +52,11 @@ class UsuariosControlador {
       @Schema(
               requiredMode = Schema.RequiredMode.REQUIRED,
               description = "Tiene segundo factor confirmado")
-          boolean segundoFactor) {
+          boolean segundoFactor,
+      @Schema(
+              requiredMode = Schema.RequiredMode.REQUIRED,
+              description = "Para If-Match al desactivarlo o reactivarlo")
+          int version) {
 
     static UsuarioDto de(FilaUsuario fila, boolean segundoFactor) {
       return new UsuarioDto(
@@ -52,7 +66,8 @@ class UsuariosControlador {
           fila.correo(),
           fila.activo(),
           fila.roles().stream().map(AutenticacionControlador.RolDto::de).toList(),
-          segundoFactor);
+          segundoFactor,
+          fila.version());
     }
   }
 
@@ -67,6 +82,10 @@ class UsuariosControlador {
       @Email @Size(max = 120) String correo,
       @NotBlank @Size(min = ServicioUsuarios.CONTRASENA_MINIMA, max = 200) String contrasena,
       @NotEmpty Set<@NotBlank String> roles) {}
+
+  /** Desactivar ({@code false}) o reactivar ({@code true}). */
+  record CambioUsuario(
+      @NotNull @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Boolean activo) {}
 
   /** Roles que se pueden asignar. */
   record CatalogoRolDto(
@@ -103,6 +122,27 @@ class UsuariosControlador {
                 solicitud.contrasena(),
                 solicitud.roles()));
     return UsuarioDto.de(creado, false);
+  }
+
+  @PatchMapping("/{id}")
+  @Operation(
+      operationId = "cambiarUsuario",
+      summary = "Desactivar o reactivar un usuario (If-Match con su versión)")
+  UsuarioDto cambiar(
+      @PathVariable long id,
+      @RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String siCoincide,
+      @Valid @RequestBody CambioUsuario cambio) {
+    var fila = servicio.cambiarActivo(id, Versiones.deEncabezado(siCoincide), cambio.activo());
+    return UsuarioDto.de(fila, segundoFactor.conSegundoFactor().contains(fila.id()));
+  }
+
+  @DeleteMapping("/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Operation(
+      operationId = "borrarUsuario",
+      summary = "Borrar un usuario sin historia (si ya tiene, 409: se desactiva)")
+  void borrar(@PathVariable long id) {
+    servicio.borrar(id);
   }
 
   @GetMapping("/roles")
