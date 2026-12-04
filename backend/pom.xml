@@ -7,7 +7,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.1.1</version>
+    <version>4.2.0</version>
     <relativePath/>
   </parent>
 
@@ -19,7 +19,7 @@
 
   <properties>
     <java.version>25</java.version>
-    <spring-modulith.version>2.1.1</spring-modulith.version>
+    <spring-modulith.version>2.2.0</spring-modulith.version>
     <springdoc.version>3.1.1</springdoc.version>
     <bouncycastle.version>1.85.2</bouncycastle.version>
     <!-- Parches de seguridad por encima de lo que trae Spring Boot 4.1.1 (Trivy bloqueaba la imagen).
