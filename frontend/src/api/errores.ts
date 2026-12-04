@@ -18,6 +18,11 @@ const MENSAJES: Record<string, string> = {
   USUARIO_DUPLICADO: 'Ya existe un usuario con ese nombre.',
   ROL_DESCONOCIDO: 'Uno de los roles elegidos no existe.',
   CONTRASENA_CORTA: 'La contraseña debe tener al menos 10 caracteres.',
+  // Baja de usuarios (ADR-016)
+  USUARIO_PROPIO: 'Tu propia cuenta la desactiva otra persona de administración.',
+  USUARIO_CON_HISTORIA:
+    'Ese usuario ya tiene historia en el sistema (documentos, firmas, cambios o contratos asignados) y no se puede borrar. Desactívalo.',
+  USUARIO_NO_ENCONTRADO: 'Ese usuario ya no existe. Se recargó la lista.',
   // Segundo factor (H7)
   CODIGO_INVALIDO: 'El código no es válido o ya se usó. Escribe el que muestra ahora la app.',
   SEGUNDO_FACTOR_VENCIDO: 'Pasaron más de 5 minutos. Vuelve a escribir tu usuario y contraseña.',

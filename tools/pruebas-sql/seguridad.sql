@@ -173,3 +173,84 @@ BEGIN
   RAISE NOTICE 'ok · login sin contexto, bloqueo a los 5 intentos e inicialización de un solo uso';
 END $$;
 RESET ROLE;
+
+-- ============ Baja de usuarios (V013, ADR-016) ============
+-- Como app en A: tres usuarios nuevos. Solo se borra quien nunca hizo nada en el sistema.
+SELECT set_config('app.empresa_id', (SELECT id::text FROM organizacion.empresa WHERE rfc = 'AAA010101AA1'), false) \gset
+SELECT set_config('app.usuario_id', (SELECT id::text FROM organizacion.usuario WHERE usuario = 'a.admin'), false) \gset
+SET ROLE app;
+INSERT INTO organizacion.usuario (empresa_id, usuario, nombre, hash_contrasena)
+SELECT current_setting('app.empresa_id')::bigint, u, 'Baja ' || u, '{noop}x'
+  FROM unnest(ARRAY['baja.nuevo', 'baja.historia', 'baja.archivo']) AS u;
+INSERT INTO organizacion.usuario_rol (empresa_id, usuario_id, rol)
+SELECT empresa_id, id, 'almacenista' FROM organizacion.usuario WHERE usuario LIKE 'baja.%';
+INSERT INTO organizacion.sesion (primary_id, session_id, creation_time, last_access_time,
+                                 max_inactive_interval, expiry_time, principal_name)
+VALUES ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2', 0, 0, 1800,
+        9999999999999, 'baja.nuevo');
+
+-- baja.nuevo solo cambia su propia cuenta (no es historia); baja.historia cambia a otro usuario.
+RESET ROLE;
+SELECT set_config('app.usuario_id', (SELECT id::text FROM organizacion.usuario WHERE usuario = 'baja.nuevo'), false) \gset
+SET ROLE app;
+UPDATE organizacion.usuario SET nombre = 'Baja nuevo (corregido)' WHERE usuario = 'baja.nuevo';
+RESET ROLE;
+SELECT set_config('app.usuario_id', (SELECT id::text FROM organizacion.usuario WHERE usuario = 'baja.historia'), false) \gset
+SET ROLE app;
+UPDATE organizacion.usuario SET nombre = 'Baja archivo (corregido)' WHERE usuario = 'baja.archivo';
+
+-- baja.archivo aparece en un documento (FK), aunque no tenga renglones propios en la bitácora.
+RESET ROLE;
+SET ROLE migrador;
+INSERT INTO migracion.archivo (empresa_id, sha256, nombre, tamano, contenido, usuario_id)
+SELECT empresa_id, repeat('ba', 32), 'baja.xlsx', 1, '\x00', id
+  FROM organizacion.usuario WHERE usuario = 'baja.archivo';
+RESET ROLE;
+SELECT set_config('app.usuario_id', (SELECT id::text FROM organizacion.usuario WHERE usuario = 'a.admin'), false) \gset
+SELECT id AS usuario_b FROM organizacion.usuario WHERE usuario = 'b.admin' \gset
+SELECT set_config('pruebas.usuario_b', :'usuario_b', false) \gset
+SET ROLE app;
+
+DO $$
+DECLARE
+  v_nuevo    bigint := (SELECT id FROM organizacion.usuario WHERE usuario = 'baja.nuevo');
+  v_historia bigint := (SELECT id FROM organizacion.usuario WHERE usuario = 'baja.historia');
+  v_archivo  bigint := (SELECT id FROM organizacion.usuario WHERE usuario = 'baja.archivo');
+  v          text;
+BEGIN
+  v := organizacion.borrar_usuario(v_historia);
+  IF v <> 'con_historia' THEN RAISE 'se borró un usuario con renglones en la bitácora: %', v; END IF;
+  v := organizacion.borrar_usuario(v_archivo);
+  IF v <> 'con_historia' THEN RAISE 'se borró un usuario citado por un documento: %', v; END IF;
+  IF NOT EXISTS (SELECT 1 FROM organizacion.usuario_rol WHERE usuario_id = v_archivo) THEN
+    RAISE 'un borrado detenido dejó al usuario sin roles';
+  END IF;
+  v := organizacion.borrar_usuario(current_setting('pruebas.usuario_b')::bigint);
+  IF v <> 'no_existe' THEN RAISE 'A pudo borrar un usuario de B: %', v; END IF;
+
+  v := organizacion.borrar_usuario(v_nuevo);
+  IF v <> 'borrado' THEN RAISE 'no se borró un usuario sin historia: %', v; END IF;
+  IF EXISTS (SELECT 1 FROM organizacion.usuario WHERE id = v_nuevo) THEN RAISE 'el usuario sigue ahí'; END IF;
+  IF EXISTS (SELECT 1 FROM organizacion.sesion WHERE principal_name = 'baja.nuevo') THEN
+    RAISE 'la sesión del usuario borrado sigue abierta';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM compartido.bitacora
+                  WHERE tabla = 'usuario' AND registro_id = v_nuevo AND operacion = 'DELETE'
+                    AND antes ->> 'usuario' = 'baja.nuevo'
+                    AND usuario_id = current_setting('app.usuario_id')::bigint) THEN
+    RAISE 'el borrado no quedó en la bitácora con el antes y quién lo hizo';
+  END IF;
+  IF organizacion.borrar_usuario(v_nuevo) <> 'no_existe' THEN RAISE 'borrar dos veces no respondió no_existe'; END IF;
+  RAISE NOTICE 'ok · solo se borra quien no tiene historia; queda en bitácora y se cierran sus sesiones';
+END $$;
+RESET ROLE;
+
+-- Sin empresa en el contexto no se borra nada.
+SELECT set_config('app.empresa_id', '', false) \gset
+SET ROLE app;
+DO $$ BEGIN
+  PERFORM organizacion.borrar_usuario(1);
+  RAISE 'borrar_usuario corrió sin empresa';
+EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'ok · sin empresa no se borra ningún usuario';
+END $$;
+RESET ROLE;

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 28 nov 2026 · Hito en curso: **H9 · Estabilización** (semanas 16 y 17)
+Última actualización: 3 dic 2026 · Hito en curso: **H9 · Estabilización** (semanas 16 y 17)
 
 ## H1 · issues 1 a 11
 
@@ -496,6 +496,19 @@ que se construyó es lo que hace falta para medir el criterio y para que el prim
   mes (antes de H9 un conteo abierto dejaba el mes cerrado con un conteo que ya no se podía cerrar).
 - El acta del cierre comprueba por almacén que valor inicial + movimientos = valor al cierre.
 - `ensayo.py verificar` cada lunes del piloto contra la copia congelada.
+
+## Baja de usuarios (3 dic 2026)
+
+- **Desactivar y reactivar** desde *Usuarios* (`PATCH /usuarios/{id}` con `If-Match`): cierra las
+  sesiones abiertas y el login responde `CUENTA_INACTIVA`. **Borrar** (`DELETE /usuarios/{id}`)
+  solo a quien nunca usó el sistema; si tiene historia, 409 `USUARIO_CON_HISTORIA` y se desactiva.
+  Nadie se da de baja a sí mismo (ADR-016, V013).
+- **Verificado:** las pruebas SQL contra PostgreSQL 16 (`seguridad.sql`: borra sin historia, no
+  borra con bitácora ni con FK, no cruza empresas, deja el `DELETE` en bitácora y cierra
+  sesiones); frontend: tipos, lint, 71 pruebas (3 nuevas en *Usuarios*) y build.
+- **Se verifica por primera vez en CI:** `BajaDeUsuariosTest` por HTTP real y spotless (correr
+  `make fmt`). `frontend/openapi.json` se escribió a mano con las convenciones de springdoc:
+  correr `make test-back` y `make api` y revisar el diff.
 
 ## Siguiente: el segundo frente
 

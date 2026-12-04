@@ -2280,6 +2280,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usuarios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar un usuario sin historia (si ya tiene, 409: se desactiva) */
+        delete: operations["borrarUsuario"];
+        options?: never;
+        head?: never;
+        /** Desactivar o reactivar un usuario (If-Match con su versión) */
+        patch: operations["cambiarUsuario"];
+        trace?: never;
+    };
     "/api/v1/usuarios/{id}/segundo-factor": {
         parameters: {
             query?: never;
@@ -2437,6 +2455,9 @@ export interface components {
         CambioAlias: {
             /** Format: int64 */
             destinoId: number;
+        };
+        CambioUsuario: {
+            activo: boolean;
         };
         Cancelacion: {
             motivo: string;
@@ -4447,6 +4468,11 @@ export interface components {
             /** @description Tiene segundo factor confirmado */
             segundoFactor: boolean;
             usuario: string;
+            /**
+             * Format: int32
+             * @description Para If-Match al desactivarlo o reactivarlo
+             */
+            version: number;
         };
         UsuarioResumen: {
             /** Format: int64 */
@@ -8454,6 +8480,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogoRolDto"][];
+                };
+            };
+        };
+    };
+    borrarUsuario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cambiarUsuario: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambioUsuario"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioDto"];
                 };
             };
         };

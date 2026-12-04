@@ -10,6 +10,7 @@ import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import type { components } from '@/api/esquema'
+import { siCoincide } from '@/features/estructura/consultas'
 import { useSesion } from '@/sesion/sesion'
 
 const esquema = z.object({
@@ -89,6 +90,7 @@ export function PantallaUsuarios() {
               <th className="px-4 py-3 font-medium">Roles</th>
               <th className="px-4 py-3 font-medium">Estado</th>
               <th className="px-4 py-3 font-medium">Segundo factor</th>
+              <th className="px-4 py-3 font-medium">Baja</th>
             </tr>
           </thead>
           <tbody>
@@ -100,6 +102,9 @@ export function PantallaUsuarios() {
                 <td className="px-4 py-3">{u.activo ? 'Activo' : 'Inactivo'}</td>
                 <td className="px-4 py-3">
                   <SegundoFactor usuario={u} />
+                </td>
+                <td className="px-4 py-3">
+                  <Baja usuario={u} />
                 </td>
               </tr>
             ))}
@@ -225,6 +230,78 @@ function SegundoFactor({ usuario }: { usuario: Usuario }) {
         </Boton>
       )}
       {restablecer.isError && <Aviso>{mensajeDe(restablecer.error)}</Aviso>}
+    </div>
+  )
+}
+
+/**
+ * Desactivar o reactivar, y borrar (ADR-016). Desactivar cierra sus sesiones y ya no puede entrar;
+ * lo que hizo lo sigue nombrando. Borrar solo procede con quien nunca usó el sistema (un alta por
+ * error): si ya tiene historia, el servidor lo rechaza y hay que desactivarlo. Nadie se da de baja
+ * a sí mismo.
+ */
+function Baja({ usuario }: { usuario: Usuario }) {
+  const sesion = useSesion()
+  const cliente = useQueryClient()
+  const [borrando, setBorrando] = useState(false)
+  const recargar = () => void cliente.invalidateQueries({ queryKey: consultaUsuarios })
+  const cambiar = useMutation({
+    mutationFn: async () =>
+      exigir(
+        await api.PATCH('/api/v1/usuarios/{id}', {
+          params: { path: { id: usuario.id }, header: siCoincide(usuario.version) },
+          body: { activo: !usuario.activo },
+        }),
+      ),
+    onSettled: recargar,
+  })
+  const borrar = useMutation({
+    mutationFn: async () =>
+      exigir(await api.DELETE('/api/v1/usuarios/{id}', { params: { path: { id: usuario.id } } })),
+    onError: () => setBorrando(false),
+    onSettled: recargar,
+  })
+
+  if (sesion?.usuarioId === usuario.id) return <span className="text-tenue">Tu cuenta</span>
+  const ocupado = cambiar.isPending || borrar.isPending
+  const error = cambiar.error ?? borrar.error
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {borrando ? (
+        <>
+          <span className="text-sm">¿Borrar a {usuario.usuario}?</span>
+          <Boton variante="secundario" disabled={ocupado} onClick={() => borrar.mutate()}>
+            Sí, borrar
+          </Boton>
+          <Boton variante="fantasma" onClick={() => setBorrando(false)}>
+            No
+          </Boton>
+        </>
+      ) : (
+        <>
+          <Boton
+            variante="secundario"
+            disabled={ocupado}
+            onClick={() => cambiar.mutate()}
+            aria-label={`${usuario.activo ? 'Desactivar' : 'Reactivar'} a ${usuario.usuario}`}
+          >
+            {usuario.activo ? 'Desactivar' : 'Reactivar'}
+          </Boton>
+          <Boton
+            variante="fantasma"
+            disabled={ocupado}
+            onClick={() => {
+              cambiar.reset()
+              borrar.reset()
+              setBorrando(true)
+            }}
+            aria-label={`Borrar a ${usuario.usuario}`}
+          >
+            Borrar
+          </Boton>
+        </>
+      )}
+      {error && <Aviso>{mensajeDe(error)}</Aviso>}
     </div>
   )
 }
