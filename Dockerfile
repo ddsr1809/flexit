@@ -2,7 +2,7 @@
 # Una sola imagen: el frontend construido viaja dentro del JAR y Spring Boot lo sirve.
 
 # ---------- 1. Frontend ----------
-FROM node:25-alpine AS frontend
+FROM node:24-alpine AS frontend
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
@@ -11,7 +11,7 @@ COPY frontend/ ./
 RUN npm run gen:api && npm run build
 
 # ---------- 2. Backend ----------
-FROM maven:3.10.0-eclipse-temurin-27 AS backend
+FROM maven:3.9-eclipse-temurin-25 AS backend
 WORKDIR /src/backend
 COPY backend/pom.xml ./
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
