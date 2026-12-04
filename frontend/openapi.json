@@ -6514,6 +6514,79 @@
         ]
       }
     },
+    "/api/v1/usuarios/{id}": {
+      "delete": {
+        "operationId": "borrarUsuario",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Borrar un usuario sin historia (si ya tiene, 409: se desactiva)",
+        "tags": [
+          "Usuarios"
+        ]
+      },
+      "patch": {
+        "operationId": "cambiarUsuario",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioUsuario"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Desactivar o reactivar un usuario (If-Match con su versión)",
+        "tags": [
+          "Usuarios"
+        ]
+      }
+    },
     "/api/v1/usuarios/{id}/segundo-factor": {
       "delete": {
         "operationId": "restablecerSegundoFactor",
@@ -6935,6 +7008,17 @@
         },
         "required": [
           "destinoId"
+        ]
+      },
+      "CambioUsuario": {
+        "type": "object",
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activo"
         ]
       },
       "Cancelacion": {
@@ -13102,6 +13186,11 @@
           },
           "usuario": {
             "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Para If-Match al desactivarlo o reactivarlo"
           }
         },
         "required": [
@@ -13110,7 +13199,8 @@
           "nombre",
           "roles",
           "segundoFactor",
-          "usuario"
+          "usuario",
+          "version"
         ]
       },
       "UsuarioResumen": {
