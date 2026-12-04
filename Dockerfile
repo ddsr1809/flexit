@@ -11,7 +11,7 @@ COPY frontend/ ./
 RUN npm run gen:api && npm run build
 
 # ---------- 2. Backend ----------
-FROM maven:3.9-eclipse-temurin-25 AS backend
+FROM maven:3.10.0-eclipse-temurin-27 AS backend
 WORKDIR /src/backend
 COPY backend/pom.xml ./
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
