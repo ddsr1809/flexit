@@ -31,7 +31,7 @@
     <!-- Tomcat embebido: CVE-2026-65182 (crítica), CVE-2026-65637, CVE-2026-65905, CVE-2026-68525 -->
     <tomcat.version>11.0.25</tomcat.version>
     <google-java-format.version>1.28.0</google-java-format.version>
-    <spotless.version>3.7.0</spotless.version>
+    <spotless.version>3.12.0</spotless.version>
     <jacoco.version>0.8.15</jacoco.version>
     <!-- Cobertura mínima; sube a 75% global y 90% en inventario/dominio cuando llegue la fase 2. -->
     <cobertura.minima>0.60</cobertura.minima>
