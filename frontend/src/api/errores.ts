@@ -29,6 +29,9 @@ const MENSAJES: Record<string, string> = {
   SEGUNDO_FACTOR_ACTIVO: 'Ya tienes el segundo factor activo: escribe el código de la app.',
   SEGUNDO_FACTOR_PROPIO: 'Tu propio segundo factor lo restablece otra persona de administración.',
   SIN_SEGUNDO_FACTOR: 'Ese usuario no tiene segundo factor dado de alta.',
+  SIN_SEGUNDO_FACTOR_PROPIO: 'No tienes el segundo factor activo.',
+  SEGUNDO_FACTOR_OBLIGATORIO:
+    'Para tu rol el segundo factor es obligatorio: no se puede desactivar.',
   VALIDACION: 'Revisa los campos marcados.',
   VERSION_DESACTUALIZADA:
     'Alguien más guardó un cambio en este registro. Se recargó: revisa y vuelve a guardar.',

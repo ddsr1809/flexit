@@ -1002,6 +1002,25 @@
         "tags": [
           "Sesión"
         ]
+      },
+      "get": {
+        "operationId": "estadoSegundoFactor",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoSegundoFactorDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Segundo factor de quien está en sesión",
+        "tags": [
+          "Sesión"
+        ]
       }
     },
     "/api/v1/auth/segundo-factor/alta": {
@@ -6630,6 +6649,30 @@
         "summary": "Versión y entorno",
         "tags": [
           "Sistema"
+        ]
+      }
+    },
+    "/api/v1/auth/segundo-factor/desactivar": {
+      "post": {
+        "operationId": "desactivarSegundoFactor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudCodigo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Desactivar el propio segundo factor con un código de la app (si el rol no lo obliga)",
+        "tags": [
+          "Sesión"
         ]
       }
     }
@@ -13325,6 +13368,28 @@
         "required": [
           "entorno",
           "version"
+        ]
+      },
+      "EstadoSegundoFactorDto": {
+        "type": "object",
+        "properties": {
+          "activo": {
+            "type": "boolean",
+            "description": "Lo tiene dado de alta y confirmado"
+          },
+          "activoEnServidor": {
+            "type": "boolean",
+            "description": "false si está apagado temporalmente en el servidor"
+          },
+          "obligatorio": {
+            "type": "boolean",
+            "description": "Su rol lo obliga: no lo puede desactivar"
+          }
+        },
+        "required": [
+          "activo",
+          "activoEnServidor",
+          "obligatorio"
         ]
       }
     }

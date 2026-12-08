@@ -85,6 +85,30 @@ class SegundoFactorTest extends PruebaIntegracion {
   }
 
   @Test
+  void administracionNoLoDesactivaMientrasSeaObligatorio() {
+    ClienteHttp navegador = entrar(admin);
+    ClienteHttp.Respuesta estado = navegador.get("/api/v1/auth/segundo-factor");
+    assertThat(estado.estado()).isEqualTo(200);
+    assertThat(estado.<Boolean>json("$.activo")).isTrue();
+    assertThat(estado.<Boolean>json("$.obligatorio")).isTrue();
+    assertThat(estado.<Boolean>json("$.activoEnServidor")).isTrue();
+
+    ClienteHttp.Respuesta respuesta =
+        navegador.post("/api/v1/auth/segundo-factor/desactivar", codigo("123456"));
+    assertThat(respuesta.estado()).isEqualTo(409);
+    assertThat(respuesta.<String>json("$.codigo")).isEqualTo("SEGUNDO_FACTOR_OBLIGATORIO");
+  }
+
+  @Test
+  void sinSesionNoSeConsultaNiSeDesactiva() {
+    ClienteHttp navegador = cliente();
+    navegador.get("/api/v1/auth/csrf");
+    assertThat(navegador.get("/api/v1/auth/segundo-factor").estado()).isEqualTo(401);
+    assertThat(navegador.post("/api/v1/auth/segundo-factor/desactivar", codigo("123456")).estado())
+        .isEqualTo(401);
+  }
+
+  @Test
   void sinContrasenaNoHaySegundoPaso() {
     ClienteHttp navegador = cliente();
     navegador.get("/api/v1/auth/csrf");

@@ -14,8 +14,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * Segundo factor (TOTP). Obligatorio para administración y dirección cuando {@code
- * APP_SEGUNDO_FACTOR_EXIGIR=true}; quien lo tiene confirmado lo usa siempre, tenga el rol que
- * tenga.
+ * APP_SEGUNDO_FACTOR_EXIGIR=true}; quien lo tiene confirmado lo usa, tenga el rol que tenga, hasta
+ * que lo desactive él mismo (solo si no es obligatorio para su rol). Con {@code
+ * APP_SEGUNDO_FACTOR_ACTIVO=false} no se pide a nadie.
  *
  * <p>El inicio de sesión todavía no tiene empresa en el contexto: cada consulta corre con {@link
  * ContextoEmpresa#como} con la empresa y el usuario que ya validaron su contraseña. Por eso estos
@@ -47,6 +48,12 @@ public class ServicioSegundoFactor {
   /** Lo que se muestra para darlo de alta: el secreto para capturarlo a mano y el QR. */
   public record Alta(String secreto, String uri) {}
 
+  /**
+   * El segundo factor de quien está en sesión: si lo tiene confirmado, si su rol lo obliga y si
+   * está prendido en el servidor.
+   */
+  public record Estado(boolean confirmado, boolean obligatorio, boolean activoEnServidor) {}
+
   private static final Set<Rol> OBLIGATORIO = Set.of(Rol.ADMIN, Rol.DIRECCION);
 
   private final RepositorioSegundoFactor repositorio;
@@ -64,6 +71,9 @@ public class ServicioSegundoFactor {
   }
 
   public Paso pasoPara(UsuarioSesion usuario) {
+    if (!propiedades.activo()) {
+      return Paso.NINGUNO;
+    }
     boolean confirmado = buscar(usuario).map(FilaSegundoFactor::confirmado).orElse(Boolean.FALSE);
     if (confirmado) {
       return Paso.CODIGO;
@@ -115,6 +125,37 @@ public class ServicioSegundoFactor {
             usuario.empresaId(),
             usuario.usuarioId(),
             () -> repositorio.usarPaso(usuario.empresaId(), usuario.usuarioId(), paso.getAsLong()));
+  }
+
+  /** El segundo factor de quien está en sesión. */
+  public Estado estado(UsuarioSesion usuario) {
+    boolean confirmado = buscar(usuario).map(FilaSegundoFactor::confirmado).orElse(Boolean.FALSE);
+    return new Estado(confirmado, obligatorio(usuario), propiedades.activo());
+  }
+
+  /**
+   * Quien está en sesión desactiva su propio segundo factor con un código vigente de la app. No se
+   * permite si su rol lo obliga ({@code APP_SEGUNDO_FACTOR_EXIGIR=true} para administración y
+   * dirección). {@code false} si el código no es válido o ya se usó.
+   */
+  public boolean desactivarPropio(UsuarioSesion usuario, String codigo) {
+    if (obligatorio(usuario)) {
+      throw ErrorNegocio.conflicto(
+          "SEGUNDO_FACTOR_OBLIGATORIO",
+          "Para tu rol el segundo factor es obligatorio: no se puede desactivar.");
+    }
+    if (buscar(usuario).filter(FilaSegundoFactor::confirmado).isEmpty()) {
+      throw ErrorNegocio.noEncontrado(
+          "SIN_SEGUNDO_FACTOR_PROPIO", "No tienes el segundo factor activo.");
+    }
+    if (!verificar(usuario, codigo)) {
+      return false;
+    }
+    ContextoEmpresa.como(
+        usuario.empresaId(),
+        usuario.usuarioId(),
+        () -> repositorio.borrar(usuario.empresaId(), usuario.usuarioId()));
+    return true;
   }
 
   /**
