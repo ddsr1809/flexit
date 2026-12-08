@@ -389,7 +389,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Segundo factor de quien está en sesión */
+        get: operations["estadoSegundoFactor"];
         put?: never;
         /** Código del segundo factor después de la contraseña (login respondió 202 codigo) */
         post: operations["verificarSegundoFactor"];
@@ -2326,6 +2327,23 @@ export interface paths {
         get: operations["version"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/segundo-factor/desactivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Desactivar el propio segundo factor con un código de la app (si el rol no lo obliga) */
+        post: operations["desactivarSegundoFactor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4512,6 +4530,14 @@ export interface components {
             entorno: string;
             version: string;
         };
+        EstadoSegundoFactorDto: {
+            /** @description Lo tiene dado de alta y confirmado */
+            activo: boolean;
+            /** @description false si está apagado temporalmente en el servidor */
+            activoEnServidor: boolean;
+            /** @description Su rol lo obliga: no lo puede desactivar */
+            obligatorio: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -5148,6 +5174,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PasoSegundoFactorDto"];
+                };
+            };
+        };
+    };
+    estadoSegundoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstadoSegundoFactorDto"];
                 };
             };
         };
@@ -8569,6 +8615,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VersionDto"];
                 };
+            };
+        };
+    };
+    desactivarSegundoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudCodigo"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
