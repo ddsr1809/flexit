@@ -587,6 +587,20 @@ primitivas de Radix (`radix-ui`: menú, pestañas, diálogo). Cada una ya se usa
   regresó el foco a su botón.
 - Las migas se pasan a mano en cada pantalla; en I3 salen del árbol del menú.
 
+## CI: Maven Central respondía 429 (8 dic 2026)
+
+El job *Punta a punta* falló al construir la imagen: Maven Central contestó 429 (demasiadas
+peticiones) al bajar `spring-boot-starter-parent` 4.2.0. La causa estaba en el Dockerfile: las
+dependencias iban en un `--mount=type=cache`, que la caché de GitHub (`type=gha`) no guarda; cada
+build en CI volvía a bajar todo de Central.
+
+- Las dependencias de Maven ahora van en una capa de la imagen (`/src/m2`): mientras el pom no
+  cambie, salen de la caché de GitHub y el empaquetado casi no sale a la red.
+- `backend/.mvn/maven.config` sube los reintentos ante 429 y 503 de 3 a 8, con espera creciente
+  desde 10 s hasta 2 min. Aplica al Dockerfile, a `./mvnw` en CI y al análisis de dependencias.
+- El primer build después de cambiar el pom sí baja todo; si Central vuelve a limitar, se reintenta
+  el job.
+
 ## Siguiente: el segundo frente
 
 Después de H9 se repiten H8 y H9 por cada frente restante (`corte.md` y `estabilizacion.md`): la
