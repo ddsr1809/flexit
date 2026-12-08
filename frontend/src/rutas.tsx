@@ -11,6 +11,7 @@ import {
 import { Marco } from '@/components/Marco'
 import { VER_ESTABILIZACION, VER_PEDIDOS, VER_REPORTES, VER_REQUISICIONES } from '@/components/menu'
 import { PantallaInicio } from '@/features/inicio/PantallaInicio'
+import type { VistaReporte } from '@/features/reportes/PantallaReportes'
 import { PantallaLogin } from '@/features/sesion/PantallaLogin'
 import { consultaSesion, PERMISOS, puede, puedeAlguno, type Permiso } from '@/sesion/sesion'
 
@@ -520,11 +521,28 @@ const pedido = createRoute({
   component: RutaPedido,
 })
 
+const VISTAS_REPORTE: VistaReporte[] = ['contratos', 'agrupado', 'avisos', 'surtido', 'inventario']
+
+function RutaReportes() {
+  const { vista } = reportes.useSearch()
+  const navegar = useNavigate()
+  return (
+    <PantallaReportes
+      vista={vista}
+      // La pestaña queda en la dirección para compartirla; no llena el historial de «Atrás».
+      alCambiarVista={(v) => void navegar({ to: '/reportes', search: { vista: v }, replace: true })}
+    />
+  )
+}
+
 const reportes = createRoute({
   getParentRoute: () => privado,
   path: '/reportes',
+  validateSearch: (busqueda: Record<string, unknown>): { vista?: VistaReporte } => ({
+    vista: VISTAS_REPORTE.find((v) => v === busqueda.vista),
+  }),
   beforeLoad: conAlguno(...VER_REPORTES),
-  component: PantallaReportes,
+  component: RutaReportes,
 })
 
 function RutaCostoContrato() {
@@ -554,6 +572,23 @@ const incidentes = createRoute({
   path: '/incidentes',
   component: PantallaIncidentes,
 })
+
+// ------------------------------------------------------------------------------ Muestrario (I2)
+
+// Solo en desarrollo: en el build de producción import.meta.env.DEV es false y la ruta y su
+// pantalla no se empaquetan. No pide sesión, así se revisan las piezas sin levantar el backend.
+const soloDesarrollo = import.meta.env.DEV
+  ? [
+      createRoute({
+        getParentRoute: () => raiz,
+        path: '/muestrario',
+        component: lazyRouteComponent(
+          () => import('@/features/muestrario/PantallaMuestrario'),
+          'PantallaMuestrario',
+        ),
+      }),
+    ]
+  : []
 
 const arbol = raiz.addChildren([
   login,
@@ -595,6 +630,7 @@ const arbol = raiz.addChildren([
     estabilizacion,
     incidentes,
   ]),
+  ...soloDesarrollo,
 ])
 
 export function crearEnrutador(queryClient: QueryClient) {

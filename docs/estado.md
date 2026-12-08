@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 Última actualización: 8 dic 2026 · Hito en curso: **H9 · Estabilización** (semanas 16 y 17) ·
-Interfaz: **I1 · Mapa y maqueta**
+Interfaz: **I2 · Piezas de interfaz** (I1 espera las sesiones de prueba)
 
 ## H1 · issues 1 a 11
 
@@ -544,6 +544,48 @@ Primer hito de la nueva interfaz por módulos (`docs/interfaz/`). No cambia cód
   con la misma ruta.
 - **Empleados conserva la ruta `/personas`**; en el menú se lee «Empleados».
 - Con los permisos de hoy, administración no ve Requisiciones; el árbol no cambia permisos.
+
+## I2 · Piezas de interfaz (issues 102 a 107)
+
+Las piezas que usan todas las pantallas nuevas, en `frontend/src/components/ui/`, sobre las
+primitivas de Radix (`radix-ui`: menú, pestañas, diálogo). Cada una ya se usa en una pantalla.
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 102 | `EncabezadoPagina`: migas, título, estado, acción principal y «Más acciones»; `Boton` con variante `peligro` | Hecho | `encabezado.test.tsx`; *Requisición*, *Requisiciones*, *Nueva requisición*, *Reportes* |
+| 103 | `MenuAcciones`: menú con teclado, peligrosas al final y separadas | Hecho | `menu-acciones.test.tsx`; *Requisición* |
+| 104 | `Pestanas` ligadas a la URL (`?vista=`) | Hecho | `pestanas.test.tsx`; *Reportes*, e2e `reportes.spec.ts` |
+| 105 | `DialogoConfirmar` con motivo opcional u obligatorio | Hecho | `dialogo-confirmar.test.tsx`; *Requisición* (rechazar, cerrar, cancelar) |
+| 106 | `BarraFiltros`, `PieAcciones` y `Cajon` | Hecho | `barra-filtros.test.tsx`, `pie-acciones.test.tsx`, `cajon.test.tsx`; *Requisiciones*, *Nueva requisición*, *Reportar un problema* |
+| 107 | Muestrario solo en desarrollo | Hecho | `/muestrario` con `make front` (sin sesión); no entra al build de producción |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:** frontend: tipos, lint, 97 pruebas (23 nuevas: teclado, foco, trampa de foco y
+  regreso del foco en cada pieza; el flujo «Más acciones › Cerrar» de la requisición; el cajón de
+  *Reportar un problema*) y build; el muestrario en Chrome de escritorio sin errores en la consola;
+  el build de producción no lleva el muestrario y el JS inicial queda igual (el cajón de *Reportar
+  un problema* se descarga al abrirlo).
+- **Se verifica por primera vez en CI:** el e2e de *Reportes* con pestañas (`role=tab`, la vista
+  en la dirección y al recargar) y el de *Reportar un problema* dentro del cajón.
+- **No cambia:** consultas, validaciones ni permisos. La requisición hace lo mismo que antes; solo
+  cambia dónde están los botones.
+
+### Decisiones de esta etapa
+
+- **Radix UI** (paquete `radix-ui`) para menú, pestañas y diálogos: trae teclado, foco y ARIA, no
+  trae estilos y se pinta con Tailwind como el resto. Las demás piezas son propias.
+- **Una sola acción principal** en la requisición: la primera que el estado permite (Autorizar y
+  apartar › Enviar a autorizar › Surtir › Corregir › Apartar). Rechazar, Cerrar y Cancelar van al
+  final de «Más acciones» y piden motivo en `DialogoConfirmar`. El resto de los documentos sigue en
+  I5.
+- **Las pestañas cambian con Enter, no al moverse con las flechas** (`activationMode="manual"`):
+  cada pestaña consulta al servidor. La pestaña se guarda con `replace`: la dirección se comparte,
+  pero no llena el historial de «Atrás».
+- **El foco regresa a donde estaba** al cerrar un diálogo o un cajón aunque se abra desde el
+  estado de la pantalla (`useRegresoDeFoco`); una acción de «Más acciones» corre cuando el menú ya
+  regresó el foco a su botón.
+- Las migas se pasan a mano en cada pantalla; en I3 salen del árbol del menú.
 
 ## Siguiente: el segundo frente
 

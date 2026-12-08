@@ -29,15 +29,22 @@ test('los reportes se ven y se descargan en Excel', async ({ page }) => {
   expect(descarga.status()).toBe(200)
   expect(descarga.headers()['content-type']).toContain(XLSX)
 
-  await page.getByRole('button', { name: 'Costo agrupado' }).click()
+  // Las pestañas van en la dirección (?vista=): se comparten y se recargan en la misma.
+  await page.getByRole('tab', { name: 'Costo agrupado' }).click()
+  await expect(page).toHaveURL(/vista=agrupado/)
   await page.getByLabel('Agrupar por').selectOption({ label: 'Mes' })
   await expect(page.getByRole('columnheader', { name: 'Mes' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Valor del inventario' }).click()
+  await page.getByRole('tab', { name: 'Valor del inventario' }).click()
   await expect(page.getByText(/Valor al costo promedio/)).toBeVisible()
 
-  await page.getByRole('button', { name: 'Avisos de presupuesto' }).click()
+  await page.getByRole('tab', { name: 'Avisos de presupuesto' }).click()
   await expect(page.getByRole('columnheader', { name: 'Restante' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('tab', { name: 'Avisos de presupuesto' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
 })
 
 test('administración ve los pedidos pero no arma pedidos', async ({ page }) => {

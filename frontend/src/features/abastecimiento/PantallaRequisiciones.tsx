@@ -5,8 +5,10 @@ import { useState } from 'react'
 import { mensajeDe } from '@/api/errores'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
 import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
+import { EncabezadoPagina } from '@/components/ui/encabezado'
 import { Insignia } from '@/components/ui/insignia'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
@@ -49,26 +51,30 @@ export function PantallaRequisiciones() {
     cambio()
     setPagina(0)
   }
+  const limpiar = () => {
+    setEstado('')
+    setContrato('')
+    setFolio('')
+    setPagina(0)
+  }
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Requisiciones</h1>
-          <p className="text-tenue">
-            Al autorizar se aparta lo que hay en el almacén; lo que falta lo ve compras para
-            pedirlo.
-          </p>
-        </div>
-        {crea && (
-          <Link
-            to="/requisiciones/nueva"
-            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-marca px-4 text-sm font-medium text-white hover:bg-marca-claro"
-          >
-            <Plus className="size-4" /> Nueva requisición
-          </Link>
-        )}
-      </header>
+      <EncabezadoPagina
+        migas={[{ texto: 'Compras' }, { texto: 'Requisiciones' }]}
+        titulo="Requisiciones"
+        descripcion="Al autorizar se aparta lo que hay en el almacén; lo que falta lo ve compras para pedirlo."
+        accion={
+          crea && (
+            <Link
+              to="/requisiciones/nueva"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-marca px-4 text-sm font-medium text-white hover:bg-marca-claro"
+            >
+              <Plus aria-hidden className="size-4" /> Nueva requisición
+            </Link>
+          )
+        }
+      />
 
       {autoriza && (porAutorizar.data?.length ?? 0) > 0 && (
         <Tarjeta className="p-0">
@@ -77,7 +83,11 @@ export function PantallaRequisiciones() {
         </Tarjeta>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3 md:items-end">
+      <BarraFiltros
+        etiqueta="Filtros de requisiciones"
+        activos={[estado, contrato, folio.trim()].filter(Boolean).length}
+        alLimpiar={limpiar}
+      >
         <Seleccion
           etiqueta="Estado"
           vacio="Todos"
@@ -99,7 +109,7 @@ export function PantallaRequisiciones() {
           value={folio}
           onChange={(e) => filtrar(() => setFolio(e.target.value))}
         />
-      </div>
+      </BarraFiltros>
 
       <Tarjeta className="p-0">
         {lista.isError && (

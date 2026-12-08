@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { api } from '@/api/cliente'
@@ -8,6 +8,8 @@ import { Buscador } from '@/components/Buscador'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
+import { EncabezadoPagina } from '@/components/ui/encabezado'
+import { PieAcciones } from '@/components/ui/pie-acciones'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { consultasCatalogo, type Material } from '@/features/catalogo/consultas'
@@ -127,6 +129,13 @@ function Formulario({ existente }: { existente?: Requisicion }) {
   const enAviso = (presupuesto.data ?? []).filter(
     (l) => l.semaforo === 'amarillo' || l.semaforo === 'rojo',
   )
+  const resumen = [
+    plural(renglones.length, 'renglón', 'renglones'),
+    lotesElegidos.length > 0 && plural(lotesElegidos.length, 'lote', 'lotes'),
+    enAviso.length > 0 && plural(enAviso.length, 'lote en aviso', 'lotes en aviso'),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   const guardar = useMutation({
     mutationFn: async (datos: DatosRequisicion) =>
@@ -200,17 +209,24 @@ function Formulario({ existente }: { existente?: Requisicion }) {
       className="flex max-w-6xl flex-col gap-6"
       onSubmit={(e) => enviar(e, (e.nativeEvent as SubmitEvent).submitter?.id === 'enviar')}
     >
-      <header>
-        <Link to="/requisiciones" className="text-sm text-marca hover:underline">
-          ← Requisiciones
-        </Link>
-        <h1 className="text-2xl font-semibold">
-          {existente ? `Corregir ${existente.folio}` : 'Nueva requisición'}
-        </h1>
-        <p className="text-tenue">
-          Un renglón por material; con varios lotes la cantidad se reparte exacta entre ellos.
-        </p>
-      </header>
+      <EncabezadoPagina
+        migas={[
+          { texto: 'Compras' },
+          { texto: 'Requisiciones', to: '/requisiciones' },
+          ...(existente
+            ? [
+                {
+                  texto: existente.folio,
+                  to: '/requisiciones/$id',
+                  params: { id: String(existente.id) },
+                } as const,
+              ]
+            : []),
+          { texto: existente ? 'Corregir' : 'Nueva' },
+        ]}
+        titulo={existente ? `Corregir ${existente.folio}` : 'Nueva requisición'}
+        descripcion="Un renglón por material; con varios lotes la cantidad se reparte exacta entre ellos."
+      />
 
       {existente?.notaRechazo && <Aviso>Regresada para corregir: {existente.notaRechazo}</Aviso>}
 
@@ -380,7 +396,7 @@ function Formulario({ existente }: { existente?: Requisicion }) {
       {avisoValidacion && <Aviso>{avisoValidacion}</Aviso>}
       {guardar.isError && <Aviso>{mensajeDe(guardar.error)}</Aviso>}
 
-      <div className="flex flex-wrap gap-2">
+      <PieAcciones etiqueta="Guardar la requisición" resumen={resumen}>
         <Boton id="enviar" type="submit" disabled={guardar.isPending}>
           Guardar y enviar a autorizar
         </Boton>
@@ -394,7 +410,7 @@ function Formulario({ existente }: { existente?: Requisicion }) {
             Guardar sin enviar
           </Boton>
         )}
-      </div>
+      </PieAcciones>
     </form>
   )
 }
@@ -405,3 +421,5 @@ function ayudaLotes(lotes: Parameters<typeof lotesDeRenglon>[0], r: Renglon): st
   if ('error' in resultado) return resultado.error
   return resultado.claves.length === 1 ? resultado.claves[0] : `${resultado.claves.length} lotes`
 }
+
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
