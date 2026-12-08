@@ -377,7 +377,10 @@ porque Spring 7 ya no lo copia en la excepción traducida.
 - **Fotos y evidencias siguen en la base**, no en S3 (se revisa con la app de campo o a los 5 GB).
 - **Segundo factor TOTP** obligatorio para `admin` y `direccion` en producción y preproducción
   (`APP_LLAVE_SEGUNDO_FACTOR` en el `.env`; sin ella la app no arranca). Lo restablece otra persona
-  de administración. V010 cierra las sesiones abiertas.
+  de administración. V010 cierra las sesiones abiertas. Se apaga temporalmente para todos con
+  `APP_SEGUNDO_FACTOR_ACTIVO=false` (no borra secretos), y quien no está obligado lo desactiva en
+  *Segundo factor* del menú lateral con un código de la app (`SegundoFactorOpcionalTest`,
+  `SegundoFactorApagadoTest`).
 - **Ensayo general** con `tools/ensayo/ensayo.py`: lleva las decisiones de la cuarentena por nombre
   y no por id; el borrado es restaurar el respaldo `ensayo`.
 

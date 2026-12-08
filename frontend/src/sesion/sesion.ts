@@ -126,6 +126,23 @@ export function useConfirmarAltaSegundoFactor() {
   })
 }
 
+/** El segundo factor de quien está en sesión: si lo tiene, si su rol lo obliga y si está prendido. */
+export const consultaSegundoFactor = queryOptions({
+  queryKey: ['segundo-factor'],
+  queryFn: async () => exigir(await api.GET('/api/v1/auth/segundo-factor')),
+})
+
+/** Desactiva el segundo factor propio con un código vigente de la app (si el rol no lo obliga). */
+export function useDesactivarSegundoFactor() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: async (codigo: string) => {
+      exigir(await api.POST('/api/v1/auth/segundo-factor/desactivar', { body: { codigo } }))
+    },
+    onSuccess: () => cliente.invalidateQueries({ queryKey: consultaSegundoFactor.queryKey }),
+  })
+}
+
 export function useCerrarSesion() {
   const cliente = useQueryClient()
   return useMutation({

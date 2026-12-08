@@ -14,10 +14,13 @@ import mx.constructora.compartido.ErrorNegocio;
 import mx.constructora.organizacion.aplicacion.ServicioSegundoFactor;
 import mx.constructora.organizacion.aplicacion.ServicioSegundoFactor.Paso;
 import mx.constructora.organizacion.aplicacion.ServicioUsuarios;
+import mx.constructora.organizacion.aplicacion.UsuarioSesion;
 import mx.constructora.organizacion.web.AutenticacionControlador.SesionDto;
 import mx.constructora.organizacion.web.Sesiones.Pendiente;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,8 +29,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Segundo paso del inicio de sesión (código de la app del teléfono), alta del segundo factor y su
- * restablecimiento por administración. Ver {@link Sesiones} y docs/runbooks/segundo-factor.md.
+ * Segundo paso del inicio de sesión (código de la app del teléfono), alta del segundo factor, su
+ * desactivación por quien está en sesión y su restablecimiento por administración. Ver {@link
+ * Sesiones} y docs/runbooks/segundo-factor.md.
  */
 @RestController
 @RequestMapping("/api/v1")
@@ -42,6 +46,17 @@ class SegundoFactorControlador {
       @Schema(requiredMode = REQUIRED, description = "Base32, para capturarlo a mano")
           String secreto,
       @Schema(requiredMode = REQUIRED, description = "otpauth://… para el código QR") String uri) {}
+
+  /** El segundo factor de quien está en sesión. */
+  record EstadoSegundoFactorDto(
+      @Schema(requiredMode = REQUIRED, description = "Lo tiene dado de alta y confirmado")
+          boolean activo,
+      @Schema(requiredMode = REQUIRED, description = "Su rol lo obliga: no lo puede desactivar")
+          boolean obligatorio,
+      @Schema(
+              requiredMode = REQUIRED,
+              description = "false si está apagado temporalmente en el servidor")
+          boolean activoEnServidor) {}
 
   private final ServicioSegundoFactor segundoFactor;
   private final ServicioUsuarios usuarios;
@@ -92,6 +107,34 @@ class SegundoFactorControlador {
       throw codigoInvalido(peticion, pendiente);
     }
     return terminar(pendiente, peticion, respuesta);
+  }
+
+  @GetMapping("/auth/segundo-factor")
+  @Operation(
+      operationId = "estadoSegundoFactor",
+      summary = "Segundo factor de quien está en sesión")
+  EstadoSegundoFactorDto estado(@AuthenticationPrincipal UsuarioSesion sesion) {
+    var estado = segundoFactor.estado(sesion);
+    return new EstadoSegundoFactorDto(
+        estado.confirmado(), estado.obligatorio(), estado.activoEnServidor());
+  }
+
+  @PostMapping("/auth/segundo-factor/desactivar")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Operation(
+      operationId = "desactivarSegundoFactor",
+      summary =
+          "Desactivar el propio segundo factor con un código de la app (si el rol no lo obliga)")
+  void desactivar(
+      @Valid @RequestBody SolicitudCodigo solicitud,
+      @AuthenticationPrincipal UsuarioSesion sesion) {
+    if (!segundoFactor.desactivarPropio(sesion, solicitud.codigo())) {
+      // Cuenta como intento fallido: cinco seguidos bloquean la cuenta, igual que en el login.
+      usuarios.registrarIntento(sesion.getUsername(), false);
+      throw ErrorNegocio.invalido(
+          "CODIGO_INVALIDO",
+          "El código no es válido o ya se usó. Escribe el que muestra ahora la app.");
+    }
   }
 
   @DeleteMapping("/usuarios/{id}/segundo-factor")
