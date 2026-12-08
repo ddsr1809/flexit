@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>flexit · Maqueta de interfaz (I1)</title>
+    <meta name="claude:search" content="Maqueta navegable de la nueva interfaz de un sistema de almacén y obra: columna de módulos con panel de pantallas, búsqueda y alta de empleados en rutas separadas, y una requisición con su acción principal según estado y rol. Se elige el rol de prueba en una barra amarilla. Prototipo, wireframe, mockup de menú por módulos." />
+    <!--
+      Maqueta navegable del hito I1 (issue 101). Un solo archivo, sin dependencias: se abre en el
+      navegador. No llama a la API ni guarda nada; los datos son inventados.
+      Pantallas: marco con módulos y panel, buscar empleados, alta de empleado, ficha de empleado
+      y una requisición con sus acciones según estado y rol. Lo demás muestra qué contendrá.
+    -->
+    <style>
+      :root {
+        --marca: #1f3a5f;
+        --marca-claro: #2d5486;
+        --acento: #f2b134;
+        --fondo: #f6f7f9;
+        --borde: #d9dde3;
+        --texto: #1d2430;
+        --tenue: #5b6575;
+        --peligro: #b42318;
+        --exito: #1a7f45;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex; flex-direction: column;
+        background: var(--fondo);
+        color: var(--texto);
+        font: 15px/1.45 Inter, ui-sans-serif, system-ui, sans-serif;
+      }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      a { color: var(--marca); }
+      svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+
+      /* Barra de la maqueta (no es parte de la interfaz) */
+      .barra-maqueta {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+        padding: 6px 12px; background: #fff7e6; border-bottom: 1px solid #f0d9a8; font-size: 13px;
+      }
+      .barra-maqueta strong { color: #8a5a00; }
+      .barra-maqueta label { display: flex; align-items: center; gap: 6px; }
+      .barra-maqueta select { padding: 2px 6px; border: 1px solid #e3c78b; border-radius: 6px; background: #fff; }
+      .barra-maqueta button { border: 1px solid #e3c78b; background: #fff; border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+
+      .app { display: flex; flex: 1; min-height: 0; position: relative; }
+
+      /* Columna de módulos */
+      .modulos {
+        width: 84px; flex: none; display: flex; flex-direction: column; gap: 2px;
+        background: var(--marca); color: #fff; padding: 8px 6px; overflow-y: auto;
+      }
+      .modulo {
+        display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 58px;
+        padding: 8px 2px; border: 0; border-radius: 8px; background: transparent; color: rgba(255,255,255,.85);
+        font-size: 11.5px; cursor: pointer; text-align: center;
+      }
+      .modulo:hover { background: rgba(255,255,255,.1); color: #fff; }
+      .modulo[aria-current="true"] { background: rgba(255,255,255,.18); color: #fff; font-weight: 600; }
+      .modulo[aria-disabled="true"] { color: rgba(255,255,255,.38); cursor: default; }
+      .modulo[aria-disabled="true"]:hover { background: transparent; }
+      .modulo svg.i { width: 22px; height: 22px; }
+      .modulos .separador { flex: 1; }
+
+      /* Panel del módulo */
+      .panel {
+        width: 248px; flex: none; background: #fff; border-right: 1px solid var(--borde);
+        overflow-y: auto; transition: width .15s;
+      }
+      .panel.plegado { width: 0; border: 0; overflow: hidden; }
+      .panel-cabeza { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 6px 16px; }
+      .panel-cabeza h2 { margin: 0; font-size: 16px; }
+      .icono-boton {
+        display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+        border: 0; border-radius: 8px; background: transparent; color: var(--tenue); cursor: pointer;
+      }
+      .icono-boton:hover { background: var(--fondo); color: var(--texto); }
+      .seccion { padding: 6px 8px; }
+      .seccion > p { margin: 6px 8px 2px; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tenue); }
+      .enlace {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px;
+        padding: 6px 10px; border-radius: 8px; color: var(--texto); text-decoration: none;
+      }
+      .enlace:hover { background: var(--fondo); }
+      .enlace[aria-current="page"] { background: #e8eef6; color: var(--marca); font-weight: 600; }
+      .enlace.apagado { color: #9aa3b0; }
+      .enlace.apagado:hover { background: transparent; }
+      .enlace small { font-size: 11px; color: #9aa3b0; font-weight: 400; }
+      .enlace.hijo { padding-left: 22px; }
+
+      /* Contenido */
+      main { flex: 1; min-width: 0; overflow-y: auto; }
+      .tope { display: flex; align-items: center; gap: 12px; padding: 10px 24px; border-bottom: 1px solid var(--borde); background: #fff; position: sticky; top: 0; z-index: 2; }
+      .migas { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13.5px; color: var(--tenue); flex: 1; min-width: 0; }
+      .migas a { color: var(--tenue); text-decoration: none; }
+      .migas a:hover { color: var(--marca); text-decoration: underline; }
+      .migas span[aria-current] { color: var(--texto); }
+      .buscar-todo {
+        display: flex; align-items: center; gap: 8px; min-width: 220px; padding: 6px 10px;
+        border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); color: var(--tenue); cursor: pointer;
+      }
+      .buscar-todo kbd { margin-left: auto; font: 12px ui-monospace, monospace; background: #fff; border: 1px solid var(--borde); border-radius: 4px; padding: 0 5px; }
+      .menu-movil { display: none; }
+      .pagina { max-width: 1080px; padding: 24px; padding-bottom: 96px; }
+
+      /* EncabezadoPagina */
+      .encabezado { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
+      .encabezado h1 { margin: 0; font-size: 24px; font-weight: 600; }
+      .encabezado p { margin: 4px 0 0; color: var(--tenue); }
+      .acciones { display: flex; gap: 8px; align-items: center; }
+      .boton {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px;
+        padding: 0 16px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; font-weight: 500; text-decoration: none;
+      }
+      .boton.principal { background: var(--marca); color: #fff; }
+      .boton.principal:hover { background: var(--marca-claro); }
+      .boton.secundario { background: #fff; border-color: var(--borde); color: var(--texto); }
+      .boton.secundario:hover { background: var(--fondo); }
+      .boton.peligro { background: var(--peligro); color: #fff; }
+      .boton[disabled] { opacity: .5; cursor: not-allowed; }
+
+      /* MenuAcciones */
+      .mas { position: relative; }
+      .desplegable {
+        position: absolute; right: 0; top: calc(100% + 4px); min-width: 240px; z-index: 5; padding: 6px;
+        background: #fff; border: 1px solid var(--borde); border-radius: 10px; box-shadow: 0 10px 24px rgba(16,24,40,.12);
+      }
+      .desplegable[hidden] { display: none; }
+      .desplegable button {
+        display: flex; width: 100%; align-items: center; gap: 8px; min-height: 38px; padding: 6px 10px;
+        border: 0; border-radius: 6px; background: transparent; text-align: left; cursor: pointer;
+      }
+      .desplegable button:hover, .desplegable button:focus-visible { background: var(--fondo); }
+      .desplegable button.riesgo { color: var(--peligro); }
+      .desplegable hr { border: 0; border-top: 1px solid var(--borde); margin: 6px 4px; }
+
+      .tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: 12px; }
+      .filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--borde); }
+      .campo { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+      .campo span { font-weight: 500; }
+      .campo input, .campo select, .campo textarea {
+        min-height: 40px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 8px; background: #fff; font-size: 15px;
+      }
+      .campo small { color: var(--tenue); }
+      .campo.error input { border-color: var(--peligro); }
+      .campo .msj { color: var(--peligro); }
+      .casilla { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--borde); }
+      th { font-size: 12.5px; color: var(--tenue); font-weight: 600; background: #fafbfc; }
+      tbody tr.clic { cursor: pointer; }
+      tbody tr.clic:hover { background: #f4f7fb; }
+      td.num { text-align: right; font-variant-numeric: tabular-nums; }
+      .mono { font-family: ui-monospace, monospace; font-size: 13.5px; }
+      .insignia { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; background: #eef1f5; color: var(--tenue); }
+      .insignia.aviso { background: #fff4d6; color: #8a5a00; }
+      .insignia.exito { background: #e3f4ea; color: var(--exito); }
+      .insignia.apagado { background: #f0f1f3; color: #8b93a0; }
+      .aviso { padding: 10px 14px; border-radius: 8px; background: #fdecea; color: var(--peligro); margin-bottom: 16px; }
+      .aviso.info { background: #e8eef6; color: var(--marca); }
+      .vacio { padding: 28px 16px; color: var(--tenue); text-align: center; }
+
+      /* Pestanas */
+      .pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--borde); margin-bottom: 16px; overflow-x: auto; }
+      .pestanas a { padding: 10px 14px; text-decoration: none; color: var(--tenue); border-bottom: 2px solid transparent; white-space: nowrap; }
+      .pestanas a[aria-selected="true"] { color: var(--marca); border-color: var(--marca); font-weight: 600; }
+
+      .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px 24px; padding: 16px; margin: 0; }
+      .datos dt { font-size: 12.5px; color: var(--tenue); }
+      .datos dd { margin: 2px 0 0; }
+      .formulario { display: grid; gap: 16px; padding: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .formulario .ancho { grid-column: 1 / -1; }
+      .formulario .pendiente { opacity: .55; }
+
+      /* PieAcciones */
+      .pie-acciones {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; justify-content: flex-end; gap: 8px;
+        padding: 12px 24px; background: #fff; border-top: 1px solid var(--borde); box-shadow: 0 -4px 12px rgba(16,24,40,.06);
+      }
+
+      /* Historial */
+      .linea-tiempo { list-style: none; margin: 0; padding: 16px; }
+      .linea-tiempo li { position: relative; padding: 0 0 14px 20px; border-left: 2px solid var(--borde); margin-left: 6px; }
+      .linea-tiempo li::before { content: ''; position: absolute; left: -6px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--marca); }
+      .linea-tiempo small { color: var(--tenue); display: block; }
+
+      /* DialogoConfirmar y paleta */
+      dialog { border: 0; border-radius: 14px; padding: 0; width: min(480px, calc(100% - 32px)); box-shadow: 0 20px 48px rgba(16,24,40,.25); }
+      dialog::backdrop { background: rgba(16,24,40,.45); }
+      .dialogo { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+      .dialogo h2 { margin: 0; font-size: 18px; }
+      .dialogo p { margin: 0; color: var(--tenue); }
+      .dialogo .acciones { justify-content: flex-end; }
+      #paleta { width: min(560px, calc(100% - 32px)); margin-top: 12vh; }
+      #paleta input { width: 100%; border: 0; border-bottom: 1px solid var(--borde); padding: 16px; font-size: 16px; outline: none; }
+      #paleta ul { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow-y: auto; }
+      #paleta li button { display: flex; width: 100%; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; }
+      #paleta li button[aria-selected="true"] { background: #e8eef6; }
+      #paleta li small { color: var(--tenue); }
+
+      .cuenta { position: relative; }
+      .cuenta .desplegable { left: calc(100% + 8px); right: auto; top: auto; bottom: 0; color: var(--texto); }
+
+      #aviso-flotante {
+        position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 20; max-width: calc(100% - 32px);
+        padding: 10px 16px; border-radius: 10px; background: var(--texto); color: #fff; font-size: 14px;
+        box-shadow: 0 8px 24px rgba(16,24,40,.25);
+      }
+      #aviso-flotante[hidden] { display: none; }
+
+      /* Tablet y teléfono: el menú se vuelve cajón */
+      @media (max-width: 900px) {
+        .menu-movil { display: inline-flex; }
+        .modulos, .panel { position: absolute; top: 0; bottom: 0; z-index: 10; transform: translateX(-360px); transition: transform .2s; }
+        .modulos { left: 0; }
+        .panel { left: 84px; width: 260px; }
+        .panel.plegado { width: 260px; border-right: 1px solid var(--borde); }
+        body.cajon-abierto .modulos, body.cajon-abierto .panel { transform: none; }
+        body.cajon-abierto .app::after { content: ''; position: absolute; inset: 0 0 0 344px; background: rgba(16,24,40,.35); z-index: 9; }
+        .buscar-todo { min-width: 0; }
+        .buscar-todo span, .buscar-todo kbd { display: none; }
+        .tope, .pagina { padding-left: 16px; padding-right: 16px; }
+        .formulario { grid-template-columns: 1fr; }
+        .plegar { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="barra-maqueta" role="region" aria-label="Controles de la maqueta">
+      <strong>Maqueta I1</strong>
+      <span>No guarda nada · datos inventados</span>
+      <label>Rol de prueba
+        <select id="rol"></select>
+      </label>
+      <label>Estado de la requisición
+        <select id="estado-req">
+          <option value="borrador">Borrador</option>
+          <option value="pendiente">Por autorizar</option>
+          <option value="autorizada">Autorizada</option>
+          <option value="cerrada">Cerrada</option>
+          <option value="cancelada">Cancelada</option>
+        </select>
+      </label>
+      <button type="button" id="reiniciar">Reiniciar</button>
+    </div>
+
+    <div class="app">
+      <nav class="modulos" aria-label="Módulos" id="modulos"></nav>
+      <aside class="panel" id="panel" aria-label="Pantallas del módulo"></aside>
+      <main>
+        <div class="tope">
+          <button type="button" class="icono-boton menu-movil" id="abrir-cajon" aria-label="Abrir menú">
+            <svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <nav class="migas" aria-label="Migas" id="migas"></nav>
+          <button type="button" class="buscar-todo" id="abrir-paleta">
+            <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+            <span>Buscar pantalla o acción</span><kbd>Ctrl K</kbd>
+          </button>
+        </div>
+        <div class="pagina" id="contenido"></div>
+      </main>
+    </div>
+
+    <dialog id="confirmar">
+      <form class="dialogo" method="dialog" id="form-confirmar">
+        <h2 id="confirmar-titulo"></h2>
+        <p id="confirmar-texto"></p>
+        <label class="campo" id="confirmar-motivo-campo">
+          <span>Motivo</span>
+          <textarea id="confirmar-motivo" rows="3" required></textarea>
+        </label>
+        <div class="acciones">
+          <button type="button" class="boton secundario" id="confirmar-no">No</button>
+          <button type="submit" class="boton peligro" id="confirmar-si"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="paleta" aria-label="Buscar pantalla o acción">
+      <input id="paleta-texto" placeholder="Escribe: alta de empleado, nueva requisición, REQ-2027-0042…" autocomplete="off" />
+      <ul id="paleta-lista" role="listbox"></ul>
+    </dialog>
+
+    <div id="aviso-flotante" role="status" hidden></div>
+
+    <script>
+      'use strict'
+
+      // ---------------------------------------------------------------- Roles (Rol.java)
+      const ROLES = {
+        almacenista: { nombre: 'Almacenista', persona: 'Luis Gómez', permisos: ['movimiento:capturar', 'existencias:ver', 'estructura:ver-todo'] },
+        residente: { nombre: 'Residente', persona: 'Ing. Ana Ruiz', permisos: ['requisicion:crear', 'vale:autorizar', 'existencias:ver', 'costo:ver-propio'] },
+        coordinacion: { nombre: 'Coordinación', persona: 'Marco Díaz', permisos: ['requisicion:crear', 'documento:autorizar', 'vale:autorizar', 'existencias:ver', 'costo:ver-todo', 'presupuesto:editar', 'estructura:ver-todo'] },
+        admin: { nombre: 'Administración', persona: 'Elena Torres', permisos: ['sistema:administrar', 'incidente:atender', 'usuarios:administrar', 'personas:administrar', 'existencias:ver', 'costo:ver-todo', 'presupuesto:editar', 'catalogo:editar', 'estructura:ver-todo'] },
+      }
+
+      const INV = ['existencias:ver', 'movimiento:capturar', 'vale:autorizar', 'documento:autorizar']
+      const REQ = ['requisicion:crear', 'documento:autorizar', 'vale:autorizar', 'movimiento:capturar', 'pedido:crear']
+      const PED = ['pedido:crear', 'movimiento:capturar', 'documento:autorizar', 'costo:ver-todo']
+      const REP = ['costo:ver-propio', 'costo:ver-todo', 'precio:ver', 'requisicion:crear', 'documento:autorizar', 'pedido:crear']
+      const COSTO = ['costo:ver-propio', 'costo:ver-todo']
+      const EST = ['costo:ver-todo', 'sistema:administrar', 'incidente:atender']
+
+      // ---------------------------------------------------------------- Iconos (trazos de lucide)
+      const ICONOS = {
+        inicio: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+        obra: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/>',
+        presupuestos: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01M8 10h.01M12 10h.01M16 10h.01"/>',
+        almacen: '<path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12M6 14h12"/><rect width="12" height="12" x="6" y="10"/>',
+        compras: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h2l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L22 7H5.1"/>',
+        personal: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+        reportes: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
+        administracion: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+        cuenta: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.7V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.7"/>',
+        plegar: '<path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/>',
+        desplegar: '<path d="m6 17 5-5-5-5M13 17l5-5-5-5"/>',
+        abajo: '<path d="m6 9 6 6 6-6"/>',
+        mas: '<path d="M5 12h14M12 5v14"/>',
+      }
+      const icono = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n]}</svg>`
+
+      // ---------------------------------------------------------------- Árbol (arbol-navegacion.md)
+      // ver: permisos (cualquiera); null = todos. hito: se ve apagado. Un item hereda el ver de su sección.
+      const MODULOS = [
+        { id: 'inicio', texto: 'Inicio', ruta: '/', secciones: [] },
+        { id: 'obra', texto: 'Obra', secciones: [
+          { texto: 'Contratos', ver: null, items: [
+            { texto: 'Buscar contratos', ruta: '/contratos' },
+            { texto: 'Nuevo contrato', ruta: '/contratos/alta', ver: ['sistema:administrar'] } ] },
+          { texto: 'Paquetes', ver: ['estructura:ver-todo'], items: [
+            { texto: 'Buscar paquetes', ruta: '/paquetes' },
+            { texto: 'Alta de paquete', ruta: '/paquetes/alta', ver: ['sistema:administrar'] } ] },
+          { texto: 'Catálogos de obra', ver: ['estructura:ver-todo'], ruta: '/catalogos' },
+          { texto: 'Control de obra', ver: null, hito: 'H13–H14' },
+          { texto: 'Estimaciones', ver: null, hito: 'H17' } ] },
+        { id: 'presupuestos', texto: 'Presupuestos', hito: 'H10–H12', ver: ['presupuesto:editar'], secciones: [] },
+        { id: 'almacen', texto: 'Almacén', secciones: [
+          { texto: 'Existencias', ver: INV, ruta: '/existencias' },
+          { texto: 'Documentos', ver: INV, items: [
+            { texto: 'Buscar documentos', ruta: '/movimientos' },
+            { texto: 'Nuevo documento', ruta: '/movimientos/nuevo', ver: ['movimiento:capturar'] },
+            { texto: 'Por autorizar', ruta: '/autorizaciones', ver: ['vale:autorizar', 'documento:autorizar'] } ] },
+          { texto: 'Préstamos', ver: INV, ruta: '/prestamos' },
+          { texto: 'Inventario físico', ver: INV, items: [
+            { texto: 'Conteos', ruta: '/conteos' },
+            { texto: 'Apertura', ruta: '/aperturas' } ] },
+          { texto: 'Cierre de mes', ver: ['sistema:administrar'], ruta: '/cierre' },
+          { texto: 'Materiales', ver: null, items: [
+            { texto: 'Buscar materiales', ruta: '/materiales' },
+            { texto: 'Alta de material', ruta: '/materiales/alta', ver: ['catalogo:editar'] } ] } ] },
+        { id: 'compras', texto: 'Compras', secciones: [
+          { texto: 'Requisiciones', ver: REQ, items: [
+            { texto: 'Buscar requisiciones', ruta: '/requisiciones' },
+            { texto: 'Nueva requisición', ruta: '/requisiciones/nueva', ver: ['requisicion:crear'] } ] },
+          { texto: 'Pedidos', ver: PED, items: [
+            { texto: 'Buscar pedidos', ruta: '/pedidos' },
+            { texto: 'Falta comprar', ruta: '/pedidos/falta', ver: ['pedido:crear'] } ] },
+          { texto: 'Proveedores', ver: ['catalogo:editar'], items: [
+            { texto: 'Buscar proveedores', ruta: '/proveedores' },
+            { texto: 'Alta de proveedor', ruta: '/proveedores/alta' } ] },
+          { texto: 'Cotizaciones', ver: ['pedido:crear'], hito: 'H15' } ] },
+        { id: 'personal', texto: 'Personal', secciones: [
+          { texto: 'Empleados', ver: ['personas:administrar'], items: [
+            { texto: 'Buscar empleados', ruta: '/personas' },
+            { texto: 'Dar de alta', ruta: '/personas/alta' },
+            { texto: 'Para revisar', ruta: '/personas?revisar=true' } ] },
+          { texto: 'Destajo', ver: ['personas:administrar'], hito: 'H16' } ] },
+        { id: 'reportes', texto: 'Reportes', secciones: [
+          { texto: 'Costos', ver: REP, items: [
+            { texto: 'Por contrato', ruta: '/reportes?vista=contratos', ver: COSTO },
+            { texto: 'Costo agrupado', ruta: '/reportes?vista=agrupado', ver: COSTO },
+            { texto: 'Avisos de presupuesto', ruta: '/reportes?vista=avisos', ver: COSTO },
+            { texto: 'Requisición vs surtido', ruta: '/reportes?vista=surtido' },
+            { texto: 'Valor del inventario', ruta: '/reportes?vista=inventario', ver: ['costo:ver-todo', 'precio:ver'] } ] },
+          { texto: 'Estabilización', ver: EST, ruta: '/estabilizacion' } ] },
+        { id: 'administracion', texto: 'Administración', secciones: [
+          { texto: 'Usuarios', ver: ['usuarios:administrar'], items: [
+            { texto: 'Buscar usuarios', ruta: '/usuarios' },
+            { texto: 'Alta de usuario', ruta: '/usuarios/alta' } ] },
+          { texto: 'Migración', ver: ['sistema:administrar'], items: [
+            { texto: 'Cargas', ruta: '/migracion' },
+            { texto: 'Alias', ruta: '/migracion/alias' } ] },
+          { texto: 'Incidentes', ver: ['incidente:atender'], ruta: '/incidentes' } ] },
+      ]
+
+      // Pantallas fuera de la maqueta: qué tendrán (inventario-rutas.md).
+      const RESUMEN = {
+        '/contratos': ['Buscar contratos', 'Filtros por cliente y frente, tabla de contratos. El alta ya no va aquí: va en «Nuevo contrato».'],
+        '/contratos/alta': ['Nuevo contrato', 'Formulario solo, con Guardar abajo. Llega en I4.'],
+        '/paquetes': ['Buscar paquetes', 'Tabla de paquetes; la equivalencia Ruba ↔ RM pasa a una pestaña de la ficha.'],
+        '/paquetes/alta': ['Alta de paquete', 'Formulario solo. Llega en I4.'],
+        '/catalogos': ['Catálogos de obra', 'Clientes, frentes, prototipos, unidades y categorías, cada uno en su pestaña ligada a la URL.'],
+        '/existencias': ['Existencias', 'Existencia por almacén; el kárdex se abre desde el renglón.'],
+        '/movimientos': ['Buscar documentos', 'Filtros y tabla. «Nuevo ▾» elige el tipo: recepción, vale, devolución, traspaso, reasignación, merma o ajuste de costo.'],
+        '/movimientos/nuevo': ['Nuevo documento', 'Primero se elige el tipo; la captura lleva una barra fija abajo con totales, Guardar borrador y la acción principal.'],
+        '/autorizaciones': ['Por autorizar', 'Bandeja de vales y documentos para firmar, con «Autorizar (n)».'],
+        '/prestamos': ['Préstamos', 'Préstamos vivos; «Prestar» abre su propia pantalla.'],
+        '/conteos': ['Conteos', 'Lista de conteos con «Abrir conteo de hoy».'],
+        '/aperturas': ['Apertura', 'Lista de aperturas; la apertura se hace en pasos: Conteo, Revisión y Firmas (I5).'],
+        '/cierre': ['Cierre de mes', 'Revisión previa con bloqueos y avisos, y «Cerrar {mes}».'],
+        '/materiales': ['Buscar materiales', 'Filtros y tabla; las conversiones pasan a una pestaña de la ficha.'],
+        '/materiales/alta': ['Alta de material', 'Formulario solo. Llega en I4.'],
+        '/requisiciones/nueva': ['Nueva requisición', 'Captura de renglones con barra fija: Guardar borrador · Guardar y enviar a autorizar.'],
+        '/pedidos': ['Buscar pedidos', 'Tabla de pedidos con su estado.'],
+        '/pedidos/falta': ['Falta comprar', 'Faltantes agrupados por proveedor con «Armar pedido».'],
+        '/proveedores': ['Buscar proveedores', 'Tabla de proveedores.'],
+        '/proveedores/alta': ['Alta de proveedor', 'Formulario solo. Llega en I4.'],
+        '/reportes': ['Reportes', 'Cada vista del reporte tiene su entrada en el panel y su dirección.'],
+        '/estabilizacion': ['Estabilización', 'Uso del almacén por día, capturas tardías y el criterio de H9.'],
+        '/usuarios': ['Buscar usuarios', 'Tabla de usuarios; desactivar, restablecer el segundo factor y borrar van en «Más acciones» de la ficha.'],
+        '/usuarios/alta': ['Alta de usuario', 'Formulario solo. Llega en I4.'],
+        '/migracion': ['Cargas', 'Subir y validar un Excel; lista de cargas.'],
+        '/migracion/alias': ['Alias', 'Alias aprendidos, con Cambiar y Olvidar en cada renglón.'],
+        '/incidentes': ['Incidentes', 'Bandeja de incidentes; quien no atiende ve solo los que reportó.'],
+      }
+
+      // ---------------------------------------------------------------- Datos inventados
+      const EMPLEADOS_INICIALES = [
+        { id: 1, nombre: 'Adrián Castillo Romero', nss: '12048811234', curp: 'CARA880412HJCSMD04', revisar: false, nota: '' },
+        { id: 2, nombre: 'Beatriz Lozano Peña', nss: '43109256781', curp: 'LOPB920117MJCZXT09', revisar: false, nota: '' },
+        { id: 3, nombre: 'El Güero', nss: '', curp: '', revisar: true, nota: 'Viene del destajo; falta el nombre completo.' },
+        { id: 4, nombre: 'Carlos Medina Ortiz', nss: '76059932110', curp: 'MEOC850923HJCDRR01', revisar: false, nota: '' },
+        { id: 5, nombre: 'Daniela Fuentes Ríos', nss: '', curp: 'FURD990305MJCNSN02', revisar: false, nota: 'Falta NSS.' },
+        { id: 6, nombre: 'Chuy', nss: '', curp: '', revisar: true, nota: 'Solicitante del almacén.' },
+        { id: 7, nombre: 'Ernesto Vargas Luna', nss: '31977045528', curp: 'VALE790710HJCRNR06', revisar: false, nota: '' },
+        { id: 8, nombre: 'Fernanda Ibarra Solís', nss: '58120367714', curp: 'IASF010222MJCBLR03', revisar: false, nota: '' },
+      ]
+      const RENGLONES = [
+        { clave: 'CEM-001', material: 'Cemento gris 50 kg', unidad: 'bulto', pedida: 40 },
+        { clave: 'VAR-038', material: 'Varilla corrugada 3/8"', unidad: 'pza', pedida: 120 },
+        { clave: 'ALA-016', material: 'Alambre recocido', unidad: 'kg', pedida: 25 },
+        { clave: 'BLK-152', material: 'Block 15×20×40', unidad: 'pza', pedida: 800 },
+      ]
+
+      const estado = {
+        rol: 'admin',
+        moduloAbierto: 'personal',
+        panelPlegado: false,
+        empleados: EMPLEADOS_INICIALES.map((e) => ({ ...e })),
+        req: nuevaRequisicion('borrador'),
+      }
+
+      function nuevaRequisicion(est) {
+        return {
+          estado: est, surtido: est === 'cerrada' ? [40, 120, 25, 800] : [0, 0, 0, 0], notaRechazo: '',
+          historial: historialHasta(est),
+        }
+      }
+      function historialHasta(est) {
+        const h = [{ que: 'Creó la requisición (borrador)', quien: 'Ing. Ana Ruiz', cuando: '4 ene 2027 · 09:12' }]
+        if (['pendiente', 'autorizada', 'cerrada'].includes(est)) h.push({ que: 'La envió a autorizar', quien: 'Ing. Ana Ruiz', cuando: '4 ene 2027 · 09:20' })
+        if (['autorizada', 'cerrada'].includes(est)) h.push({ que: 'Autorizó y apartó lo que había', quien: 'Marco Díaz', cuando: '4 ene 2027 · 11:05' })
+        if (est === 'cerrada') h.push({ que: 'Surtió con VAL-2027-0108 y se cerró', quien: 'Luis Gómez', cuando: '6 ene 2027 · 08:40' })
+        if (est === 'cancelada') h.push({ que: 'La canceló: «Se pidió en otra requisición»', quien: 'Ing. Ana Ruiz', cuando: '4 ene 2027 · 10:02' })
+        return h
+      }
+
+      // ---------------------------------------------------------------- Utilidades
+      const $ = (s) => document.querySelector(s)
+      const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+      const permisos = () => ROLES[estado.rol].permisos
+      const puede = (lista) => lista == null || lista.some((p) => permisos().includes(p))
+
+      function itemsVisibles(seccion) {
+        if (!puede(seccion.ver)) return []
+        if (!seccion.items) return []
+        return seccion.items.filter((i) => puede(i.ver))
+      }
+      function seccionVisible(s) {
+        if (!puede(s.ver)) return false
+        if (s.hito || s.ruta) return true
+        return itemsVisibles(s).length > 0
+      }
+      function moduloVisible(m) {
+        if (m.id === 'inicio') return true
+        if (m.hito) return puede(m.ver)
+        return m.secciones.some((s) => !s.hito && seccionVisible(s))
+      }
+      function rutaPermitida(ruta) {
+        const base = ruta.split('?')[0]
+        if (base === '/incidentes') return true
+        if (base === '/' || base === '/requisiciones/42' || /^\/personas\/\d+$/.test(base)) {
+          if (base === '/requisiciones/42') return puede(REQ)
+          if (base.startsWith('/personas')) return puede(['personas:administrar'])
+          return true
+        }
+        for (const m of MODULOS) for (const s of m.secciones) {
+          if (s.ruta && s.ruta.split('?')[0] === base) return puede(s.ver)
+          for (const i of s.items || []) if (i.ruta.split('?')[0] === base) return puede(s.ver) && puede(i.ver)
+        }
+        return true
+      }
+      // Dónde vive una ruta: [módulo, sección, item]
+      function ubicar(ruta) {
+        const base = ruta.split('?')[0]
+        for (const m of MODULOS) for (const s of m.secciones) {
+          if (s.ruta && s.ruta === ruta) return [m, s, null]
+          for (const i of s.items || []) if (i.ruta === ruta) return [m, s, i]
+        }
+        for (const m of MODULOS) for (const s of m.secciones) {
+          if (s.ruta && s.ruta.split('?')[0] === base) return [m, s, null]
+          for (const i of s.items || []) if (i.ruta.split('?')[0] === base) return [m, s, i]
+        }
+        return null
+      }
+
+      let temporizador
+      function avisar(texto) {
+        const a = $('#aviso-flotante')
+        a.textContent = texto
+        a.hidden = false
+        clearTimeout(temporizador)
+        temporizador = setTimeout(() => (a.hidden = true), 3200)
+      }
+
+      const rutaActual = () => decodeURI(location.hash.slice(1)) || '/'
+      const ir = (ruta) => (location.hash = ruta)
+
+      // ---------------------------------------------------------------- Marco
+      function pintarModulos() {
+        const nav = $('#modulos')
+        const visibles = MODULOS.filter(moduloVisible)
+        nav.innerHTML =
+          visibles.map((m) => m.hito
+            ? `<span class="modulo" aria-disabled="true" title="Llega en ${m.hito}">${icono(m.id)}${m.texto}<small style="font-size:10px">${m.hito}</small></span>`
+            : `<button type="button" class="modulo" data-modulo="${m.id}" aria-current="${estado.moduloAbierto === m.id}">${icono(m.id)}${m.texto}</button>`
+          ).join('') +
+          `<div class="separador"></div>
+           <div class="cuenta">
+             <button type="button" class="modulo" id="mi-cuenta" aria-haspopup="menu" aria-expanded="false">${icono('cuenta')}Mi cuenta</button>
+             <div class="desplegable" role="menu" hidden id="menu-cuenta">
+               <p style="margin:4px 10px 8px;font-size:13px;color:var(--tenue)">${esc(ROLES[estado.rol].persona)} · ${ROLES[estado.rol].nombre}</p>
+               <button type="button" role="menuitem" data-toast="Abre el diálogo «Reportar un problema» (igual que hoy).">Reportar un problema</button>
+               <button type="button" role="menuitem" data-ir="/incidentes">Mis reportes</button>
+               <button type="button" role="menuitem" data-toast="Abre el diálogo del segundo factor (igual que hoy).">Segundo factor</button>
+               <hr />
+               <button type="button" role="menuitem" data-toast="Cerraría la sesión.">Cerrar sesión</button>
+             </div>
+           </div>`
+      }
+
+      function pintarPanel() {
+        const panel = $('#panel')
+        const m = MODULOS.find((x) => x.id === estado.moduloAbierto)
+        panel.classList.toggle('plegado', estado.panelPlegado || !m || m.id === 'inicio')
+        if (!m || m.id === 'inicio') { panel.innerHTML = ''; return }
+        const ruta = rutaActual()
+        const enlace = (texto, r, hijo) =>
+          `<a class="enlace${hijo ? ' hijo' : ''}" href="#${r}" ${ruta === r ? 'aria-current="page"' : ''}>${texto}</a>`
+        panel.innerHTML =
+          `<div class="panel-cabeza"><h2>${m.texto}</h2>
+             <button type="button" class="icono-boton plegar" id="plegar" aria-label="Plegar panel" title="Plegar panel">${icono('plegar')}</button></div>` +
+          m.secciones.filter(seccionVisible).map((s) => {
+            if (s.hito) return `<div class="seccion"><span class="enlace apagado" aria-disabled="true" title="Llega en ${s.hito}">${s.texto} <small>${s.hito}</small></span></div>`
+            if (s.ruta) return `<div class="seccion">${enlace(s.texto, s.ruta)}</div>`
+            return `<div class="seccion"><p>${s.texto}</p>${itemsVisibles(s).map((i) => enlace(i.texto, i.ruta, true)).join('')}</div>`
+          }).join('')
+      }
+
+      function pintarMigas(partes) {
+        $('#migas').innerHTML = partes.map((p, n) =>
+          n === partes.length - 1
+            ? `<span aria-current="page">${esc(p[0])}</span>`
+            : (p[1] ? `<a href="#${p[1]}">${esc(p[0])}</a>` : `<span>${esc(p[0])}</span>`) + '<span aria-hidden="true">›</span>'
+        ).join(' ')
+      }
+
+      // ---------------------------------------------------------------- Pantallas
+      function encabezado({ titulo, sub, principal, mas }) {
+        const masHtml = mas && mas.length
+          ? `<div class="mas">
+               <button type="button" class="boton secundario" id="mas-acciones" aria-haspopup="menu" aria-expanded="false">Más acciones ${icono('abajo')}</button>
+               <div class="desplegable" role="menu" hidden id="menu-mas">${mas.map((a) =>
+                 a === '-' ? '<hr />' : `<button type="button" role="menuitem" data-accion="${a.id}" class="${a.riesgo ? 'riesgo' : ''}">${a.texto}</button>`
+               ).join('')}</div>
+             </div>`
+          : ''
+        const principalHtml = principal
+          ? (principal.ruta
+              ? `<a class="boton principal" href="#${principal.ruta}">${icono('mas')}${principal.texto}</a>`
+              : `<button type="button" class="boton principal" data-accion="${principal.id}">${principal.texto}</button>`)
+          : ''
+        return `<header class="encabezado"><div><h1>${titulo}</h1>${sub ? `<p>${sub}</p>` : ''}</div>
+                <div class="acciones">${masHtml}${principalHtml}</div></header>`
+      }
+
+      function pantallaInicio() {
+        pintarMigas([['Inicio']])
+        const rol = ROLES[estado.rol]
+        const accesos = [
+          ['Nuevo vale de salida', '/movimientos/nuevo', ['movimiento:capturar']],
+          ['Nueva requisición', '/requisiciones/nueva', ['requisicion:crear']],
+          ['Dar de alta un empleado', '/personas/alta', ['personas:administrar']],
+          ['Ver la requisición REQ-2027-0042', '/requisiciones/42', REQ],
+          ['Por autorizar', '/autorizaciones', ['vale:autorizar', 'documento:autorizar']],
+        ].filter((a) => puede(a[2]))
+        return `<header class="encabezado"><div><h1>Hola, ${esc(rol.persona.replace('Ing. ', '').split(' ')[0])}</h1>
+                  <p>Constructora de ejemplo · ${rol.nombre}</p></div></header>
+                <div class="tarjeta" style="padding:16px 20px">
+                  <h2 style="margin:0 0 10px;font-size:16px">Accesos rápidos</h2>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px">${accesos.map((a) => `<a class="boton secundario" href="#${a[1]}">${a[0]}</a>`).join('')}</div>
+                  <p style="color:var(--tenue);font-size:13.5px;margin:14px 0 0">En I6 aquí van «Mis pendientes» según el rol. En la maqueta solo hay accesos para probar.</p>
+                </div>`
+      }
+
+      function pantallaEmpleados(params) {
+        pintarMigas([['Personal'], ['Empleados', '/personas'], ['Buscar']])
+        const q = (params.get('q') || '').toLowerCase()
+        const soloRevisar = params.get('revisar') === 'true'
+        const filas = estado.empleados.filter((e) =>
+          (!soloRevisar || e.revisar) && (!q || [e.nombre, e.nss, e.curp].some((v) => v.toLowerCase().includes(q))))
+        return encabezado({
+          titulo: 'Empleados',
+          sub: 'Trabajadores del SUA y del destajo, y solicitantes del almacén.',
+          principal: { texto: 'Dar de alta', ruta: '/personas/alta' },
+        }) +
+        `<div class="tarjeta">
+          <form class="filtros" id="filtros-empleados" role="search">
+            <label class="campo" style="flex:1;min-width:220px"><span>Buscar</span>
+              <input type="search" name="q" value="${esc(params.get('q') || '')}" placeholder="Nombre, NSS o CURP" /></label>
+            <label class="casilla"><input type="checkbox" name="revisar" ${soloRevisar ? 'checked' : ''} /> Solo para revisar</label>
+          </form>
+          ${filas.length ? `<table><thead><tr><th>Nombre</th><th>NSS</th><th>CURP</th></tr></thead><tbody>${filas.map((e) =>
+            `<tr class="clic" data-ir="/personas/${e.id}" tabindex="0"><td>${esc(e.nombre)} ${e.revisar ? '<span class="insignia aviso">Revisar</span>' : ''}</td>
+             <td class="mono">${esc(e.nss || '—')}</td><td class="mono">${esc(e.curp || '—')}</td></tr>`).join('')}</tbody></table>`
+          : '<p class="vacio">No hay empleados con esa búsqueda.</p>'}
+        </div>
+        <p style="color:var(--tenue);font-size:13.5px">Se abre la ficha al elegir un renglón. Ya no hay formulario en esta página.</p>`
+      }
+
+      function pantallaAlta() {
+        pintarMigas([['Personal'], ['Empleados', '/personas'], ['Dar de alta']])
+        return encabezado({ titulo: 'Dar de alta un empleado', sub: 'Hoy los empleados solo entran por la migración; esta pantalla llega en I4.' }) +
+        `<form class="tarjeta formulario" id="form-alta" novalidate>
+          <div id="alta-error" class="ancho" hidden></div>
+          <label class="campo ancho" id="c-nombre"><span>Nombre completo</span>
+            <input name="nombre" autocomplete="off" required /><small>Nombre(s) y apellidos, como en el IMSS.</small><small class="msj"></small></label>
+          <label class="campo" id="c-nss"><span>NSS</span>
+            <input name="nss" inputmode="numeric" maxlength="11" autocomplete="off" /><small>11 dígitos. Si no lo tiene, déjalo vacío.</small><small class="msj"></small></label>
+          <label class="campo" id="c-curp"><span>CURP</span>
+            <input name="curp" maxlength="18" autocomplete="off" style="text-transform:uppercase" /><small>18 caracteres.</small><small class="msj"></small></label>
+          <label class="campo ancho"><span>Nota</span><textarea name="nota" rows="2"></textarea></label>
+          <fieldset class="ancho pendiente" style="border:1px dashed var(--borde);border-radius:8px;padding:12px 14px">
+            <legend style="font-size:13px;color:var(--tenue);padding:0 6px">Por decidir: ¿desde ahora o con H16 (destajo)?</legend>
+            <div class="formulario" style="padding:0">
+              <label class="campo"><span>Puesto</span><input disabled placeholder="Oficial albañil" /></label>
+              <label class="campo"><span>Categoría</span><input disabled placeholder="Oficial" /></label>
+              <label class="campo"><span>Fecha de ingreso</span><input disabled type="date" /></label>
+            </div>
+          </fieldset>
+        </form>
+        <div class="pie-acciones">
+          <a class="boton secundario" href="#/personas">Cancelar</a>
+          <button type="submit" form="form-alta" class="boton principal">Dar de alta</button>
+        </div>`
+      }
+
+      function pantallaFicha(id, params) {
+        const e = estado.empleados.find((x) => x.id === id)
+        if (!e) return '<p class="aviso">No encontramos ese empleado.</p>'
+        pintarMigas([['Personal'], ['Empleados', '/personas'], [e.nombre]])
+        const pestana = params.get('pestana') || 'datos'
+        const tab = (clave, texto) => `<a href="#/personas/${id}?pestana=${clave}" role="tab" aria-selected="${pestana === clave}">${texto}</a>`
+        const nuevo = params.get('nuevo') === 'true'
+        return (nuevo ? '<div class="aviso info">Listo: el empleado quedó dado de alta.</div>' : '') +
+          encabezado({
+            titulo: esc(e.nombre),
+            sub: e.revisar ? '<span class="insignia aviso">Para revisar</span> Falta el nombre completo.' : 'Empleado',
+            principal: { id: 'editar-empleado', texto: 'Editar' },
+            mas: [{ id: 'toast:Marcaría el registro como revisado.', texto: 'Marcar como revisado' }, { id: 'toast:Abriría el historial de cambios en la bitácora.', texto: 'Ver en bitácora' }],
+          }) +
+          `<nav class="pestanas" role="tablist">${tab('datos', 'Datos')}${tab('historial', 'Historial')}</nav>` +
+          (pestana === 'datos'
+            ? `<dl class="tarjeta datos"><div><dt>NSS</dt><dd class="mono">${esc(e.nss || '—')}</dd></div>
+                 <div><dt>CURP</dt><dd class="mono">${esc(e.curp || '—')}</dd></div>
+                 <div><dt>Origen</dt><dd>${e.id > 8 ? 'Alta en el sistema' : 'Migración (SUA)'}</dd></div>
+                 <div><dt>Nota</dt><dd>${esc(e.nota || '—')}</dd></div></dl>`
+            : `<ol class="tarjeta linea-tiempo"><li>${e.id > 8 ? 'Alta en el sistema' : 'Entró con la carga #12 (SUA)'}<small>${e.id > 8 ? 'Hoy · ' + esc(ROLES[estado.rol].persona) : '3 nov 2026 · migración'}</small></li></ol>
+               <p style="color:var(--tenue);font-size:13.5px">El historial sale de la bitácora (backend de I4).</p>`)
+      }
+
+      function accionesRequisicion() {
+        const r = estado.req
+        const crea = puede(['requisicion:crear'])
+        const autoriza = puede(['documento:autorizar'])
+        const almacen = puede(['movimiento:capturar'])
+        const borrador = r.estado === 'borrador'
+        const autorizada = r.estado === 'autorizada'
+        const sinMovimiento = r.surtido.every((x) => x === 0)
+        const capturo = estado.rol === 'residente'
+        const porSurtir = RENGLONES.some((x, n) => x.pedida > r.surtido[n])
+        return {
+          editar: crea && borrador,
+          enviar: crea && borrador,
+          autorizar: autoriza && r.estado === 'pendiente' && !capturo,
+          cancelar: (crea || autoriza) && (borrador || r.estado === 'pendiente' || (autorizada && sinMovimiento)),
+          cerrar: (crea || autoriza) && autorizada,
+          reservar: (almacen || autoriza) && autorizada && porSurtir,
+          surtir: almacen && autorizada && porSurtir,
+        }
+      }
+
+      function pantallaRequisicion(params) {
+        if (!puede(REQ)) return sinPermiso()
+        const r = estado.req
+        const a = accionesRequisicion()
+        pintarMigas([['Compras'], ['Requisiciones', '/requisiciones'], ['REQ-2027-0042']])
+        const principal = a.enviar ? { id: 'enviar', texto: 'Enviar a autorizar' }
+          : a.autorizar ? { id: 'autorizar', texto: 'Autorizar y apartar' }
+          : a.surtir ? { id: 'surtir', texto: 'Surtir (vale)' } : null
+        const normales = [
+          a.editar && { id: 'toast:Abriría /requisiciones/42/editar con la captura.', texto: 'Corregir' },
+          a.reservar && { id: 'toast:Apartaría lo que ya hay libre en el almacén.', texto: 'Apartar lo que llegó' },
+          { id: 'toast:Abriría la vista para imprimir.', texto: 'Imprimir' },
+        ].filter(Boolean)
+        const riesgos = [
+          a.autorizar && { id: 'rechazar', texto: 'Rechazar…', riesgo: true },
+          a.cerrar && { id: 'cerrar', texto: 'Cerrar…', riesgo: true },
+          a.cancelar && { id: 'cancelar', texto: 'Cancelar requisición…', riesgo: true },
+        ].filter(Boolean)
+        const mas = riesgos.length ? [...normales, '-', ...riesgos] : normales
+        const ESTADOS = { borrador: ['Borrador', ''], pendiente: ['Por autorizar', 'aviso'], autorizada: ['Autorizada', 'exito'], cerrada: ['Cerrada', 'apagado'], cancelada: ['Cancelada', 'apagado'] }
+        const [textoEstado, tono] = ESTADOS[r.estado]
+        const pestana = params.get('pestana') || 'renglones'
+        const tab = (clave, texto) => `<a href="#/requisiciones/42?pestana=${clave}" role="tab" aria-selected="${pestana === clave}">${texto}</a>`
+        let cuerpo
+        if (pestana === 'renglones') {
+          cuerpo = `<div class="tarjeta"><table><thead><tr><th>Clave</th><th>Material</th><th>Unidad</th><th class="num">Pedida</th><th class="num">Surtida</th><th class="num">Falta</th></tr></thead><tbody>${
+            RENGLONES.map((x, n) => `<tr><td class="mono">${x.clave}</td><td>${x.material}</td><td>${x.unidad}</td><td class="num">${x.pedida}</td><td class="num">${r.surtido[n]}</td><td class="num">${x.pedida - r.surtido[n]}</td></tr>`).join('')
+          }</tbody></table></div>`
+        } else if (pestana === 'surtido') {
+          cuerpo = r.surtido.some((x) => x > 0)
+            ? `<div class="tarjeta"><table><thead><tr><th>Vale</th><th>Fecha</th><th>Estado</th></tr></thead><tbody><tr><td class="mono">VAL-2027-0108</td><td>6 ene 2027</td><td><span class="insignia exito">Aplicado</span></td></tr></tbody></table></div>`
+            : '<div class="tarjeta"><p class="vacio">Todavía no hay vales ligados a esta requisición.</p></div>'
+        } else {
+          cuerpo = `<ol class="tarjeta linea-tiempo">${r.historial.map((h) => `<li>${esc(h.que)}<small>${esc(h.quien)} · ${esc(h.cuando)}</small></li>`).join('')}</ol>`
+        }
+        return (r.notaRechazo && r.estado === 'borrador' ? `<div class="aviso">Regresada para corregir: ${esc(r.notaRechazo)}</div>` : '') +
+          encabezado({
+            titulo: 'Requisición <span class="mono" style="font-size:22px">REQ-2027-0042</span>',
+            sub: `<span class="insignia ${tono}">${textoEstado}</span> Fracc. Los Olivos · Etapa 2 · Almacén Olivos · para el 8 ene 2027`,
+            principal, mas,
+          }) +
+          `<dl class="tarjeta datos" style="margin-bottom:16px"><div><dt>Pidió</dt><dd>Ing. Ana Ruiz · 4 ene 2027</dd></div>
+             <div><dt>Autorizó</dt><dd>${['autorizada', 'cerrada'].includes(r.estado) ? 'Marco Díaz' : '—'}</dd></div>
+             <div><dt>Lotes</dt><dd>OL2-014, OL2-015</dd></div><div><dt>Urgente</dt><dd>No</dd></div></dl>
+           <nav class="pestanas" role="tablist">${tab('renglones', 'Renglones')}${tab('surtido', 'Surtido')}${tab('historial', 'Historial')}</nav>${cuerpo}
+           <p style="color:var(--tenue);font-size:13.5px;margin-top:16px">Como ${ROLES[estado.rol].nombre.toLowerCase()} en estado «${textoEstado}»:
+             ${principal ? `la acción que toca es <strong>${principal.texto}</strong>.` : 'no te toca ninguna acción principal.'}
+             Cambia el rol o el estado en la barra de arriba para ver los otros casos.</p>`
+      }
+
+      function pantallaRequisiciones() {
+        if (!puede(REQ)) return sinPermiso()
+        pintarMigas([['Compras'], ['Requisiciones', '/requisiciones'], ['Buscar']])
+        const ESTADOS = { borrador: 'Borrador', pendiente: 'Por autorizar', autorizada: 'Autorizada', cerrada: 'Cerrada', cancelada: 'Cancelada' }
+        return encabezado({
+          titulo: 'Requisiciones',
+          principal: puede(['requisicion:crear']) ? { texto: 'Nueva requisición', ruta: '/requisiciones/nueva' } : null,
+        }) +
+        `<div class="tarjeta"><div class="filtros"><label class="campo" style="flex:1"><span>Buscar</span><input type="search" placeholder="Folio, contrato o material" /></label>
+           <label class="campo"><span>Estado</span><select><option>Abiertas</option><option>Todas</option></select></label></div>
+          <table><thead><tr><th>Folio</th><th>Contrato</th><th>Para el</th><th>Estado</th></tr></thead><tbody>
+            <tr class="clic" data-ir="/requisiciones/42" tabindex="0"><td class="mono">REQ-2027-0042</td><td>Fracc. Los Olivos · Etapa 2</td><td>8 ene 2027</td><td>${ESTADOS[estado.req.estado]}</td></tr>
+            <tr class="clic" data-toast="En la maqueta solo se abre REQ-2027-0042." tabindex="0"><td class="mono">REQ-2027-0041</td><td>Fracc. Los Olivos · Etapa 2</td><td>7 ene 2027</td><td>Autorizada</td></tr>
+            <tr class="clic" data-toast="En la maqueta solo se abre REQ-2027-0042." tabindex="0"><td class="mono">REQ-2027-0039</td><td>Res. Bosques del Valle</td><td>5 ene 2027</td><td>Cerrada</td></tr>
+          </tbody></table></div>`
+      }
+
+      function sinPermiso() {
+        pintarMigas([['Sin permiso']])
+        return '<div class="aviso">Con este rol no se entra a esta pantalla; la aplicación te regresaría al Inicio. El módulo tampoco aparece en el menú.</div>'
+      }
+
+      function pantallaResumen(ruta) {
+        const u = ubicar(ruta)
+        const base = ruta.split('?')[0]
+        const [titulo, texto] = RESUMEN[base] || [u && u[2] ? u[2].texto : u ? u[1].texto : 'Pantalla', '']
+        const tituloVista = u && u[2] ? u[2].texto : titulo
+        pintarMigas(u ? [[u[0].texto], ...(u[2] ? [[u[1].texto], [u[2].texto]] : [[u[1].texto]])] : [[titulo]])
+        return encabezado({ titulo: tituloVista }) +
+          `<div class="tarjeta" style="padding:20px"><p style="margin:0 0 8px"><strong>Esta pantalla no está en la maqueta.</strong></p>
+           <p style="margin:0;color:var(--tenue)">${esc(texto)}</p>
+           <p style="margin:12px 0 0;font-size:13.5px;color:var(--tenue)">Ruta: <span class="mono">${esc(ruta)}</span></p></div>`
+      }
+
+      // ---------------------------------------------------------------- Enrutador
+      function pintar() {
+        const ruta = rutaActual()
+        const [base, consulta] = ruta.split('?')
+        const params = new URLSearchParams(consulta || '')
+        const u = ubicar(ruta)
+        if (base === '/') estado.moduloAbierto = 'inicio'
+        else if (base.startsWith('/personas')) estado.moduloAbierto = 'personal'
+        else if (base.startsWith('/requisiciones')) estado.moduloAbierto = 'compras'
+        else if (u && moduloVisible(u[0])) estado.moduloAbierto = u[0].id
+        let html
+        if (!rutaPermitida(ruta)) html = sinPermiso()
+        else if (base === '/') html = pantallaInicio()
+        else if (base === '/personas') html = pantallaEmpleados(params)
+        else if (base === '/personas/alta') html = pantallaAlta()
+        else if (/^\/personas\/\d+$/.test(base)) html = pantallaFicha(Number(base.split('/')[2]), params)
+        else if (base === '/requisiciones') html = pantallaRequisiciones()
+        else if (base === '/requisiciones/42') html = pantallaRequisicion(params)
+        else html = pantallaResumen(ruta)
+        $('#contenido').innerHTML = html
+        $('#estado-req').value = estado.req.estado
+        pintarModulos()
+        pintarPanel()
+        document.body.classList.remove('cajon-abierto')
+        const h1 = $('#contenido h1')
+        if (h1) document.title = h1.textContent.trim() + ' · flexit (maqueta)'
+      }
+
+      // ---------------------------------------------------------------- Acciones de la requisición
+      const CONFIRMAR = {
+        rechazar: { titulo: '¿Rechazar la requisición?', texto: 'Regresa a quien la pidió como borrador, con tu motivo.', boton: 'Regresar a quien la pidió' },
+        cerrar: { titulo: '¿Cerrar la requisición?', texto: 'Lo que falte por surtir ya no se surte y se libera lo apartado.', boton: 'Cerrar requisición' },
+        cancelar: { titulo: '¿Cancelar la requisición?', texto: 'No se puede deshacer. Se libera lo apartado.', boton: 'Cancelar requisición' },
+      }
+      function hacer(accion) {
+        const r = estado.req
+        const nota = (que, quien) => r.historial.push({ que, quien: ROLES[estado.rol].persona, cuando: 'Ahora' })
+        if (accion === 'enviar') { r.estado = 'pendiente'; r.notaRechazo = ''; nota('La envió a autorizar'); avisar('Enviada a autorizar.') }
+        else if (accion === 'autorizar') { r.estado = 'autorizada'; nota('Autorizó y apartó lo que había'); avisar('Autorizada. Se apartó lo que había en el almacén.') }
+        else if (accion === 'surtir') { r.surtido = RENGLONES.map((x) => x.pedida); nota('Surtió con VAL-2027-0108'); avisar('Se crearía el vale VAL-2027-0108 y se abriría para entregar.') }
+        else if (accion === 'editar-empleado') { avisar('Abriría /personas/$id/editar con el formulario solo.'); return }
+        else if (accion.startsWith('toast:')) { avisar(accion.slice(6)); return }
+        else if (CONFIRMAR[accion]) { pedirConfirmacion(accion); return }
+        pintar()
+      }
+      function pedirConfirmacion(accion) {
+        const c = CONFIRMAR[accion]
+        $('#confirmar-titulo').textContent = c.titulo
+        $('#confirmar-texto').textContent = c.texto
+        $('#confirmar-si').textContent = c.boton
+        $('#confirmar-motivo').value = ''
+        const d = $('#confirmar')
+        d.dataset.accion = accion
+        d.showModal()
+        $('#confirmar-motivo').focus()
+      }
+      $('#form-confirmar').addEventListener('submit', (ev) => {
+        const motivo = $('#confirmar-motivo').value.trim()
+        if (!motivo) { ev.preventDefault(); $('#confirmar-motivo').focus(); return }
+        const r = estado.req
+        const accion = $('#confirmar').dataset.accion
+        const quien = ROLES[estado.rol].persona
+        if (accion === 'rechazar') { r.estado = 'borrador'; r.notaRechazo = motivo; r.historial.push({ que: `La rechazó: «${motivo}»`, quien, cuando: 'Ahora' }) }
+        if (accion === 'cerrar') { r.estado = 'cerrada'; r.historial.push({ que: `La cerró: «${motivo}»`, quien, cuando: 'Ahora' }) }
+        if (accion === 'cancelar') { r.estado = 'cancelada'; r.historial.push({ que: `La canceló: «${motivo}»`, quien, cuando: 'Ahora' }) }
+        setTimeout(pintar)
+      })
+      $('#confirmar-no').addEventListener('click', () => $('#confirmar').close())
+
+      // ---------------------------------------------------------------- Alta de empleado
+      function validarAlta(form) {
+        const datos = Object.fromEntries(new FormData(form))
+        datos.nombre = datos.nombre.trim().replace(/\s+/g, ' ')
+        datos.nss = datos.nss.trim()
+        datos.curp = datos.curp.trim().toUpperCase()
+        const errores = {}
+        if (datos.nombre.split(' ').length < 2) errores.nombre = 'Escribe el nombre y al menos un apellido.'
+        if (datos.nss && !/^\d{11}$/.test(datos.nss)) errores.nss = 'El NSS lleva 11 dígitos.'
+        if (datos.curp && !/^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/.test(datos.curp)) errores.curp = 'La CURP no tiene el formato correcto.'
+        const repetido = estado.empleados.find((e) => (datos.nss && e.nss === datos.nss) || (datos.curp && e.curp === datos.curp))
+        return { datos, errores, repetido }
+      }
+      function enviarAlta(form) {
+        const { datos, errores, repetido } = validarAlta(form)
+        for (const c of ['nombre', 'nss', 'curp']) {
+          const caja = $('#c-' + c)
+          caja.classList.toggle('error', !!errores[c])
+          caja.querySelector('.msj').textContent = errores[c] || ''
+        }
+        const aviso = $('#alta-error')
+        if (repetido) {
+          aviso.hidden = false
+          aviso.className = 'ancho aviso'
+          aviso.innerHTML = `Ya existe un empleado con ese ${datos.nss && repetido.nss === datos.nss ? 'NSS' : 'CURP'}: <a href="#/personas/${repetido.id}">${esc(repetido.nombre)}</a>. No se da de alta dos veces.`
+          return
+        }
+        aviso.hidden = true
+        const primero = Object.keys(errores)[0]
+        if (primero) { form.elements[primero].focus(); return }
+        const id = Math.max(...estado.empleados.map((e) => e.id)) + 1
+        estado.empleados.push({ id, nombre: datos.nombre, nss: datos.nss, curp: datos.curp, nota: datos.nota.trim(), revisar: false })
+        ir(`/personas/${id}?nuevo=true`)
+      }
+
+      // ---------------------------------------------------------------- Paleta (Ctrl+K)
+      function entradasPaleta() {
+        const lista = []
+        for (const m of MODULOS.filter(moduloVisible)) {
+          if (m.id === 'inicio') { lista.push({ texto: 'Inicio', donde: '', ruta: '/' }); continue }
+          for (const s of m.secciones.filter((x) => seccionVisible(x) && !x.hito)) {
+            if (s.ruta) lista.push({ texto: s.texto, donde: m.texto, ruta: s.ruta })
+            for (const i of itemsVisibles(s)) lista.push({ texto: i.texto, donde: `${m.texto} › ${s.texto}`, ruta: i.ruta })
+          }
+        }
+        if (puede(['personas:administrar'])) lista.push({ texto: 'Alta de empleado', donde: 'Personal › Empleados', ruta: '/personas/alta' })
+        if (puede(REQ)) lista.push({ texto: 'REQ-2027-0042', donde: 'Requisición · Fracc. Los Olivos', ruta: '/requisiciones/42' })
+        return lista
+      }
+      const sinAcentos = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      let elegido = 0
+      function pintarPaleta() {
+        const q = sinAcentos($('#paleta-texto').value.trim())
+        const palabras = q.split(/\s+/).filter(Boolean)
+        const lista = entradasPaleta().filter((e) => palabras.every((p) => sinAcentos(e.texto + ' ' + e.donde).includes(p))).slice(0, 12)
+        elegido = Math.min(elegido, Math.max(lista.length - 1, 0))
+        $('#paleta-lista').innerHTML = lista.length
+          ? lista.map((e, n) => `<li><button type="button" role="option" data-ir="${e.ruta}" aria-selected="${n === elegido}"><span>${esc(e.texto)}</span><small>${esc(e.donde)}</small></button></li>`).join('')
+          : '<li class="vacio">Nada con ese texto para tu rol.</li>'
+      }
+      function abrirPaleta() {
+        $('#paleta-texto').value = ''
+        elegido = 0
+        pintarPaleta()
+        $('#paleta').showModal()
+        $('#paleta-texto').focus()
+      }
+      $('#paleta-texto').addEventListener('input', () => { elegido = 0; pintarPaleta() })
+      $('#paleta-texto').addEventListener('keydown', (ev) => {
+        const n = $('#paleta-lista').querySelectorAll('button').length
+        if (ev.key === 'ArrowDown') { elegido = (elegido + 1) % Math.max(n, 1); pintarPaleta(); ev.preventDefault() }
+        if (ev.key === 'ArrowUp') { elegido = (elegido - 1 + n) % Math.max(n, 1); pintarPaleta(); ev.preventDefault() }
+        if (ev.key === 'Enter') {
+          const b = $('#paleta-lista').querySelectorAll('button')[elegido]
+          if (b) { $('#paleta').close(); ir(b.dataset.ir) }
+        }
+      })
+      $('#paleta').addEventListener('click', (ev) => { if (ev.target.id === 'paleta') $('#paleta').close() })
+
+      // ---------------------------------------------------------------- Eventos
+      function cerrarMenus(excepto) {
+        document.querySelectorAll('.desplegable').forEach((d) => { if (d !== excepto) d.hidden = true })
+        document.querySelectorAll('[aria-haspopup="menu"]').forEach((b) => { if (!excepto || b.nextElementSibling !== excepto) b.setAttribute('aria-expanded', 'false') })
+      }
+      function alternarMenu(boton) {
+        const menu = boton.nextElementSibling
+        const abrir = menu.hidden
+        cerrarMenus()
+        menu.hidden = !abrir
+        boton.setAttribute('aria-expanded', String(abrir))
+        if (abrir) menu.querySelector('button')?.focus()
+      }
+
+      document.addEventListener('click', (ev) => {
+        const t = ev.target.closest('button, [data-ir], [data-toast], a')
+        if (!t) { cerrarMenus(); return }
+        if (t.matches('[aria-haspopup="menu"]')) { alternarMenu(t); return }
+        if (t.closest('#paleta-lista') && t.dataset.ir) { $('#paleta').close(); ir(t.dataset.ir); return }
+        cerrarMenus()
+        if (t.dataset.modulo) {
+          const m = MODULOS.find((x) => x.id === t.dataset.modulo)
+          if (m.ruta) { ir(m.ruta); return }
+          estado.moduloAbierto = m.id
+          estado.panelPlegado = false
+          pintarModulos(); pintarPanel()
+          $('#panel a')?.focus()
+          return
+        }
+        if (t.id === 'plegar') { estado.panelPlegado = true; pintarPanel(); return }
+        if (t.dataset.accion) { hacer(t.dataset.accion); return }
+        if (t.dataset.ir) { ir(t.dataset.ir); return }
+        if (t.dataset.toast) { avisar(t.dataset.toast) }
+      })
+      document.addEventListener('keydown', (ev) => {
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); abrirPaleta(); return }
+        if (ev.key === 'Escape') { cerrarMenus(); document.body.classList.remove('cajon-abierto') }
+        if (ev.key === 'Enter' && ev.target.matches('tr[data-ir], tr[data-toast]')) ev.target.click()
+        const menu = ev.target.closest('.desplegable')
+        if (menu && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {
+          const items = [...menu.querySelectorAll('button')]
+          const i = items.indexOf(ev.target)
+          items[(i + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus()
+          ev.preventDefault()
+        }
+      })
+      document.addEventListener('submit', (ev) => {
+        if (ev.target.id === 'form-alta') { ev.preventDefault(); enviarAlta(ev.target) }
+        if (ev.target.id === 'filtros-empleados') ev.preventDefault()
+      })
+      document.addEventListener('input', (ev) => {
+        const form = ev.target.closest('#filtros-empleados')
+        if (!form) return
+        const datos = new FormData(form)
+        const p = new URLSearchParams()
+        if (datos.get('q')) p.set('q', datos.get('q'))
+        if (datos.get('revisar')) p.set('revisar', 'true')
+        const nueva = '/personas' + (p.toString() ? '?' + p : '')
+        history.replaceState(null, '', '#' + nueva)
+        const foco = ev.target.name
+        const pos = ev.target.selectionStart
+        pintar()
+        const campo = document.querySelector(`#filtros-empleados [name="${foco}"]`)
+        campo?.focus()
+        if (pos != null && campo?.setSelectionRange) campo.setSelectionRange(pos, pos)
+      })
+      document.addEventListener('change', (ev) => {
+        if (ev.target.matches('#filtros-empleados [name="revisar"]')) ev.target.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+
+      $('#abrir-paleta').addEventListener('click', abrirPaleta)
+      $('#abrir-cajon').addEventListener('click', () => {
+        document.body.classList.add('cajon-abierto')
+        estado.panelPlegado = false
+        pintarPanel()
+      })
+      document.body.addEventListener('click', (ev) => {
+        if (document.body.classList.contains('cajon-abierto') && !ev.target.closest('.modulos, .panel, #abrir-cajon')) document.body.classList.remove('cajon-abierto')
+      })
+
+      const selRol = $('#rol')
+      selRol.innerHTML = Object.entries(ROLES).map(([k, r]) => `<option value="${k}">${r.nombre} (${r.persona})</option>`).join('')
+      selRol.value = estado.rol
+      selRol.addEventListener('change', () => { estado.rol = selRol.value; pintar() })
+      $('#estado-req').addEventListener('change', (ev) => { estado.req = nuevaRequisicion(ev.target.value); pintar() })
+      $('#reiniciar').addEventListener('click', () => {
+        estado.empleados = EMPLEADOS_INICIALES.map((e) => ({ ...e }))
+        estado.req = nuevaRequisicion('borrador')
+        estado.panelPlegado = false
+        if (location.hash === '#/') pintar(); else ir('/')
+        avisar('Maqueta reiniciada.')
+      })
+
+      window.addEventListener('hashchange', pintar)
+      pintar()
+    </script>
+  </body>
+</html>

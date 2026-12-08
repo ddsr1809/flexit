@@ -1,6 +1,7 @@
 # Estado del proyecto
 
-Última actualización: 3 dic 2026 · Hito en curso: **H9 · Estabilización** (semanas 16 y 17)
+Última actualización: 8 dic 2026 · Hito en curso: **H9 · Estabilización** (semanas 16 y 17) ·
+Interfaz: **I1 · Mapa y maqueta**
 
 ## H1 · issues 1 a 11
 
@@ -512,6 +513,37 @@ que se construyó es lo que hace falta para medir el criterio y para que el prim
 - **Se verifica por primera vez en CI:** `BajaDeUsuariosTest` por HTTP real y spotless (correr
   `make fmt`). `frontend/openapi.json` se escribió a mano con las convenciones de springdoc:
   correr `make test-back` y `make api` y revisar el diff.
+
+## I1 · Mapa y maqueta (issues 99 a 101)
+
+Primer hito de la nueva interfaz por módulos (`docs/interfaz/`). No cambia código de la aplicación.
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 99 | Inventario de rutas: módulo, acción principal y acciones secundarias | Hecho | `docs/interfaz/inventario-rutas.md` |
+| 100 | Árbol de navegación por módulos | Propuesta; falta que la constructora lo apruebe | `docs/interfaz/arbol-navegacion.md` |
+| 101 | Maqueta navegable y prueba con 3 usuarios | Maqueta lista; faltan las sesiones | `docs/interfaz/maqueta/index.html`, `docs/interfaz/prueba-maqueta.md` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:** el inventario contra `rutas.tsx` y `menu.ts` (37 rutas que se abren, no 41: el
+  plan contaba la raíz, el marco y dos que no son pantallas); qué ve cada rol, calculado con los
+  permisos de `Rol.java`; la maqueta recorrida en Chromium de escritorio y a 800 px (cajón), sin
+  errores en la consola: filtro de empleados, alta con NSS repetido y nuevo, ficha con pestañas,
+  requisición en cada estado con residente, coordinación y almacenista, confirmación con motivo y
+  Ctrl+K.
+- **Pendiente para cerrar I1:** las sesiones de prueba y la aprobación del árbol por la
+  constructora; los resultados se anotan en `prueba-maqueta.md` y en «Cambios acordados» del árbol.
+
+### Decisiones de esta etapa
+
+- **8 módulos, no 7**: Presupuestos es módulo (H10 a H12); Control de obra y Estimaciones van en
+  Obra, Destajo en Personal y Cotizaciones en Compras, para no pasar de 8.
+- **Las vistas de Reportes son entradas del panel** (`/reportes?vista=…`).
+- **Incidentes en dos lugares**: Administración (quien atiende) y Mi cuenta › Mis reportes (todos),
+  con la misma ruta.
+- **Empleados conserva la ruta `/personas`**; en el menú se lee «Empleados».
+- Con los permisos de hoy, administración no ve Requisiciones; el árbol no cambia permisos.
 
 ## Siguiente: el segundo frente
 
