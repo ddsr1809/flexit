@@ -1,0 +1,32 @@
+# Interfaz por módulos (I1 a I6)
+
+La nueva interfaz se hace en seis hitos (I1 a I6, issues 99 a 130). El plan completo vive en el
+proyecto «Constructora» en Claude (*Plan por hitos de interfaz (I1 a I6)*); aquí queda lo que se
+decide y lo que usa el código.
+
+| Archivo | Qué es | Estado |
+| --- | --- | --- |
+| `inventario-rutas.md` | Las 37 rutas: a qué módulo van, su acción principal y sus acciones secundarias | Hecho (issue 99) |
+| `arbol-navegacion.md` | Módulos, secciones y pantallas; qué ve cada rol | Propuesta, por aprobar (issue 100) |
+| `maqueta/index.html` | Maqueta navegable: marco, buscar empleados, alta, ficha y requisición por estado | Lista para probar (issue 101); también en https://claude.ai/artifact/1KuijnxdCRaR73nCo8nnwM |
+| `prueba-maqueta.md` | Guion de la prueba con almacenista, residente y administración | Por hacer las sesiones (issue 101) |
+
+## Hitos
+
+| Hito | Qué entrega | Issues |
+| --- | --- | --- |
+| I1 · Mapa y maqueta | Inventario de rutas, árbol aprobado, maqueta probada | 99–101 |
+| I2 · Piezas de interfaz | `EncabezadoPagina`, `MenuAcciones`, `Pestanas`, `DialogoConfirmar`, `BarraFiltros`, `PieAcciones`, `Cajon` | 102–107 |
+| I3 · Navegación por módulos | `menu.ts` como árbol, columna de módulos y panel, migas, Ctrl+K, helper e2e `irA` | 108–112 |
+| I4 · Catálogos separados | Buscar, alta, ficha y editar en 7 catálogos; `POST /api/v1/personas`; historial | 113–119 |
+| I5 · Documentos por estado | Acción principal según estado, «Más acciones», pestañas, captura con barra fija | 120–125 |
+| I6 · Inicio por rol y pulido | Mis pendientes, accesos, atajos, tablet, accesibilidad, guía y ADR-017 | 126–130 |
+
+## Reglas para todas las pantallas nuevas
+
+1. Una pantalla, una tarea: buscar, dar de alta, ver la ficha y editar son rutas distintas.
+2. Una acción principal visible; lo demás en «Más acciones». Lo peligroso al final y con
+   confirmación.
+3. Las acciones dependen del estado y del permiso que ya decide el backend (`acciones` de cada
+   documento); la interfaz no muestra botones apagados.
+4. La interfaz no cambia consultas, validaciones ni permisos.
