@@ -35,12 +35,13 @@ const ESTADO_PRESTAMO: Record<string, string> = {
  * Préstamos de herramienta: lo prestado no está disponible para vales hasta que regresa. Si se
  * pierde, se crea la merma que coordinación autoriza.
  */
-export function PantallaPrestamos() {
+export function PantallaPrestamos({ soloVencidos }: { soloVencidos?: boolean }) {
   const sesion = useSesion()
   const captura = puede(sesion, PERMISOS.movimientoCapturar)
   const cliente = useQueryClient()
   const [estado, setEstado] = useState('abierto')
-  const [vencidos, setVencidos] = useState(false)
+  // «Mis pendientes» llega con `?vencidos=true`.
+  const [vencidos, setVencidos] = useState(soloVencidos === true)
   const prestamos = useQuery(
     consultasInventario.prestamos(undefined, estado || undefined, vencidos),
   )

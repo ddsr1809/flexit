@@ -95,7 +95,7 @@ export function Buscador<T>({
         }}
         onKeyDown={teclas}
         onBlur={() => setTimeout(() => setEscrito(undefined), 150)}
-        className="min-h-11 w-full rounded-md border border-borde bg-white px-3 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20"
+        className="min-h-11 w-full rounded-md border border-borde-campo bg-white px-3 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20"
       />
       {abierta && (
         <ul

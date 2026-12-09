@@ -3,7 +3,8 @@
 Última revisión: 8 dic 2026, contra `frontend/src/rutas.tsx` y `frontend/src/components/menu.ts`
 de la rama `development`.
 
-Hay **37 rutas que se pueden abrir**: `/login` y 36 dentro del marco. El plan decía 41 porque
+Hay **37 rutas que se pueden abrir**: `/login` y 36 dentro del marco (38 con `/pedidos/faltantes`,
+que se separó de `/pedidos` en I6). El plan decía 41 porque
 contaba también la raíz, el marco privado (`privado`), la pantalla de «No encontramos esa pantalla»
 y la redirección del login; esas cuatro no son pantallas y no van al menú.
 
@@ -26,7 +27,7 @@ Cómo leer la tabla:
 | # | Ruta | Pantalla hoy | Lugar nuevo | Tipo | Permiso | Botones hoy | Acción principal | Más acciones | Hito |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `/login` | Iniciar sesión | fuera del marco | — | público | 4 | Entrar | — | no cambia |
-| 2 | `/` | Inicio (lista de permisos) | Inicio | panel | todos | 0 | — | Accesos «Nuevo…» según permisos | I6 |
+| 2 | `/` | Inicio: «Mis pendientes» según el rol, accesos «Nuevo…» y recientes (I6) | Inicio | panel | todos | 0 | — (cada pendiente lleva a su búsqueda filtrada) | Accesos «Nuevo…» según permisos | I6 (hecho) |
 
 ## Obra
 
@@ -44,12 +45,12 @@ Cómo leer la tabla:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 8 | `/existencias` | Existencias y alta de almacén | Almacén › Existencias | buscar + form | consulta de inventario¹ | 1 | — | Dar de alta un almacén (`sistema:administrar`) | I4 |
 | 9 | `/kardex/$materialId` | Kárdex | Almacén › Existencias (desde el renglón) | ficha | consulta de inventario¹ | 0 | — | — | I3 |
-| 10 | `/movimientos` | Documentos | Almacén › Documentos › Buscar | buscar | consulta de inventario¹ | 2 | Nuevo ▾ (Recepción, Vale, Devolución de obra, Devolución a proveedor, Traspaso, Reasignación, Merma, Ajuste de costo) | — | I5 |
+| 10 | `/movimientos` | Documentos; filtros en la dirección (`?tipo=`, `?estado=`, `?almacen=`, `?folio=`, `?pagina=`) | Almacén › Documentos › Buscar | buscar | consulta de inventario¹ | 2 | Nuevo ▾ (Recepción, Vale, Devolución de obra, Devolución a proveedor, Traspaso, Reasignación, Merma, Ajuste de costo) | — | I5 e I6 (filtros) |
 | 11 | `/movimientos/nuevo/$tipo` | Captura de un documento | Almacén › Documentos › Nuevo | captura | `movimiento:capturar` | 6 | Guardar y aplicar, o Guardar y enviar a autorizar (según el tipo) | Guardar borrador | I5 |
 | 12 | `/movimientos/$id` | Documento | Almacén › Documentos (desde la búsqueda) | documento | consulta de inventario¹ | 11 | Según estado: Enviar a autorizar · Autorizar · Entregar / Aplicar | Corregir · Imprimir · Devolución · Rechazar † · Cancelar † | I5 |
 | 13 | `/movimientos/$id/editar` | Corregir documento | Almacén › Documentos | captura | `movimiento:capturar` | 6 | Igual que la captura | Guardar borrador | I5 |
-| 14 | `/autorizaciones` | Autorizaciones | Almacén › Documentos › Por autorizar | bandeja | `vale:autorizar` o `documento:autorizar` | 2 | Autorizar (n) | Elegir todos | I5 |
-| 15 | `/prestamos` | Préstamos de herramienta; prestar va abajo | Almacén › Préstamos | buscar + form | consulta de inventario¹ | 5 | Prestar (`movimiento:capturar`) | Por renglón: Regresó · Se perdió † | I5 |
+| 14 | `/autorizaciones` | Autorizaciones | Almacén › Documentos › Por autorizar | bandeja | `vale:autorizar` o `documento:autorizar` | 2 | Autorizar (n) | Elegir todos | I5 e I6 (encabezado) |
+| 15 | `/prestamos` | Préstamos de herramienta; prestar va abajo. `?vencidos=true` abre con «Solo vencidos» (I6) | Almacén › Préstamos | buscar + form | consulta de inventario¹ | 5 | Prestar (`movimiento:capturar`) | Por renglón: Regresó · Se perdió † | pendiente |
 | 16 | `/conteos` | Conteo físico | Almacén › Inventario físico › Conteos | buscar | consulta de inventario¹ | 1 | Abrir conteo de hoy | — | I5 |
 | 17 | `/conteos/$id` | Conteo | Almacén › Inventario físico (desde la lista) | documento | consulta de inventario¹ | 3 | Guardar · Cerrar conteo (según haya cambios) | Cancelar conteo † | I5 |
 | 18 | `/aperturas` | Apertura de almacén; abrir va abajo | Almacén › Inventario físico › Apertura | buscar + form | consulta de inventario¹ | 1 | Abrir un almacén | — | I5 |
@@ -61,11 +62,12 @@ Cómo leer la tabla:
 
 | # | Ruta | Pantalla hoy | Lugar nuevo | Tipo | Permiso | Botones hoy | Acción principal | Más acciones | Hito |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 22 | `/requisiciones` | Requisiciones | Compras › Requisiciones › Buscar | buscar | ver requisiciones³ | 2 | Nueva requisición (`requisicion:crear`) | — | I5 |
+| 22 | `/requisiciones` | Requisiciones; filtros en la dirección (`?estado=`, `?contrato=`, `?folio=`, `?pagina=`) | Compras › Requisiciones › Buscar | buscar | ver requisiciones³ | 2 | Nueva requisición (`requisicion:crear`) | — | I5 e I6 (filtros) |
 | 23 | `/requisiciones/nueva` | Nueva requisición | Compras › Requisiciones › Nueva | captura | `requisicion:crear` | 5 | Guardar y enviar a autorizar | Guardar borrador | I5 |
 | 24 | `/requisiciones/$id` | Requisición | Compras › Requisiciones (desde la búsqueda) | documento | ver requisiciones³ | 12 | Según estado: Enviar a autorizar · Autorizar y apartar · Surtir (vale) | Corregir · Apartar lo que llegó · Rechazar † · Cerrar † · Cancelar † | I5 |
 | 25 | `/requisiciones/$id/editar` | Corregir requisición | Compras › Requisiciones | captura | `requisicion:crear` | 5 | Guardar y enviar a autorizar | Guardar sin enviar | I5 |
-| 26 | `/pedidos` | Pedidos: «Falta comprar» arriba y la lista abajo | Compras › Pedidos › Buscar · Falta comprar | buscar + armar | ver pedidos⁴ | 3 | Armar pedido (en «Falta comprar», `pedido:crear`) | — | I5 |
+| 26 | `/pedidos` | Buscar pedidos; filtros en la dirección (`?estado=`, `?proveedor=`, `?folio=`, `?pagina=`) | Compras › Pedidos › Buscar pedidos | buscar | ver pedidos⁴ | 0 | Armar pedido → `/pedidos/faltantes` (`pedido:crear`) | — | I6 |
+| 26b | `/pedidos/faltantes` | Falta comprar: lo autorizado que el almacén no cubre, por proveedor; se eligen renglones y se arma el pedido (I6, antes arriba de `/pedidos`) | Compras › Pedidos › Falta comprar | captura | `pedido:crear` | 1 por proveedor | Armar pedido (por proveedor) | — | I6 |
 | 27 | `/pedidos/$id` | Pedido | Compras › Pedidos (desde la búsqueda) | documento | ver pedidos⁴ | 10 | Según estado: Marcar enviado · Recibir · Cerrar con lo recibido | Corregir · Imprimir · Cancelar † | I5 |
 | 28 | `/proveedores` | Proveedores; alta en la misma página | Compras › Proveedores › Buscar | buscar + form | `catalogo:editar` | 0 + formulario | Alta de proveedor → `/proveedores/alta` | — | I4 |
 
@@ -122,6 +124,11 @@ una redirección.
   apertura y carga) con una acción principal según su estado y lo demás en «Más acciones»; la
   apertura en pasos; «Nuevo documento ▾» en `/movimientos`; `/pedidos/$id/editar` (nueva). Las
   búsquedas con formulario (préstamos, aperturas, pedidos, migración, incidentes) quedan para I6.
+- **Hecho en I6:** Inicio por rol («Mis pendientes», «Nuevo…», recientes); «Falta comprar» sale de
+  `/pedidos` a su ruta, `/pedidos/faltantes`; los filtros de documentos, requisiciones y pedidos
+  viven en la dirección, así el Inicio lleva directo a lo que toca. Siguen con formulario en la
+  búsqueda: Préstamos (prestar), Aperturas (abrir), Migración (subir) e Incidentes (atender en la
+  misma página). Se resuelven con el patrón de la guía (`guia.md`) cuando se toquen.
 - **Nuevas en I4** (hechas): `/…/alta`, `/…/$id` y `/…/$id/editar` para los siete catálogos; los
   catálogos de obra en `/catalogos/$tipo/…`. Ninguna ruta de hoy desaparece: las que cambian de
   forma conservan su dirección.

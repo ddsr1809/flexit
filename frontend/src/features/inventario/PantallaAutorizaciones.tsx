@@ -5,6 +5,7 @@ import { api } from '@/api/cliente'
 import { exigir, mensajeDe } from '@/api/errores'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
+import { EncabezadoPagina } from '@/components/ui/encabezado'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { consultasInventario, type ResultadoLote } from './consultas'
 import { TablaMovimientos } from './PantallaMovimientos'
@@ -41,12 +42,19 @@ export function PantallaAutorizaciones() {
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Autorizaciones</h1>
-        <p className="text-tenue">
-          Vales, traspasos, reasignaciones, mermas y ajustes de costo que esperan tu visto bueno.
-        </p>
-      </header>
+      <EncabezadoPagina
+        titulo="Autorizaciones"
+        descripcion="Vales, traspasos, reasignaciones, mermas y ajustes de costo que esperan tu visto bueno."
+        accion={
+          <Boton
+            disabled={elegidos.size === 0 || autorizar.isPending}
+            onClick={() => autorizar.mutate([...elegidos])}
+          >
+            <Check aria-hidden className="size-4" /> Autorizar{' '}
+            {elegidos.size > 0 ? elegidos.size : ''}
+          </Boton>
+        }
+      />
 
       {resultado && (
         <Aviso tipo={fallidos.length === 0 ? 'exito' : 'error'}>
@@ -61,7 +69,13 @@ export function PantallaAutorizaciones() {
       {autorizar.isError && <Aviso>{mensajeDe(autorizar.error)}</Aviso>}
       {pendientes.isError && <Aviso>{mensajeDe(pendientes.error)}</Aviso>}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-tenue" aria-live="polite">
+          {pendientes.data &&
+            (todos.length === 0
+              ? 'No hay nada esperando tu autorización.'
+              : `${todos.length} por autorizar${elegidos.size > 0 ? ` · ${elegidos.size} elegidos` : ''}`)}
+        </p>
         <Boton
           variante="secundario"
           disabled={todos.length === 0}
@@ -72,12 +86,6 @@ export function PantallaAutorizaciones() {
           }
         >
           {elegidos.size === todos.length && todos.length > 0 ? 'Quitar todos' : 'Elegir todos'}
-        </Boton>
-        <Boton
-          disabled={elegidos.size === 0 || autorizar.isPending}
-          onClick={() => autorizar.mutate([...elegidos])}
-        >
-          <Check className="size-4" /> Autorizar {elegidos.size > 0 ? elegidos.size : ''}
         </Boton>
       </div>
 

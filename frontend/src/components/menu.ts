@@ -35,6 +35,11 @@ export interface Pantalla extends Acceso {
   /** Otras palabras con que se busca en Ctrl+K. */
   claves?: string[]
   /**
+   * Da de alta o captura algo nuevo (I6): va en los accesos «Nuevo…» del Inicio y es a donde lleva
+   * la tecla N desde la búsqueda de su misma sección.
+   */
+  nuevo?: boolean
+  /**
    * Rutas que no van en el menú pero cuelgan de esta pantalla (fichas, edición): para las migas y
    * para saber qué módulo abrir. Con `padre`, cuelgan de otra de estas.
    */
@@ -120,6 +125,7 @@ const nuevosDocumentos: Pantalla[] = Object.entries(TIPOS)
     search: {},
     permiso: PERMISOS.movimientoCapturar,
     claves: ['nuevo', 'capturar', info.nombre],
+    nuevo: true,
   }))
 
 const vistaReporte = (vista: string, texto: string, alguno: Permiso[], claves?: string[]) => ({
@@ -159,6 +165,7 @@ export const MODULOS: Modulo[] = [
             to: '/contratos/alta',
             permiso: PERMISOS.administrar,
             claves: ['alta de contrato'],
+            nuevo: true,
           },
         ],
       },
@@ -180,6 +187,7 @@ export const MODULOS: Modulo[] = [
             to: '/paquetes/alta',
             permiso: PERMISOS.administrar,
             claves: ['nuevo paquete'],
+            nuevo: true,
           },
         ],
       },
@@ -284,6 +292,7 @@ export const MODULOS: Modulo[] = [
             to: '/materiales/alta',
             permiso: PERMISOS.catalogoEditar,
             claves: ['nuevo material', 'insumo'],
+            nuevo: true,
           },
         ],
       },
@@ -314,18 +323,31 @@ export const MODULOS: Modulo[] = [
             texto: 'Nueva requisición',
             to: '/requisiciones/nueva',
             permiso: PERMISOS.requisicionCrear,
-            claves: ['pedir material'],
+            claves: ['pedir material', 'nueva', 'nuevo'],
+            nuevo: true,
           },
         ],
       },
       {
         texto: 'Pedidos',
-        to: '/pedidos',
-        alguno: VER_PEDIDOS,
-        claves: ['pedido a proveedor', 'falta comprar', 'órdenes de compra'],
-        hijas: [
-          { ruta: '/pedidos/$id', texto: 'Pedido' },
-          { ruta: '/pedidos/$id/editar', texto: 'Corregir', padre: '/pedidos/$id' },
+        pantallas: [
+          {
+            texto: 'Buscar pedidos',
+            to: '/pedidos',
+            alguno: VER_PEDIDOS,
+            claves: ['pedido a proveedor', 'órdenes de compra', 'pedidos'],
+            hijas: [
+              { ruta: '/pedidos/$id', texto: 'Pedido' },
+              { ruta: '/pedidos/$id/editar', texto: 'Corregir', padre: '/pedidos/$id' },
+            ],
+          },
+          {
+            texto: 'Falta comprar',
+            to: '/pedidos/faltantes',
+            permiso: PERMISOS.pedidoCrear,
+            claves: ['faltantes', 'armar pedido', 'nuevo pedido'],
+            nuevo: true,
+          },
         ],
       },
       {
@@ -346,6 +368,7 @@ export const MODULOS: Modulo[] = [
             to: '/proveedores/alta',
             permiso: PERMISOS.catalogoEditar,
             claves: ['nuevo proveedor'],
+            nuevo: true,
           },
         ],
       },
@@ -375,6 +398,7 @@ export const MODULOS: Modulo[] = [
             to: '/personas/alta',
             permiso: PERMISOS.personasAdministrar,
             claves: ['alta de empleado', 'nuevo empleado', 'trabajador'],
+            nuevo: true,
           },
           {
             texto: 'Para revisar',
@@ -435,6 +459,7 @@ export const MODULOS: Modulo[] = [
             to: '/usuarios/alta',
             permiso: PERMISOS.usuariosAdministrar,
             claves: ['nuevo usuario'],
+            nuevo: true,
           },
         ],
       },

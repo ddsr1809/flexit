@@ -1,18 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { Plus } from 'lucide-react'
 import { mensajeDe } from '@/api/errores'
+import { useFiltrosEnUrl, useTextoEnUrl } from '@/components/catalogo/navegacion'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
-import { Boton } from '@/components/ui/boton'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
 import { Campo } from '@/components/ui/campo'
 import { EncabezadoPagina } from '@/components/ui/encabezado'
-import { MenuAcciones } from '@/components/ui/menu-acciones'
 import { Insignia } from '@/components/ui/insignia'
+import { MenuAcciones } from '@/components/ui/menu-acciones'
+import { Paginacion } from '@/components/ui/paginacion'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
-import { useDiferido } from '@/lib/diferido'
 import { formatearMoneda } from '@/lib/formato'
 import { PERMISOS, puede, useSesion } from '@/sesion/sesion'
 import {
@@ -23,6 +23,7 @@ import {
   nombreTipo,
   TAMANO_PAGINA,
   TIPOS,
+  type BusquedaMovimientos,
   type ResumenMovimiento,
 } from './consultas'
 
@@ -32,31 +33,33 @@ export const TonoEstado = ({ estado }: { estado: string }) => (
   </Insignia>
 )
 
-/** Documentos del almacén con filtros, y el acceso a capturar uno nuevo de cada tipo. */
-export function PantallaMovimientos() {
+/**
+ * Documentos del almacén con filtros, y el acceso a capturar uno nuevo de cada tipo. Los filtros
+ * viven en la dirección: «Mis pendientes» lleva aquí con el estado puesto (`?estado=autorizado`).
+ */
+export function PantallaMovimientos({ filtros }: { filtros: BusquedaMovimientos }) {
   const sesion = useSesion()
   const captura = puede(sesion, PERMISOS.movimientoCapturar)
   const navegar = useNavigate()
-  const [tipo, setTipo] = useState('')
-  const [estado, setEstado] = useState('')
-  const [almacen, setAlmacen] = useState('')
-  const [folio, setFolio] = useState('')
-  const [pagina, setPagina] = useState(0)
-  const folioDiferido = useDiferido(folio.trim(), 250)
+  const filtrar = useFiltrosEnUrl<BusquedaMovimientos>()
+  // Cambiar un filtro regresa a la primera página.
+  const [folio, escribirFolio] = useTextoEnUrl(filtros.folio, (f) =>
+    filtrar({ folio: f, pagina: undefined }),
+  )
+  const pagina = (filtros.pagina ?? 1) - 1
   const almacenes = useQuery(consultasInventario.almacenes)
   const movimientos = useQuery(
     consultasInventario.movimientos({
-      tipo: tipo || undefined,
-      estados: estado || undefined,
-      almacenId: almacen ? Number(almacen) : undefined,
-      folio: folioDiferido || undefined,
+      tipo: filtros.tipo,
+      estados: filtros.estado,
+      almacenId: filtros.almacen,
+      folio: filtros.folio,
       pagina,
     }),
   )
-  const filtrar = (cambio: () => void) => {
-    cambio()
-    setPagina(0)
-  }
+  const activos = [filtros.tipo, filtros.estado, filtros.almacen, filtros.folio].filter(
+    Boolean,
+  ).length
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
@@ -86,36 +89,51 @@ export function PantallaMovimientos() {
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-4 md:items-end">
+      <BarraFiltros
+        etiqueta="Filtros de documentos"
+        columnas="md:grid-cols-4"
+        activos={activos}
+        alLimpiar={() =>
+          filtrar({
+            tipo: undefined,
+            estado: undefined,
+            almacen: undefined,
+            folio: undefined,
+            pagina: undefined,
+          })
+        }
+      >
         <Seleccion
           etiqueta="Tipo"
           vacio="Todos"
           opciones={Object.entries(TIPOS).map(([valor, info]) => ({ valor, texto: info.nombre }))}
-          value={tipo}
-          onChange={(e) => filtrar(() => setTipo(e.target.value))}
+          value={filtros.tipo ?? ''}
+          onChange={(e) => filtrar({ tipo: e.target.value || undefined, pagina: undefined })}
         />
         <Seleccion
           etiqueta="Estado"
           vacio="Todos"
           opciones={Object.entries(ESTADOS).map(([valor, texto]) => ({ valor, texto }))}
-          value={estado}
-          onChange={(e) => filtrar(() => setEstado(e.target.value))}
+          value={filtros.estado ?? ''}
+          onChange={(e) => filtrar({ estado: e.target.value || undefined, pagina: undefined })}
         />
         <Seleccion
           etiqueta="Almacén"
           vacio="Todos"
           opciones={(almacenes.data ?? []).map((a) => ({ valor: a.id, texto: a.clave }))}
-          value={almacen}
-          onChange={(e) => filtrar(() => setAlmacen(e.target.value))}
+          value={filtros.almacen ?? ''}
+          onChange={(e) =>
+            filtrar({ almacen: Number(e.target.value) || undefined, pagina: undefined })
+          }
         />
         <Campo
           etiqueta="Folio"
           type="search"
           placeholder="SAL-2026-000123"
           value={folio}
-          onChange={(e) => filtrar(() => setFolio(e.target.value))}
+          onChange={(e) => escribirFolio(e.target.value)}
         />
-      </div>
+      </BarraFiltros>
 
       <Tarjeta className="p-0">
         {movimientos.isError && (
@@ -124,25 +142,11 @@ export function PantallaMovimientos() {
           </div>
         )}
         <TablaMovimientos filas={movimientos.data} />
-        <div className="flex items-center justify-end gap-2 border-t border-borde px-4 py-2 text-sm text-tenue">
-          <Boton
-            variante="fantasma"
-            aria-label="Página anterior"
-            disabled={pagina === 0}
-            onClick={() => setPagina(pagina - 1)}
-          >
-            <ChevronLeft className="size-4" />
-          </Boton>
-          <span>Página {pagina + 1}</span>
-          <Boton
-            variante="fantasma"
-            aria-label="Página siguiente"
-            disabled={(movimientos.data?.length ?? 0) < TAMANO_PAGINA}
-            onClick={() => setPagina(pagina + 1)}
-          >
-            <ChevronRight className="size-4" />
-          </Boton>
-        </div>
+        <Paginacion
+          pagina={pagina}
+          hayMas={(movimientos.data?.length ?? 0) >= TAMANO_PAGINA}
+          alCambiar={(n) => filtrar({ pagina: n > 0 ? n + 1 : undefined })}
+        />
       </Tarjeta>
     </div>
   )

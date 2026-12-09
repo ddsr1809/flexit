@@ -11,10 +11,13 @@ import {
 import {
   conPestana,
   numeroDeBusqueda,
+  opcionDeBusqueda,
   siDeBusqueda,
   textoDeBusqueda,
 } from '@/components/catalogo/navegacion'
 import { Marco } from '@/components/Marco'
+import type { BusquedaPedidos, BusquedaRequisiciones } from '@/features/abastecimiento/consultas'
+import { ESTADOS_PEDIDO, ESTADOS_REQUISICION } from '@/features/abastecimiento/estados'
 import type { FiltrosBusquedaMateriales } from '@/features/catalogo/consultas'
 import type { FiltrosProveedores } from '@/features/catalogo/PantallaProveedores'
 import { TIPOS_CATALOGO, type TipoCatalogo } from '@/features/estructura/tiposCatalogo'
@@ -22,15 +25,22 @@ import type { FiltrosCatalogos } from '@/features/estructura/PantallaCatalogos'
 import type { FiltrosContratos } from '@/features/estructura/PantallaContratos'
 import type { FiltrosPaquetes } from '@/features/estructura/PantallaPaquetes'
 import type { FiltrosEmpleados } from '@/features/personas/consultas'
+import type { BusquedaMovimientos } from '@/features/inventario/consultas'
+import { ESTADOS } from '@/features/inventario/estados'
+import { TIPOS } from '@/features/inventario/tipos'
 import type { FiltrosUsuarios } from '@/features/usuarios/consultas'
 import { VER_ESTABILIZACION, VER_PEDIDOS, VER_REPORTES, VER_REQUISICIONES } from '@/components/menu'
-import { PantallaInicio } from '@/features/inicio/PantallaInicio'
 import type { VistaReporte } from '@/features/reportes/PantallaReportes'
 import { PantallaLogin } from '@/features/sesion/PantallaLogin'
 import { consultaSesion, PERMISOS, puede, puedeAlguno, type Permiso } from '@/sesion/sesion'
 
 // Cada pantalla se descarga la primera vez que se abre (y se adelanta al pasar el cursor por su
 // enlace): el JS inicial solo lleva el marco, el inicio de sesión y las bibliotecas comunes.
+// Inicio por rol (I6): sus pendientes y accesos.
+const PantallaInicio = lazyRouteComponent(
+  () => import('@/features/inicio/PantallaInicio'),
+  'PantallaInicio',
+)
 // Catálogos (I4): buscar, alta, ficha y editar en rutas separadas.
 const PantallaMateriales = lazyRouteComponent(
   () => import('@/features/catalogo/PantallaMateriales'),
@@ -224,6 +234,10 @@ const PantallaCapturaRequisicion = lazyRouteComponent(
 const PantallaPedidos = lazyRouteComponent(
   () => import('@/features/abastecimiento/PantallaPedidos'),
   'PantallaPedidos',
+)
+const PantallaFaltantes = lazyRouteComponent(
+  () => import('@/features/abastecimiento/PantallaFaltantes'),
+  'PantallaFaltantes',
 )
 const PantallaPedido = lazyRouteComponent(
   () => import('@/features/abastecimiento/PantallaPedido'),
@@ -718,8 +732,17 @@ const kardex = createRoute({
 const movimientos = createRoute({
   getParentRoute: () => privado,
   path: '/movimientos',
+  validateSearch: (b: Record<string, unknown>): BusquedaMovimientos => ({
+    tipo: opcionDeBusqueda(b.tipo, TIPOS),
+    estado: opcionDeBusqueda(b.estado, ESTADOS),
+    almacen: numeroDeBusqueda(b.almacen),
+    folio: textoDeBusqueda(b.folio),
+    pagina: numeroDeBusqueda(b.pagina),
+  }),
   beforeLoad: consultaInventario,
-  component: PantallaMovimientos,
+  component: function RutaMovimientos() {
+    return <PantallaMovimientos filtros={movimientos.useSearch()} />
+  },
 })
 
 function RutaNuevoMovimiento() {
@@ -777,8 +800,14 @@ const autorizaciones = createRoute({
 const prestamos = createRoute({
   getParentRoute: () => privado,
   path: '/prestamos',
+  validateSearch: (b: Record<string, unknown>): { vencidos?: boolean } => ({
+    vencidos: siDeBusqueda(b.vencidos),
+  }),
   beforeLoad: consultaInventario,
-  component: PantallaPrestamos,
+  component: function RutaPrestamos() {
+    const { vencidos } = prestamos.useSearch()
+    return <PantallaPrestamos key={String(vencidos)} soloVencidos={vencidos} />
+  },
 })
 
 const conteos = createRoute({
@@ -829,8 +858,16 @@ const cierre = createRoute({
 const requisiciones = createRoute({
   getParentRoute: () => privado,
   path: '/requisiciones',
+  validateSearch: (b: Record<string, unknown>): BusquedaRequisiciones => ({
+    estado: opcionDeBusqueda(b.estado, ESTADOS_REQUISICION),
+    contrato: numeroDeBusqueda(b.contrato),
+    folio: textoDeBusqueda(b.folio),
+    pagina: numeroDeBusqueda(b.pagina),
+  }),
   beforeLoad: conAlguno(...VER_REQUISICIONES),
-  component: PantallaRequisiciones,
+  component: function RutaRequisiciones() {
+    return <PantallaRequisiciones filtros={requisiciones.useSearch()} />
+  },
 })
 
 const nuevaRequisicion = createRoute({
@@ -867,8 +904,24 @@ const editarRequisicion = createRoute({
 const pedidos = createRoute({
   getParentRoute: () => privado,
   path: '/pedidos',
+  validateSearch: (b: Record<string, unknown>): BusquedaPedidos => ({
+    estado: opcionDeBusqueda(b.estado, ESTADOS_PEDIDO),
+    proveedor: numeroDeBusqueda(b.proveedor),
+    folio: textoDeBusqueda(b.folio),
+    pagina: numeroDeBusqueda(b.pagina),
+  }),
   beforeLoad: conAlguno(...VER_PEDIDOS),
-  component: PantallaPedidos,
+  component: function RutaPedidos() {
+    return <PantallaPedidos filtros={pedidos.useSearch()} />
+  },
+})
+
+/** Falta comprar (I6): lo autorizado que no cubre el almacén, para armar el pedido. */
+const faltantes = createRoute({
+  getParentRoute: () => privado,
+  path: '/pedidos/faltantes',
+  beforeLoad: conPermiso(PERMISOS.pedidoCrear),
+  component: PantallaFaltantes,
 })
 
 function RutaPedido() {
@@ -1018,6 +1071,7 @@ const arbol = raiz.addChildren([
     requisicion,
     editarRequisicion,
     pedidos,
+    faltantes,
     pedido,
     editarPedido,
     reportes,

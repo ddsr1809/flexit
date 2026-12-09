@@ -4620,6 +4620,30 @@
         ]
       }
     },
+    "/api/v1/pendientes": {
+      "get": {
+        "operationId": "misPendientes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Pendiente"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Lo pendiente del usuario en sesión",
+        "tags": [
+          "Inicio"
+        ]
+      }
+    },
     "/api/v1/periodos": {
       "get": {
         "operationId": "listarPeriodos",
@@ -11277,6 +11301,28 @@
           "folio",
           "id",
           "recibido"
+        ]
+      },
+      "Pendiente": {
+        "type": "object",
+        "properties": {
+          "clave": {
+            "type": "string",
+            "description": "documentos-por-autorizar, documentos-por-aplicar, documentos-en-borrador, conteos-abiertos, aperturas-por-firmar, prestamos-vencidos, requisiciones-por-autorizar, requisiciones-por-surtir, requisiciones-en-borrador, pedidos-por-recibir, pedidos-por-enviar, por-comprar, incidentes-abiertos, personas-por-revisar"
+          },
+          "cuantos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hayMas": {
+            "type": "boolean",
+            "description": "Hay más de los que se contaron (tope)"
+          }
+        },
+        "required": [
+          "clave",
+          "cuantos",
+          "hayMas"
         ]
       },
       "Perdida": {

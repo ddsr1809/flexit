@@ -23,7 +23,7 @@ export function AreaTexto({ etiqueta, error, ayuda, className, id, ...props }: P
         aria-invalid={error ? true : undefined}
         aria-describedby={error || ayuda ? idDescripcion : undefined}
         className={cn(
-          'rounded-md border border-borde bg-white px-3 py-2 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20',
+          'rounded-md border border-borde-campo bg-white px-3 py-2 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20',
           error && 'border-peligro',
           className,
         )}

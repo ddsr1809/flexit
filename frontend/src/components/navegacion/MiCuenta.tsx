@@ -1,4 +1,12 @@
-import { LifeBuoy, ListTodo, LogOut, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react'
+import {
+  Keyboard,
+  LifeBuoy,
+  ListTodo,
+  LogOut,
+  ShieldCheck,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { useRef } from 'react'
 import { cn } from '@/lib/clases'
@@ -6,15 +14,19 @@ import type { Sesion } from '@/sesion/sesion'
 import { BOTON_MODULO } from './estilos'
 
 /** Lo que se puede pedir desde «Mi cuenta». */
-export type AccionCuenta = 'problema' | 'mis-reportes' | 'segundo-factor' | 'salir'
+export type AccionCuenta = 'problema' | 'mis-reportes' | 'segundo-factor' | 'atajos' | 'salir'
 
 const ACCIONES: { accion: AccionCuenta; texto: string; icono: LucideIcon }[] = [
   { accion: 'problema', texto: 'Reportar un problema', icono: LifeBuoy },
   { accion: 'mis-reportes', texto: 'Mis reportes', icono: ListTodo },
   { accion: 'segundo-factor', texto: 'Segundo factor', icono: ShieldCheck },
+  { accion: 'atajos', texto: 'Atajos de teclado', icono: Keyboard },
 ]
 
-/** «Mi cuenta»: quién está en sesión, reportar un problema, segundo factor y salir. */
+/**
+ * «Mi cuenta»: quién está en sesión, reportar un problema, segundo factor, atajos de teclado y
+ * salir.
+ */
 export function MiCuenta({
   sesion,
   alElegir,
@@ -26,7 +38,7 @@ export function MiCuenta({
   // un diálogo que se abre sabe a dónde regresar el foco.
   const elegida = useRef<AccionCuenta | null>(null)
   const renglon =
-    'flex min-h-10 cursor-pointer items-center gap-2 rounded px-3 text-sm outline-none select-none data-[highlighted]:bg-fondo'
+    'flex min-h-10 cursor-pointer items-center gap-2 rounded px-3 text-sm outline-none select-none pointer-coarse:min-h-12 data-[highlighted]:bg-fondo'
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger className={cn(BOTON_MODULO, 'data-[state=open]:bg-white/20')}>
