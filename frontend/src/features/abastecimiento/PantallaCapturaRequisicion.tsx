@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { api } from '@/api/cliente'
 import { exigir, mensajeDe } from '@/api/errores'
 import { Buscador } from '@/components/Buscador'
+import { useNombreFicha } from '@/components/navegacion/ficha'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
@@ -58,6 +59,8 @@ const vacio = (parcial: Partial<Renglon> = {}): Renglon => ({
 /** Nueva requisición o corrección de un borrador. */
 export function PantallaCapturaRequisicion({ id }: { id?: number }) {
   const existente = useQuery({ ...consultasAbastecimiento.requisicion(id ?? 0), enabled: !!id })
+  // En las migas, «Requisición» se vuelve el folio.
+  useNombreFicha(existente.data?.folio)
   if (id && existente.isError) return <Aviso>{mensajeDe(existente.error)}</Aviso>
   if (id && !existente.data) return <p className="text-tenue">Cargando…</p>
   return <Formulario existente={existente.data} />
@@ -210,20 +213,6 @@ function Formulario({ existente }: { existente?: Requisicion }) {
       onSubmit={(e) => enviar(e, (e.nativeEvent as SubmitEvent).submitter?.id === 'enviar')}
     >
       <EncabezadoPagina
-        migas={[
-          { texto: 'Compras' },
-          { texto: 'Requisiciones', to: '/requisiciones' },
-          ...(existente
-            ? [
-                {
-                  texto: existente.folio,
-                  to: '/requisiciones/$id',
-                  params: { id: String(existente.id) },
-                } as const,
-              ]
-            : []),
-          { texto: existente ? 'Corregir' : 'Nueva' },
-        ]}
         titulo={existente ? `Corregir ${existente.folio}` : 'Nueva requisición'}
         descripcion="Un renglón por material; con varios lotes la cantidad se reparte exacta entre ellos."
       />

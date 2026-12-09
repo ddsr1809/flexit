@@ -20,11 +20,16 @@ export function ReportarProblema({ className }: { className?: string }) {
       <Boton variante="fantasma" className={className} onClick={() => setAbierto(true)}>
         <LifeBuoy aria-hidden className="size-4" /> Reportar un problema
       </Boton>
-      {abierto && (
-        <Suspense fallback={null}>
-          <CajonProblema alCerrar={() => setAbierto(false)} />
-        </Suspense>
-      )}
+      {abierto && <CajonReportarProblema alCerrar={() => setAbierto(false)} />}
     </>
+  )
+}
+
+/** El cajón solo, para abrirlo desde «Mi cuenta» o Ctrl+K. */
+export function CajonReportarProblema({ alCerrar }: { alCerrar: () => void }) {
+  return (
+    <Suspense fallback={null}>
+      <CajonProblema alCerrar={alCerrar} />
+    </Suspense>
   )
 }

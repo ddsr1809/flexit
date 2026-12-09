@@ -8,7 +8,7 @@ import { cn } from '@/lib/clases'
 /**
  * Panel lateral sobre la pantalla: un formulario corto o un detalle sin perder la página de
  * atrás. Atrapa el foco, Esc o el botón «Cerrar» lo cierran y el foco regresa a donde estaba. En
- * la tablet ocupa todo el ancho. En I3 también lleva el menú en pantallas angostas.
+ * la tablet ocupa todo el ancho. También lleva el menú en pantallas angostas (Marco).
  */
 export function Cajon({
   abierto,
@@ -17,6 +17,7 @@ export function Cajon({
   descripcion,
   lado = 'derecha',
   ancho = 'max-w-lg',
+  cuerpo = 'px-6 py-4',
   children,
 }: {
   abierto: boolean
@@ -26,6 +27,8 @@ export function Cajon({
   lado?: 'derecha' | 'izquierda'
   /** Clase de Tailwind para el ancho máximo. */
   ancho?: string
+  /** Clases del cuerpo (márgenes); el menú lo ocupa de orilla a orilla. */
+  cuerpo?: string
   children: ReactNode
 }) {
   const foco = useRegresoDeFoco()
@@ -58,7 +61,7 @@ export function Cajon({
               </Boton>
             </Dialog.Close>
           </div>
-          <div className="flex-1 overflow-y-auto px-6 py-4">{children}</div>
+          <div className={cn('flex-1 overflow-y-auto', cuerpo)}>{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

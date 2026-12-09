@@ -122,7 +122,9 @@ describe('detalle de requisición', () => {
   it('una sola acción principal; las demás en «Más acciones» y cerrar pide motivo', async () => {
     const user = userEvent.setup()
     montar()
-    expect(await screen.findByRole('navigation', { name: 'Migas' })).toHaveTextContent('Compras')
+    // Las migas ya no son de la pantalla: las pinta el marco con el árbol del menú (I3).
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Requisición')
+    expect(screen.queryByRole('navigation', { name: 'Migas' })).not.toBeInTheDocument()
     // Surtir es la principal; Apartar y Cerrar no están como botones sueltos.
     expect(screen.queryByRole('button', { name: /Apartar/ })).not.toBeInTheDocument()
     const mas = screen.getByRole('button', { name: /Más acciones/ })

@@ -1,7 +1,7 @@
 # Estado del proyecto
 
-Última actualización: 8 dic 2026 · Hito en curso: **H9 · Estabilización** (semanas 16 y 17) ·
-Interfaz: **I2 · Piezas de interfaz** (I1 espera las sesiones de prueba)
+Última actualización: 9 dic 2026 · Hito en curso: **H9 · Estabilización** (semanas 16 y 17) ·
+Interfaz: **I3 · Navegación por módulos** (I1 espera las sesiones de prueba)
 
 ## H1 · issues 1 a 11
 
@@ -586,6 +586,52 @@ primitivas de Radix (`radix-ui`: menú, pestañas, diálogo). Cada una ya se usa
   estado de la pantalla (`useRegresoDeFoco`); una acción de «Más acciones» corre cuando el menú ya
   regresó el foco a su botón.
 - Las migas se pasan a mano en cada pantalla; en I3 salen del árbol del menú.
+
+## I3 · Navegación por módulos (issues 108 a 112)
+
+El menú de 21 entradas sueltas se vuelve una columna de módulos con un panel por módulo, como en
+la maqueta de I1. Sigue el árbol de `docs/interfaz/arbol-navegacion.md` (todavía propuesta) con
+las pantallas que ya existen; las rutas nuevas de alta llegan en I4.
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 108 | `menu.ts` como árbol: módulo › sección › pantalla, con los permisos de `rutas.tsx`; nadie ve un módulo vacío | Hecho | `menu.test.ts` (qué ve cada rol, a lo más 8 módulos) |
+| 109 | Columna de módulos y panel plegable; el panel, las secciones plegadas y el último módulo se recuerdan en el navegador | Hecho | `Marco.test.tsx` |
+| 110 | Menos de 1024 px (tablet, teléfono): el menú se abre en un cajón; «Mi cuenta» al pie de la columna (reportar un problema, mis reportes, segundo factor, cerrar sesión) | Hecho | `Marco.test.tsx`; e2e en el proyecto `telefono` |
+| 111 | Migas en todas las pantallas, sacadas del árbol (la ficha pone su folio); Ctrl+K busca pantallas y acciones con los permisos de la persona | Hecho | `menu.test.ts`, `Marco.test.tsx`, e2e `navegacion.spec.ts` |
+| 112 | Un solo apoyo e2e (`e2e/apoyo.ts`: `entrar`, `irA(page, módulo, pantalla)`, `miCuenta`, `abrirMenu`) en lugar de 7 copias | Hecho | los 8 archivos de `e2e/` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:** frontend: tipos, lint, 116 pruebas (19 nuevas: árbol por rol, migas y fichas,
+  plegar y recordar, Ctrl+K con teclado y permisos, «Mi cuenta») y build. El marco completo en
+  Chrome, escritorio y teléfono (Pixel 7), con la API simulada: `irA` por módulo y sección
+  plegada, Ctrl+K, migas, «Mi cuenta» y el cajón. El JS inicial sube 3 kB comprimidos (169.6 →
+  172.7 kB): el cajón del menú y Ctrl+K se descargan al abrirlos y el menú de «Mi cuenta» en
+  cuanto se dibuja el marco.
+- **Se verifica por primera vez en CI:** los e2e contra la app completa con el menú nuevo, en
+  escritorio y teléfono.
+- **No cambia:** permisos, consultas ni validaciones. El menú solo esconde lo que la ruta no
+  dejaría abrir; las rutas siguen protegidas igual que antes.
+
+### Decisiones de esta etapa
+
+- **Se implementó el árbol propuesto sin esperar la aprobación de I1**, con estas opciones por
+  omisión: Materiales y Cierre de mes en Almacén, Empleados sigue en `/personas`. Si la revisión
+  cambia algo, se mueve en `menu.ts` y en `irA` de los e2e; nada más depende del lugar.
+- **Elegir un módulo abre su panel, no cambia de pantalla**; Inicio sí lleva al inicio. Así
+  cualquier pantalla queda a dos clics (módulo y pantalla) y Ctrl+K la abre directo.
+- **«Nuevo documento» es una sección del Almacén** con un renglón por tipo (vale, recepción…),
+  plegada de fábrica. La sección de la pantalla abierta nunca se queda plegada.
+- **Incidentes**: quien atiende (`incidente:atender`) los ve en Administración; los demás, en
+  Mi cuenta › Mis reportes. Es la misma ruta.
+- **Presupuestos (H10–H12) se ve apagado solo para quien tiene `presupuesto:editar`**; Control de
+  obra, Estimaciones, Cotizaciones y Destajo, apagados dentro de su módulo.
+- **Ctrl+K busca pantallas y acciones, no folios.** Buscar folios (REQ-, PED-, vales) necesita
+  backend (~20 h) y sigue como decisión pendiente. «Cerrar sesión» no se ofrece ahí.
+- Lo recordado es del navegador, no de la cuenta.
+- `TIPOS` del inventario pasó a `features/inventario/tipos.ts` para que el menú no cargue las
+  consultas del inventario en el JS inicial.
 
 ## CI: Maven Central respondía 429 (8 dic 2026)
 

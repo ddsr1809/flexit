@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test'
-
-// Credenciales del administrador inicial de compose.e2e.yml (solo existen en CI).
-const ADMIN = { usuario: 'admin', contrasena: 'admin-e2e-2026' }
+import { abrirMenu, ADMIN, irA, miCuenta } from './apoyo'
 
 async function entrar(page: import('@playwright/test').Page, usuario: string, contrasena: string) {
   await page.goto('/')
@@ -24,7 +22,7 @@ test('administración da de alta un almacenista y este entra con otro menú', as
 
   await entrar(page, ADMIN.usuario, ADMIN.contrasena)
   await expect(page.getByRole('heading', { name: /Hola/ })).toBeVisible()
-  await page.getByRole('navigation').getByRole('link', { name: 'Usuarios' }).click()
+  await irA(page, 'Administración', 'Usuarios')
 
   await page.getByLabel('Usuario').fill(almacenista)
   await page.getByLabel('Nombre completo').fill('Almacenista de prueba')
@@ -34,16 +32,15 @@ test('administración da de alta un almacenista y este entra con otro menú', as
   await expect(page.getByRole('status')).toContainText(almacenista)
   await expect(page.getByRole('cell', { name: almacenista, exact: true })).toBeVisible()
 
-  await page
-    .getByRole('button', { name: /Cerrar sesión|Salir/ })
-    .first()
-    .click()
+  await miCuenta(page, 'Cerrar sesión')
   await expect(page).toHaveURL(/\/login$/)
 
   await entrar(page, almacenista, 'almacen-e2e-2026')
-  const menu = page.getByRole('navigation', { name: 'Principal' })
-  await expect(menu.getByText('Existencias')).toBeVisible()
-  await expect(menu.getByRole('link', { name: 'Usuarios' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: /Hola/ })).toBeVisible()
+  await abrirMenu(page)
+  const modulos = page.getByRole('navigation', { name: 'Módulos' })
+  await expect(modulos.getByRole('button', { name: 'Almacén' })).toBeVisible()
+  await expect(modulos.getByRole('button', { name: 'Administración' })).toHaveCount(0)
 
   // Aunque escriba la ruta a mano, no entra a Usuarios.
   await page.goto('/usuarios')

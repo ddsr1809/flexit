@@ -7,7 +7,7 @@ decide y lo que usa el código.
 | Archivo | Qué es | Estado |
 | --- | --- | --- |
 | `inventario-rutas.md` | Las 37 rutas: a qué módulo van, su acción principal y sus acciones secundarias | Hecho (issue 99) |
-| `arbol-navegacion.md` | Módulos, secciones y pantallas; qué ve cada rol | Propuesta, por aprobar (issue 100) |
+| `arbol-navegacion.md` | Módulos, secciones y pantallas; qué ve cada rol | Propuesta, por aprobar (issue 100); ya implementada en I3 |
 | `maqueta/index.html` | Maqueta navegable: marco, buscar empleados, alta, ficha y requisición por estado | Lista para probar (issue 101); también en https://claude.ai/artifact/1KuijnxdCRaR73nCo8nnwM |
 | `prueba-maqueta.md` | Guion de la prueba con almacenista, residente y administración | Por hacer las sesiones (issue 101) |
 
@@ -24,7 +24,19 @@ desarrollo, con `make front`, sin iniciar sesión).
 | `DialogoConfirmar` | Confirmar lo que no se deshace, con motivo opcional u obligatorio | Requisición (rechazar, cerrar, cancelar) |
 | `BarraFiltros` | Filtros de una búsqueda con «Quitar filtros» | Requisiciones |
 | `PieAcciones` | Barra fija al pie de una captura larga | Nueva requisición |
-| `Cajon` | Panel lateral; en I3 también el menú en tablet | Reportar un problema |
+| `Cajon` | Panel lateral; también el menú en tablet y teléfono (I3) | Reportar un problema, menú |
+
+## Navegación por módulos (I3)
+
+- El árbol vive en `frontend/src/components/menu.ts` (`MODULOS`): módulo › sección › pantalla, con
+  el mismo permiso que exige la ruta. Una pantalla nueva se agrega ahí y aparece sola en el
+  panel, en las migas y en Ctrl+K. Sus fichas y ediciones van en `hijas` para que las migas
+  regresen a la búsqueda.
+- El marco (`Marco.tsx` y `components/navegacion/`) pinta la columna, el panel, las migas, Ctrl+K y
+  «Mi cuenta». Las pantallas ya no pasan `migas` a `EncabezadoPagina`; una ficha pone su folio con
+  `useNombreFicha(folio)`.
+- En los e2e se navega con `irA(page, 'Almacén', 'Existencias')` de `e2e/apoyo.ts`; si el menú
+  cambia, se ajusta ahí.
 
 ## Hitos
 

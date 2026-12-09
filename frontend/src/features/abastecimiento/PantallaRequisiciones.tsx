@@ -61,7 +61,6 @@ export function PantallaRequisiciones() {
   return (
     <div className="flex max-w-6xl flex-col gap-6">
       <EncabezadoPagina
-        migas={[{ texto: 'Compras' }, { texto: 'Requisiciones' }]}
         titulo="Requisiciones"
         descripcion="Al autorizar se aparta lo que hay en el almacén; lo que falta lo ve compras para pedirlo."
         accion={

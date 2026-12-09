@@ -1,23 +1,12 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { entrar, irA } from './apoyo'
 import { fileURLToPath } from 'node:url'
 
 // Demo de H3: subir la lista de frentes, decidir lo que quedó en cuarentena, confirmar, y ver que
 // subir el mismo archivo otra vez no duplica nada. Usa la muestra anonimizada del repositorio.
-const ADMIN = { usuario: 'admin', contrasena: 'admin-e2e-2026' }
 const MUESTRA = fileURLToPath(
   new URL('../../tools/validacion-datos/muestras/muestra-almacen.xlsx', import.meta.url),
 )
-
-async function entrar(page: Page) {
-  await page.goto('/')
-  await page.getByLabel('Usuario').fill(ADMIN.usuario)
-  await page.getByLabel('Contraseña').fill(ADMIN.contrasena)
-  await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('heading', { name: /Hola/ })).toBeVisible()
-}
-
-const ir = (page: Page, texto: string) =>
-  page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: texto }).click()
 
 test('administración carga los frentes desde Excel sin duplicarlos', async ({ page }, info) => {
   test.skip(info.project.name !== 'escritorio', 'La carga cambia la base: se corre una vez')
@@ -25,12 +14,12 @@ test('administración carga los frentes desde Excel sin duplicarlos', async ({ p
   const cliente = `Ruba H3 ${n}`
   await entrar(page)
 
-  await ir(page, 'Catálogos')
+  await irA(page, 'Obra', 'Catálogos de obra')
   await page.getByLabel('Nombre', { exact: true }).fill(cliente)
   await page.getByRole('button', { name: 'Dar de alta' }).click()
   await expect(page.getByRole('status')).toHaveText('Alta guardada.')
 
-  await ir(page, 'Migración')
+  await irA(page, 'Administración', 'Cargas')
   await expect(page.getByRole('heading', { name: 'Migración desde Excel' })).toBeVisible()
   const subir = page.getByRole('form', { name: 'Subir archivo' })
   await subir.getByLabel('Qué se carga').selectOption({ label: 'Frentes' })
@@ -60,7 +49,7 @@ test('administración carga los frentes desde Excel sin duplicarlos', async ({ p
   await expect(page.getByText(/Creó: 3 frente/)).toBeVisible()
 
   // Subir otra vez el mismo archivo no crea otra carga
-  await ir(page, 'Migración')
+  await irA(page, 'Administración', 'Cargas')
   await subir.getByLabel('Qué se carga').selectOption({ label: 'Frentes' })
   await subir.getByLabel('Cliente de los frentes').selectOption({ label: cliente })
   await subir.getByLabel('Archivo de Excel (.xlsx)').setInputFiles(MUESTRA)
