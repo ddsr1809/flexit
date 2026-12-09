@@ -31,8 +31,8 @@ Entra con `admin` / `admin-local-2026` (solo existe en local).
 ## Cómo llega un cambio a los servidores
 
 `development` → `testing` → `main`. CI corre en cada push y PR (backend contra PostgreSQL 18,
-frontend, Playwright, Terraform, pruebas SQL, gitleaks). Un push a `testing` o a `main` con todo
-en verde llama a `desplegar.yml`: construye la imagen, la escanea con Trivy, la publica en GHCR
+frontend, Terraform, pruebas SQL, gitleaks); Playwright, solo en el push a `main`. Un push a
+`testing` o a `main` con todo en verde llama a `desplegar.yml`: construye la imagen, la escanea con Trivy, la publica en GHCR
 con su SHA, migra con el rol `migrador` y la despliega en el servidor compartido de d2600:
 
 | Rama | Entorno | URL |

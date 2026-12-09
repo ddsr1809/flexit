@@ -704,6 +704,19 @@ build en CI volvía a bajar todo de Central.
 - El primer build después de cambiar el pom sí baja todo; si Central vuelve a limitar, se reintenta
   el job.
 
+## CI: Playwright solo en main (9 dic 2026)
+
+Playwright tarda de 3 a 4 minutos y corría en cada push y en cada PR, así que un mismo cambio se
+probaba dos veces por rama. Desde ahora el job *Punta a punta* corre solo en el push a `main`.
+
+- En `development` y `testing` (push y PR) el job sale «omitido». Una regla de protección que lo
+  exija lo da por bueno: GitHub cuenta un job omitido como aprobado.
+- **flextest se despliega sin e2e**: `desplegar` revisa uno por uno los resultados (`!cancelled()`)
+  para que el e2e omitido no lo omita también. **flexit (main) solo se despliega con el e2e en
+  verde**; si falla, producción no cambia.
+- Lo que se pierde: un e2e roto se descubre al llegar a `main`, ya fusionado. Para probar antes,
+  `make e2e` en local o quitar la condición `if` del job en la rama donde haga falta.
+
 ## Siguiente: el segundo frente
 
 Después de H9 se repiten H8 y H9 por cada frente restante (`corte.md` y `estabilizacion.md`): la
