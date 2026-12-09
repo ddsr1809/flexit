@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 Última actualización: 9 dic 2026 · Hito en curso: **H9 · Estabilización** (semanas 16 y 17) ·
-Interfaz: **I4 · Catálogos separados** (I1 espera las sesiones de prueba)
+Interfaz: **I5 · Documentos por estado** (I1 espera las sesiones de prueba)
 
 ## H1 · issues 1 a 11
 
@@ -694,6 +694,60 @@ buscar (`/…`, solo filtros y tabla, con los filtros en la dirección), alta (`
   viaja en el estado del historial del navegador, no en la dirección.
 - Los catálogos chicos (clientes, frentes, prototipos, unidades, categorías, proveedores) salen de
   una sola definición cada uno (`DefinicionSencilla`); `CatalogoSimple` desaparece.
+
+## I5 · Documentos con acciones por estado (issues 120 a 125)
+
+Los seis documentos (requisición, pedido, documento del almacén, conteo, apertura y carga de
+migración) muestran arriba el folio, el estado y solo la acción que toca ahora («Enviar a
+autorizar», «Autorizar», «Recibir», «Aplicar», «Firmar», «Confirmar carga»). Lo demás va en «Más
+acciones»; cancelar, rechazar, cerrar, revertir y retirar firmas quedan al final y piden
+confirmación (con motivo donde el backend lo pide). Abajo, pestañas: Renglones, lo surtido o
+recibido, e Historial. Ninguna pantalla deja más de dos botones fuera del menú.
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 120 | Patrón de documento en `components/documento/`: `Documento` (encabezado, acción principal, «Más acciones», «Imprimir» de la primera pestaña), `repartirAcciones`, `useConfirmar` (un `DialogoConfirmar` para todas las confirmaciones) y `HistorialDocumento`; la pestaña inicial puede depender del estado (`usePestanaEnUrl(…, predeterminada)`). Backend: `FuenteHistorial` de requisiciones, pedidos, movimientos, conteos, aperturas y cargas | Hecho | `Documento.test.tsx`; `CriterioH6Test.elHistorialDeUnDocumentoLoVeQuienVeElDocumento` |
+| 121 | Requisición (Renglones · Surtido · Historial) y pedido (Renglones · Recibido · Historial); corregir un pedido pasa a su ruta, `/pedidos/$id/editar`; cerrar y cancelar el pedido con diálogo y motivo | Hecho | `PantallaRequisicion.test.tsx` |
+| 122 | Documentos del almacén (vale, recepción, devoluciones, traspaso, merma, ajustes): Renglones · Historial; corregir, devolución e imprimir el vale en el menú; rechazar y cancelar con motivo. La búsqueda lleva «Nuevo documento ▾» en lugar de la tarjeta con ocho botones | Hecho | `PantallaMovimiento.test.tsx` |
+| 123 | Conteo (cerrar y cancelar con confirmación; lo contado se guarda en la barra fija) y carga de migración («Confirmar carga» arriba, revalidar y revertir en el menú; Renglones · Conciliación · Totales · Historial) | Hecho | e2e `migracion.spec.ts` |
+| 124 | Captura del vale y de los demás documentos con `PieAcciones` fijo: renglones y, en la recepción, el importe sin IVA; la requisición ya la tenía desde I2 | Hecho | `resumenCaptura.test.ts` |
+| 125 | Apertura en pasos: 1 · Conteo (lo que falta contar, sin costos), 2 · Revisión (préstamos y costos, con «Guardar costos» en la barra fija), 3 · Firmas (quién firmó, qué falta, el acta y el plan de reversa) e Historial; abre en el paso que toca según su estado | Hecho | `PantallaApertura.test.tsx`, `apertura.test.ts`, e2e `apertura.spec.ts` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:** frontend: tipos, lint, 143 pruebas (14 nuevas: el documento y su «Más acciones»,
+  imprimir desde otra pestaña, el vale por autorizar y su rechazo con motivo, la apertura en pasos
+  y su firma, el resumen de la captura) y build. El JS inicial queda en 174.9 kB comprimidos (sube
+  0.2 kB). El Java nuevo pasa google-java-format 1.28 (el de spotless).
+- **Se verifica por primera vez en CI:** la compilación y las pruebas del backend (el entorno donde
+  se escribió no llega a Maven Central), en especial la prueba nueva de `CriterioH6Test`; los e2e
+  de apertura y migración (ajustados a las pestañas) corren en el push a main.
+- **No se vio en un navegador:** el entorno no pudo descargar Chromium. Falta revisar en flextest
+  la apertura en sus tres pasos, el conteo con la barra fija y la impresión del vale.
+- La API no cambia: el historial de los documentos usa la misma ruta
+  `GET /api/v1/historial/{entidad}/{id}` con seis entidades nuevas, y `openapi.json` no se toca.
+
+### Decisiones de esta etapa
+
+- **El historial de un documento es el de su encabezado:** cada cambio de estado con quién y
+  cuándo. Los renglones de requisición, pedido y vale llevan su propio id en la bitácora y no
+  entran; los del conteo y la apertura (hasta 885) tampoco, para que el historial no se llene de
+  capturas. Las llaves de otras tablas (almacén, proveedor, usuario que capturó…) no se muestran:
+  quién hizo el cambio ya va en el renglón. Lo ve quien puede abrir el documento, con su alcance
+  (el residente, solo sus contratos), y sin el flete del vale ni el valor de la apertura si el
+  documento no se los muestra.
+- **Firmar la apertura se confirma en un diálogo** con el resumen de lo que se firma («Revisé el
+  conteo, los préstamos y los costos…»), en lugar de la casilla y el botón dentro de la página. Las
+  reglas de las dos firmas no cambian: las sigue revisando el backend con la huella.
+- **«Guardar» de las capturas largas va en la barra fija del pie** (conteo, costos de la apertura,
+  vale), no arriba: con cientos de renglones el botón queda siempre a la vista. Arriba queda la
+  acción del documento (cerrar el conteo, firmar).
+- **Lo que se puede pero no todavía se ve apagado con su razón** («Guarda primero lo capturado»,
+  «Resuelve primero la cuarentena»), solo en esos dos casos; lo que el estado o el permiso no
+  permiten no aparece.
+- **Las búsquedas que todavía llevan un formulario** (Préstamos, Aperturas, Pedidos con «Falta
+  comprar», Migración con la subida, Incidentes) quedan como están; se proponen para I6 con el
+  mismo patrón de alta separada.
 
 ## CI: Maven Central respondía 429 (8 dic 2026)
 

@@ -39,7 +39,7 @@ export function EncabezadoPagina({
           {descripcion && <div className="text-tenue">{descripcion}</div>}
         </div>
         {(accion || acciones.length > 0) && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             <MenuAcciones acciones={acciones} deshabilitado={ocupado} />
             {accion}
           </div>

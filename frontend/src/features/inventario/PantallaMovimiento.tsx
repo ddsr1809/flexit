@@ -1,36 +1,41 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { Ban, Check, Pencil, Printer, Send, Undo2, X } from 'lucide-react'
-import { useState } from 'react'
+import { Ban, Check, Pencil, Send, Undo2, X } from 'lucide-react'
 import { api } from '@/api/cliente'
 import { exigir, mensajeDe } from '@/api/errores'
+import { PanelPestana } from '@/components/catalogo/Ficha'
+import { usePestanaEnUrl } from '@/components/catalogo/navegacion'
+import type { OpcionDocumento } from '@/components/documento/acciones'
+import { useConfirmar } from '@/components/documento/confirmar'
+import { Documento } from '@/components/documento/Documento'
+import { HistorialDocumento } from '@/components/documento/HistorialDocumento'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
-import { Boton } from '@/components/ui/boton'
-import { Campo } from '@/components/ui/campo'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { formatearFecha, formatearMoneda, formatearNumero } from '@/lib/formato'
 import {
   consultasInventario,
+  ESTADOS,
   formatearDia,
   nombreTipo,
+  TIPOS,
   type LineaMovimiento,
   type Movimiento,
 } from './consultas'
 import { TonoEstado } from './PantallaMovimientos'
 
 type Accion = 'enviar' | 'autorizar' | 'aplicar'
+type ConMotivo = 'rechazar' | 'cancelar'
+type Vista = 'renglones' | 'historial'
 
 /**
- * Un documento con sus líneas y lo que el usuario puede hacer con él: corregir, enviar,
- * autorizar o rechazar, aplicar, cancelar e imprimir el vale para firma.
+ * Un documento del almacén con sus líneas (I5): arriba solo lo que toca según su estado (enviar,
+ * autorizar, aplicar) y en «Más acciones» corregir, la devolución, imprimir el vale para firma,
+ * rechazar y cancelar (estos dos con motivo).
  */
 export function PantallaMovimiento({ id }: { id: number }) {
   const cliente = useQueryClient()
-  const navegar = useNavigate()
   const movimiento = useQuery(consultasInventario.movimiento(id))
-  const [nota, setNota] = useState<string>()
-  const [motivo, setMotivo] = useState<string>()
+  const [pestana, setPestana] = usePestanaEnUrl<Vista>(['renglones', 'historial'])
 
   const despues = (m: Movimiento) => {
     cliente.setQueryData(consultasInventario.movimiento(id).queryKey, m)
@@ -38,8 +43,7 @@ export function PantallaMovimiento({ id }: { id: number }) {
     void cliente.invalidateQueries({ queryKey: ['existencias'] })
     void cliente.invalidateQueries({ queryKey: ['kardex'] })
     void cliente.invalidateQueries({ queryKey: ['prestamos'] })
-    setNota(undefined)
-    setMotivo(undefined)
+    void cliente.invalidateQueries({ queryKey: ['historial', 'movimientos', id] })
   }
 
   const accion = useMutation({
@@ -47,200 +51,209 @@ export function PantallaMovimiento({ id }: { id: number }) {
       exigir(await api.POST(`/api/v1/movimientos/{id}/${que}`, { params: { path: { id } } })),
     onSuccess: despues,
   })
-  const rechazar = useMutation({
-    mutationFn: async (texto: string) =>
-      exigir(
-        await api.POST('/api/v1/movimientos/{id}/rechazar', {
-          params: { path: { id } },
-          body: { nota: texto },
-        }),
-      ),
-    onSuccess: despues,
-  })
-  const cancelar = useMutation({
-    mutationFn: async (texto: string) =>
-      exigir(
-        await api.POST('/api/v1/movimientos/{id}/cancelar', {
-          params: { path: { id } },
-          body: { motivo: texto },
-        }),
-      ),
-    onSuccess: despues,
+  const m = movimiento.data
+  const confirmar = useConfirmar({
+    confirmaciones: {
+      rechazar: {
+        titulo: 'Rechazar el documento',
+        descripcion: 'Regresa a quien lo capturó para que lo corrija.',
+        boton: 'Regresar a quien capturó',
+        motivo: '¿Qué hay que corregir?',
+      },
+      cancelar: {
+        titulo: 'Cancelar el documento',
+        descripcion:
+          m?.estado === 'aplicado'
+            ? m.tipo === 'salida'
+              ? 'Se registra la devolución de lo que queda en obra.'
+              : 'Se registra la devolución al proveedor de lo que queda.'
+            : undefined,
+        boton: 'Cancelar el documento',
+        motivo: '¿Por qué se cancela?',
+      },
+    },
+    ejecutar: async (que: ConMotivo, texto: string) =>
+      que === 'rechazar'
+        ? exigir(
+            await api.POST('/api/v1/movimientos/{id}/rechazar', {
+              params: { path: { id } },
+              body: { nota: texto },
+            }),
+          )
+        : exigir(
+            await api.POST('/api/v1/movimientos/{id}/cancelar', {
+              params: { path: { id } },
+              body: { motivo: texto },
+            }),
+          ),
+    alTerminar: despues,
   })
 
   if (movimiento.isError) return <Aviso>{mensajeDe(movimiento.error)}</Aviso>
-  const m = movimiento.data
   if (!m) return <p className="text-tenue">Cargando…</p>
-  const ocupado = accion.isPending || rechazar.isPending || cancelar.isPending
-  const error = accion.error ?? rechazar.error ?? cancelar.error
+
+  const opciones: OpcionDocumento[] = [
+    {
+      texto: 'Enviar a autorizar',
+      icono: Send,
+      puede: m.acciones.enviar,
+      alElegir: () => accion.mutate('enviar'),
+    },
+    {
+      texto: 'Autorizar',
+      icono: Check,
+      puede: m.acciones.autorizar,
+      alElegir: () => accion.mutate('autorizar'),
+    },
+    {
+      texto: m.tipo === 'salida' ? 'Entregar y aplicar' : 'Aplicar',
+      icono: Check,
+      puede: m.acciones.aplicar,
+      alElegir: () => accion.mutate('aplicar'),
+    },
+    {
+      texto: 'Corregir',
+      icono: Pencil,
+      puede: m.acciones.editar,
+      soloMenu: true,
+      a: { to: '/movimientos/$id/editar', params: { id: String(m.id) } },
+    },
+    {
+      texto: 'Devolución',
+      icono: Undo2,
+      ayuda: 'Regresa al almacén lo que no se usó de este vale',
+      puede: m.estado === 'aplicado' && (m.tipo === 'salida' || m.tipo === 'reasignacion'),
+      soloMenu: true,
+      a: {
+        to: '/movimientos/nuevo/$tipo',
+        params: { tipo: 'devolucion' },
+        search: { origen: m.id },
+      },
+    },
+    {
+      texto: 'Rechazar',
+      icono: X,
+      peligro: true,
+      puede: m.acciones.autorizar,
+      alElegir: () => confirmar.abrir('rechazar'),
+    },
+    {
+      texto: 'Cancelar',
+      icono: Ban,
+      peligro: true,
+      puede: m.acciones.cancelar,
+      alElegir: () => confirmar.abrir('cancelar'),
+    },
+  ]
+
+  return (
+    <Documento
+      tipo={nombreTipo(m.tipo)}
+      folio={m.folio}
+      estado={<TonoEstado estado={m.estado} />}
+      descripcion={
+        <>
+          {formatearDia(m.fecha)} · {m.almacen}
+          {m.almacenDestino && ` → ${m.almacenDestino}`}
+        </>
+      }
+      opciones={opciones}
+      imprimible
+      ocupado={accion.isPending || confirmar.ocupado}
+      error={accion.error}
+      etiqueta={`${nombreTipo(m.tipo)} ${m.folio}`}
+      pestanas={[
+        { valor: 'renglones', texto: `Renglones (${m.lineas.length})` },
+        { valor: 'historial', texto: 'Historial' },
+      ]}
+      pestana={pestana}
+      alCambiar={setPestana}
+      avisos={
+        <>
+          {m.notaRechazo && m.estado === 'borrador' && (
+            <Aviso>Regresado para corregir: {m.notaRechazo}</Aviso>
+          )}
+          {confirmar.dialogo}
+          <Datos movimiento={m} />
+        </>
+      }
+    >
+      {pestana === 'renglones' && <Renglones movimiento={m} />}
+      {pestana === 'historial' && (
+        <PanelPestana>
+          <HistorialDocumento
+            entidad="movimientos"
+            id={m.id}
+            valores={{
+              estado: ESTADOS,
+              tipo: Object.fromEntries(Object.keys(TIPOS).map((t) => [t, nombreTipo(t)])),
+            }}
+          />
+        </PanelPestana>
+      )}
+    </Documento>
+  )
+}
+
+function Datos({ movimiento: m }: { movimiento: Movimiento }) {
+  return (
+    <Tarjeta>
+      <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <Dato titulo="Capturó" valor={m.capturo} />
+        <Dato
+          titulo="Autorizó"
+          valor={
+            m.autorizo
+              ? `${m.autorizo}${m.autorizadoEn ? ` · ${formatearFecha(m.autorizadoEn)}` : ''}`
+              : undefined
+          }
+        />
+        <Dato
+          titulo="Aplicó"
+          valor={
+            m.aplico
+              ? `${m.aplico}${m.aplicadoEn ? ` · ${formatearFecha(m.aplicadoEn)}` : ''}`
+              : undefined
+          }
+        />
+        <Dato titulo="Solicitó" valor={m.solicitante} />
+        <Dato titulo="Proveedor" valor={m.proveedor} />
+        <Dato titulo="Factura" valor={m.folioFactura} />
+        <Dato titulo="Flete" valor={m.flete == null ? undefined : formatearMoneda(m.flete)} />
+        <Dato titulo="Motivo" valor={m.motivo} />
+        <Dato titulo="Cancelación" valor={m.motivoCancelacion} />
+        <Dato titulo="Observaciones" valor={m.observaciones} />
+        <Dato
+          titulo="Importe (sin IVA)"
+          valor={m.importe == null ? undefined : formatearMoneda(m.importe)}
+        />
+        {m.archivoId != null && (
+          <div>
+            <dt className="text-tenue">Foto</dt>
+            <dd>
+              <a
+                href={`/api/v1/archivos/${m.archivoId}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-marca hover:underline"
+              >
+                Ver evidencia
+              </a>
+            </dd>
+          </div>
+        )}
+      </dl>
+    </Tarjeta>
+  )
+}
+
+/** Las líneas y, en el vale impreso, las firmas de quien entrega, recibe y autoriza. */
+function Renglones({ movimiento: m }: { movimiento: Movimiento }) {
   const conObra = m.lineas.some((l) => l.contratoId != null)
   const conCosto = m.lineas.some((l) => l.importe != null)
   const conPrecio = m.lineas.some((l) => l.precio != null)
-
   return (
-    <div className="flex max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link to="/movimientos" className="text-sm text-marca hover:underline print:hidden">
-            ← Documentos
-          </Link>
-          <h1 className="text-2xl font-semibold">
-            {nombreTipo(m.tipo)} <span className="font-mono">{m.folio}</span>
-          </h1>
-          <p className="flex items-center gap-2 text-tenue">
-            <TonoEstado estado={m.estado} /> {formatearDia(m.fecha)} · {m.almacen}
-            {m.almacenDestino && ` → ${m.almacenDestino}`}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 print:hidden">
-          {m.acciones.editar && (
-            <Boton
-              variante="secundario"
-              onClick={() =>
-                navegar({ to: '/movimientos/$id/editar', params: { id: String(m.id) } })
-              }
-            >
-              <Pencil className="size-4" /> Corregir
-            </Boton>
-          )}
-          {m.acciones.enviar && (
-            <Boton disabled={ocupado} onClick={() => accion.mutate('enviar')}>
-              <Send className="size-4" /> Enviar a autorizar
-            </Boton>
-          )}
-          {m.acciones.autorizar && (
-            <>
-              <Boton disabled={ocupado} onClick={() => accion.mutate('autorizar')}>
-                <Check className="size-4" /> Autorizar
-              </Boton>
-              <Boton variante="secundario" disabled={ocupado} onClick={() => setNota('')}>
-                <X className="size-4" /> Rechazar
-              </Boton>
-            </>
-          )}
-          {m.acciones.aplicar && (
-            <Boton disabled={ocupado} onClick={() => accion.mutate('aplicar')}>
-              <Check className="size-4" /> {m.tipo === 'salida' ? 'Entregar y aplicar' : 'Aplicar'}
-            </Boton>
-          )}
-          {m.estado === 'aplicado' && (m.tipo === 'salida' || m.tipo === 'reasignacion') && (
-            <Link
-              to="/movimientos/nuevo/$tipo"
-              params={{ tipo: 'devolucion' }}
-              search={{ origen: m.id }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borde bg-white px-4 text-sm font-medium hover:bg-fondo"
-            >
-              <Undo2 className="size-4" /> Devolución
-            </Link>
-          )}
-          {m.acciones.cancelar && (
-            <Boton variante="fantasma" disabled={ocupado} onClick={() => setMotivo('')}>
-              <Ban className="size-4" /> Cancelar
-            </Boton>
-          )}
-          <Boton variante="fantasma" onClick={() => window.print()}>
-            <Printer className="size-4" /> Imprimir
-          </Boton>
-        </div>
-      </header>
-
-      {error && <Aviso>{mensajeDe(error)}</Aviso>}
-      {m.notaRechazo && m.estado === 'borrador' && (
-        <Aviso>Regresado para corregir: {m.notaRechazo}</Aviso>
-      )}
-
-      {nota !== undefined && (
-        <Tarjeta className="flex flex-col gap-3 md:flex-row md:items-end">
-          <div className="flex-1">
-            <Campo
-              etiqueta="¿Qué hay que corregir?"
-              autoFocus
-              value={nota}
-              onChange={(e) => setNota(e.target.value)}
-            />
-          </div>
-          <Boton disabled={!nota.trim() || ocupado} onClick={() => rechazar.mutate(nota)}>
-            Regresar a quien capturó
-          </Boton>
-          <Boton variante="fantasma" onClick={() => setNota(undefined)}>
-            No
-          </Boton>
-        </Tarjeta>
-      )}
-      {motivo !== undefined && (
-        <Tarjeta className="flex flex-col gap-3 md:flex-row md:items-end">
-          <div className="flex-1">
-            <Campo
-              etiqueta="¿Por qué se cancela?"
-              autoFocus
-              ayuda={
-                m.estado === 'aplicado'
-                  ? m.tipo === 'salida'
-                    ? 'Se registra la devolución de lo que queda en obra.'
-                    : 'Se registra la devolución al proveedor de lo que queda.'
-                  : undefined
-              }
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-          </div>
-          <Boton disabled={!motivo.trim() || ocupado} onClick={() => cancelar.mutate(motivo)}>
-            Cancelar el documento
-          </Boton>
-          <Boton variante="fantasma" onClick={() => setMotivo(undefined)}>
-            No
-          </Boton>
-        </Tarjeta>
-      )}
-
-      <Tarjeta>
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <Dato titulo="Capturó" valor={m.capturo} />
-          <Dato
-            titulo="Autorizó"
-            valor={
-              m.autorizo
-                ? `${m.autorizo}${m.autorizadoEn ? ` · ${formatearFecha(m.autorizadoEn)}` : ''}`
-                : undefined
-            }
-          />
-          <Dato
-            titulo="Aplicó"
-            valor={
-              m.aplico
-                ? `${m.aplico}${m.aplicadoEn ? ` · ${formatearFecha(m.aplicadoEn)}` : ''}`
-                : undefined
-            }
-          />
-          <Dato titulo="Solicitó" valor={m.solicitante} />
-          <Dato titulo="Proveedor" valor={m.proveedor} />
-          <Dato titulo="Factura" valor={m.folioFactura} />
-          <Dato titulo="Flete" valor={m.flete == null ? undefined : formatearMoneda(m.flete)} />
-          <Dato titulo="Motivo" valor={m.motivo} />
-          <Dato titulo="Cancelación" valor={m.motivoCancelacion} />
-          <Dato titulo="Observaciones" valor={m.observaciones} />
-          <Dato
-            titulo="Importe (sin IVA)"
-            valor={m.importe == null ? undefined : formatearMoneda(m.importe)}
-          />
-          {m.archivoId != null && (
-            <div>
-              <dt className="text-tenue">Foto</dt>
-              <dd>
-                <a
-                  href={`/api/v1/archivos/${m.archivoId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-marca hover:underline"
-                >
-                  Ver evidencia
-                </a>
-              </dd>
-            </div>
-          )}
-        </dl>
-      </Tarjeta>
-
+    <>
       <Tarjeta className="p-0">
         <Tabla
           filas={m.lineas}
@@ -329,7 +342,7 @@ export function PantallaMovimiento({ id }: { id: number }) {
           </p>
         </div>
       )}
-    </div>
+    </>
   )
 }
 

@@ -33,7 +33,10 @@ export function Pestanas<T extends string>({
       activationMode="manual"
       className="flex flex-col gap-4"
     >
-      <Tabs.List aria-label={etiqueta} className="flex flex-wrap gap-1 border-b border-borde">
+      <Tabs.List
+        aria-label={etiqueta}
+        className="flex flex-wrap gap-1 border-b border-borde print:hidden"
+      >
         {pestanas.map((p) => (
           <Tabs.Trigger
             key={p.valor}

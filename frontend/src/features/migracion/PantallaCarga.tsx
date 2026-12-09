@@ -1,9 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, RefreshCw, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '@/api/cliente'
 import { exigir, mensajeDe } from '@/api/errores'
+import { PanelPestana } from '@/components/catalogo/Ficha'
+import { usePestanaEnUrl } from '@/components/catalogo/navegacion'
+import type { OpcionDocumento } from '@/components/documento/acciones'
+import { useConfirmar } from '@/components/documento/confirmar'
+import { Documento } from '@/components/documento/Documento'
+import { HistorialDocumento } from '@/components/documento/HistorialDocumento'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
@@ -33,14 +39,24 @@ import { BuscarDestino, Decidir } from './Decidir'
 import { EstadoCarga } from './PantallaMigracion'
 import { Totales } from './Totales'
 
+type Vista = 'renglones' | 'conciliacion' | 'totales' | 'historial'
+type Accion = 'revalidar' | 'confirmar'
+
 /**
- * Una carga: conciliación por hoja y por regla, renglones con su cuarentena, y los botones de
- * confirmar y revertir. Cada decisión vuelve a validar la carga completa.
+ * Una carga (I5): arriba su estado y «Confirmar carga» mientras está validada; revalidar y revertir
+ * en «Más acciones». Las pestañas: los renglones con su cuarentena, la conciliación por hoja y por
+ * regla, los totales del histórico y el historial. Cada decisión vuelve a validar la carga completa.
  */
 export function PantallaCarga({ cargaId, repetida }: { cargaId: number; repetida?: boolean }) {
   const cliente = useQueryClient()
   const carga = useQuery(consultasMigracion.carga(cargaId))
   const [filtro, setFiltro] = useState<FiltroFilas>({ pendientes: false, pagina: 0 })
+  const [pestana, setPestana] = usePestanaEnUrl<Vista>([
+    'renglones',
+    'conciliacion',
+    'totales',
+    'historial',
+  ])
 
   const actualizar = (detalle: DetalleCarga) => {
     cliente.setQueryData(consultasMigracion.carga(cargaId).queryKey, detalle)
@@ -49,6 +65,7 @@ export function PantallaCarga({ cargaId, repetida }: { cargaId: number; repetida
     void cliente.invalidateQueries({ queryKey: ['importaciones', 'lista'] })
     void cliente.invalidateQueries({ queryKey: ['importaciones', 'tipos'] })
     void cliente.invalidateQueries({ queryKey: ['alias'] })
+    void cliente.invalidateQueries({ queryKey: ['historial', 'cargas', cargaId] })
   }
 
   const decidir = useMutation({
@@ -60,6 +77,34 @@ export function PantallaCarga({ cargaId, repetida }: { cargaId: number; repetida
         }),
       ),
     onSuccess: actualizar,
+  })
+  const accion = useMutation({
+    mutationFn: async (que: Accion) => {
+      const opciones = { params: { path: { id: cargaId } } }
+      return que === 'revalidar'
+        ? exigir(await api.POST('/api/v1/importaciones/{id}/revalidar', opciones))
+        : exigir(await api.POST('/api/v1/importaciones/{id}/confirmar', opciones))
+    },
+    onSuccess: actualizar,
+  })
+  const confirmada = carga.data?.resumen.estado === 'confirmada'
+  const confirmar = useConfirmar({
+    confirmaciones: {
+      revertir: {
+        titulo: 'Revertir la carga',
+        descripcion: confirmada
+          ? 'Se borra todo lo que creó esta carga y los alias que se decidieron en ella. Si algo ya lo usa, no se borra nada.'
+          : 'La carga se cierra sin escribir nada. El archivo se podrá volver a subir.',
+        boton: 'Sí, revertir la carga',
+      },
+    },
+    ejecutar: async () =>
+      exigir(
+        await api.POST('/api/v1/importaciones/{id}/revertir', {
+          params: { path: { id: cargaId } },
+        }),
+      ),
+    alTerminar: actualizar,
   })
 
   if (carga.isPending) return <p className="text-tenue">Cargando…</p>
@@ -76,23 +121,42 @@ export function PantallaCarga({ cargaId, repetida }: { cargaId: number; repetida
   const detalle = carga.data
   const r = detalle.resumen
   const abierta = r.estado === 'validada'
+  const historico = esHistorico(r.tipo)
+  const creados = Object.entries(detalle.creados)
+
+  const opciones: OpcionDocumento[] = [
+    {
+      texto: 'Confirmar carga',
+      icono: Check,
+      puede: abierta,
+      deshabilitada: r.enCuarentena > 0,
+      ayuda: r.enCuarentena > 0 ? 'Resuelve primero la cuarentena' : undefined,
+      alElegir: () => accion.mutate('confirmar'),
+    },
+    {
+      texto: 'Revalidar',
+      icono: RefreshCw,
+      puede: abierta,
+      soloMenu: true,
+      ayuda: 'Volver a validar con los catálogos y alias de ahora',
+      alElegir: () => accion.mutate('revalidar'),
+    },
+    {
+      texto: 'Revertir',
+      icono: Undo2,
+      peligro: true,
+      puede: r.estado !== 'revertida',
+      alElegir: () => confirmar.abrir('revertir'),
+    },
+  ]
 
   return (
-    <div className="flex max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <Link
-          to="/migracion"
-          className="flex items-center gap-1 text-sm text-tenue hover:text-texto"
-        >
-          <ArrowLeft className="size-4" /> Migración
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">
-            #{r.id} {r.tipoNombre}
-          </h1>
-          <EstadoCarga estado={r.estado} />
-        </div>
-        <p className="text-tenue">
+    <Documento
+      tipo={r.tipoNombre}
+      folio={`#${r.id}`}
+      estado={<EstadoCarga estado={r.estado} />}
+      descripcion={
+        <>
           {r.archivo} · {r.hojas} · subida por {r.usuario} el {formatearFecha(r.creada)} · reglas{' '}
           {r.versionReglas}
           {detalle.confirmadaPor && r.confirmada
@@ -101,118 +165,71 @@ export function PantallaCarga({ cargaId, repetida }: { cargaId: number; repetida
           {detalle.revertidaPor && r.revertida
             ? ` · revertida por ${detalle.revertidaPor} el ${formatearFecha(r.revertida)}`
             : ''}
-        </p>
-        {(r.repetida || repetida) && (
-          <Aviso tipo="exito">Este archivo ya estaba cargado: no se creó otra carga.</Aviso>
-        )}
-      </header>
-
-      <Acciones detalle={detalle} actualizar={actualizar} />
-      <Conciliacion
-        detalle={detalle}
-        alElegirRegla={(regla) => setFiltro({ ...filtro, regla, pagina: 0 })}
-      />
-      {esHistorico(r.tipo) && <Totales cargaId={cargaId} />}
-      <Filas
-        cargaId={cargaId}
-        abierta={abierta}
-        detalle={detalle}
-        filtro={filtro}
-        setFiltro={setFiltro}
-        decidir={(decisiones) => decidir.mutate(decisiones)}
-        ocupado={decidir.isPending}
-        error={decidir.isError ? mensajeDe(decidir.error) : undefined}
-      />
-    </div>
-  )
-}
-
-function Acciones({
-  detalle,
-  actualizar,
-}: {
-  detalle: DetalleCarga
-  actualizar: (d: DetalleCarga) => void
-}) {
-  const r = detalle.resumen
-  const [revertir, setRevertir] = useState(false)
-  const accion = useMutation({
-    mutationFn: async (que: 'revalidar' | 'confirmar' | 'revertir') => {
-      const opciones = { params: { path: { id: r.id } } }
-      switch (que) {
-        case 'revalidar':
-          return exigir(await api.POST('/api/v1/importaciones/{id}/revalidar', opciones))
-        case 'confirmar':
-          return exigir(await api.POST('/api/v1/importaciones/{id}/confirmar', opciones))
-        case 'revertir':
-          return exigir(await api.POST('/api/v1/importaciones/{id}/revertir', opciones))
+        </>
       }
-    },
-    onSuccess: (d) => {
-      setRevertir(false)
-      actualizar(d)
-    },
-  })
-  const creados = Object.entries(detalle.creados)
-
-  return (
-    <Tarjeta className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Resumen detalle={detalle} />
-        <div className="ml-auto flex flex-wrap gap-2">
-          {r.estado === 'validada' && (
-            <>
-              <Boton
-                variante="secundario"
-                disabled={accion.isPending}
-                onClick={() => accion.mutate('revalidar')}
-                title="Volver a validar con los catálogos y alias de ahora"
-              >
-                <RefreshCw className="size-4" /> Revalidar
-              </Boton>
-              <Boton
-                disabled={accion.isPending || r.enCuarentena > 0}
-                onClick={() => accion.mutate('confirmar')}
-                title={r.enCuarentena > 0 ? 'Resuelve primero la cuarentena' : undefined}
-              >
-                Confirmar carga
-              </Boton>
-            </>
+      opciones={opciones}
+      ocupado={accion.isPending || confirmar.ocupado}
+      error={accion.error}
+      etiqueta={`Carga ${r.id}`}
+      pestanas={[
+        {
+          valor: 'renglones',
+          texto: r.enCuarentena > 0 ? `Renglones (${r.enCuarentena} pendientes)` : 'Renglones',
+        },
+        { valor: 'conciliacion', texto: 'Conciliación' },
+        ...(historico ? [{ valor: 'totales' as const, texto: 'Totales' }] : []),
+        { valor: 'historial', texto: 'Historial' },
+      ]}
+      pestana={pestana}
+      alCambiar={setPestana}
+      avisos={
+        <>
+          {(r.repetida || repetida) && (
+            <Aviso tipo="exito">Este archivo ya estaba cargado: no se creó otra carga.</Aviso>
           )}
-          {r.estado !== 'revertida' && !revertir && (
-            <Boton variante="secundario" onClick={() => setRevertir(true)}>
-              Revertir
-            </Boton>
-          )}
-        </div>
-      </div>
-      {revertir && (
-        <div role="alertdialog" aria-label="Revertir carga" className="flex flex-col gap-3">
-          <Aviso>
-            {r.estado === 'confirmada'
-              ? 'Se borra todo lo que creó esta carga y los alias que se decidieron en ella. Si algo ya lo usa, no se borra nada.'
-              : 'La carga se cierra sin escribir nada. El archivo se podrá volver a subir.'}
-          </Aviso>
-          <div className="flex gap-2">
-            <Boton disabled={accion.isPending} onClick={() => accion.mutate('revertir')}>
-              Sí, revertir la carga
-            </Boton>
-            <Boton variante="secundario" onClick={() => setRevertir(false)}>
-              Cancelar
-            </Boton>
-          </div>
-        </div>
+          {confirmar.dialogo}
+          <Tarjeta className="flex flex-col gap-3">
+            <Resumen detalle={detalle} />
+            {creados.length > 0 && (
+              <p className="text-sm text-tenue">
+                Creó:{' '}
+                {creados
+                  .map(([entidad, n]) => `${formatearNumero(n)} ${entidad.replace('_', ' ')}`)
+                  .join(', ')}
+              </p>
+            )}
+          </Tarjeta>
+        </>
+      }
+    >
+      {pestana === 'renglones' && (
+        <Filas
+          cargaId={cargaId}
+          abierta={abierta}
+          detalle={detalle}
+          filtro={filtro}
+          setFiltro={setFiltro}
+          decidir={(decisiones) => decidir.mutate(decisiones)}
+          ocupado={decidir.isPending}
+          error={decidir.isError ? mensajeDe(decidir.error) : undefined}
+        />
       )}
-      {accion.isError && <Aviso>{mensajeDe(accion.error)}</Aviso>}
-      {creados.length > 0 && (
-        <p className="text-sm text-tenue">
-          Creó:{' '}
-          {creados
-            .map(([entidad, n]) => `${formatearNumero(n)} ${entidad.replace('_', ' ')}`)
-            .join(', ')}
-        </p>
+      {pestana === 'conciliacion' && (
+        <Conciliacion
+          detalle={detalle}
+          alElegirRegla={(regla) => {
+            setFiltro({ ...filtro, regla, pagina: 0 })
+            setPestana('renglones')
+          }}
+        />
       )}
-    </Tarjeta>
+      {pestana === 'totales' && historico && <Totales cargaId={cargaId} />}
+      {pestana === 'historial' && (
+        <PanelPestana>
+          <HistorialDocumento entidad="cargas" id={cargaId} valores={{ estado: ESTADOS }} />
+        </PanelPestana>
+      )}
+    </Documento>
   )
 }
 

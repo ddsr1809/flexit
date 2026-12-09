@@ -323,7 +323,10 @@ export const MODULOS: Modulo[] = [
         to: '/pedidos',
         alguno: VER_PEDIDOS,
         claves: ['pedido a proveedor', 'falta comprar', 'órdenes de compra'],
-        hijas: [{ ruta: '/pedidos/$id', texto: 'Pedido' }],
+        hijas: [
+          { ruta: '/pedidos/$id', texto: 'Pedido' },
+          { ruta: '/pedidos/$id/editar', texto: 'Corregir', padre: '/pedidos/$id' },
+        ],
       },
       {
         texto: 'Proveedores',
