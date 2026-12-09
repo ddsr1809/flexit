@@ -7,7 +7,9 @@ destajo. Qué está hecho y qué sigue: `docs/estado.md`.
 - Plan técnico completo (arquitectura, esquema, API, seguridad, CI/CD): https://claude.ai/artifact/6TW8x99G6zW3S4rjgTE6Ke
 - Decisiones: `docs/decisiones/` · Operación: `docs/runbooks/`
 - Interfaz por módulos (I1 a I6): `docs/interfaz/` (inventario de rutas, árbol de navegación, maqueta).
-  Piezas de pantalla en `frontend/src/components/ui/` (I2); muestrario en `/muestrario` con `make front`
+  Piezas de pantalla en `frontend/src/components/ui/` (I2); muestrario en `/muestrario` con `make front`.
+  El menú es el árbol de `frontend/src/components/menu.ts` (I3): una pantalla nueva se agrega ahí
+  con el mismo permiso que su ruta; los e2e navegan con `irA` de `frontend/e2e/apoyo.ts`
 
 ## Stack
 Java 25, Spring Boot 4.1, Spring Modulith 2.1, Maven (wrapper), PostgreSQL 18, Flyway (API, con

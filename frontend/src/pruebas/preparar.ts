@@ -10,3 +10,5 @@ globalThis.ResizeObserver ??= ObservadorDeTamano as unknown as typeof ResizeObse
 Element.prototype.scrollIntoView ??= () => {}
 Element.prototype.hasPointerCapture ??= () => false
 Element.prototype.releasePointerCapture ??= () => {}
+// El enrutador restaura el scroll al navegar; jsdom no lo implementa y lo avisa en cada prueba.
+window.scrollTo = () => {}

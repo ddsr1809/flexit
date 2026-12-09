@@ -18,12 +18,13 @@ export function SegundoFactorPropio({ className }: { className?: string }) {
       <Boton variante="fantasma" className={className} onClick={() => setAbierto(true)}>
         <ShieldCheck className="size-4" /> Segundo factor
       </Boton>
-      {abierto && <Dialogo alCerrar={() => setAbierto(false)} />}
+      {abierto && <DialogoSegundoFactor alCerrar={() => setAbierto(false)} />}
     </>
   )
 }
 
-function Dialogo({ alCerrar }: { alCerrar: () => void }) {
+/** El diálogo solo, para abrirlo desde «Mi cuenta» o Ctrl+K. */
+export function DialogoSegundoFactor({ alCerrar }: { alCerrar: () => void }) {
   const estado = useQuery(consultaSegundoFactor)
   const desactivar = useDesactivarSegundoFactor()
   const [codigo, setCodigo] = useState('')

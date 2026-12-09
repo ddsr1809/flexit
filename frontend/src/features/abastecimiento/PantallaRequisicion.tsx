@@ -4,6 +4,7 @@ import { Ban, Check, CircleSlash, Lock, PackageCheck, Pencil, Send, Truck, X } f
 import { useState } from 'react'
 import { api } from '@/api/cliente'
 import { exigir, mensajeDe } from '@/api/errores'
+import { useNombreFicha } from '@/components/navegacion/ficha'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
@@ -85,6 +86,8 @@ export function PantallaRequisicion({ id }: { id: number }) {
     onSuccess: despues,
   })
 
+  useNombreFicha(consulta.data?.folio)
+
   if (consulta.isError) return <Aviso>{mensajeDe(consulta.error)}</Aviso>
   const r = consulta.data
   if (!r) return <p className="text-tenue">Cargando…</p>
@@ -153,11 +156,6 @@ export function PantallaRequisicion({ id }: { id: number }) {
   return (
     <div className="flex max-w-6xl flex-col gap-6">
       <EncabezadoPagina
-        migas={[
-          { texto: 'Compras' },
-          { texto: 'Requisiciones', to: '/requisiciones' },
-          { texto: r.folio },
-        ]}
         titulo={
           <>
             Requisición <span className="font-mono">{r.folio}</span>
