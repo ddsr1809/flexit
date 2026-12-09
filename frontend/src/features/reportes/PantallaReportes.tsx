@@ -57,7 +57,6 @@ export function PantallaReportes({
   return (
     <div className="flex max-w-7xl flex-col gap-6">
       <EncabezadoPagina
-        migas={[{ texto: 'Reportes' }]}
         titulo="Reportes"
         descripcion="El costo suma el histórico migrado del Excel y lo que ya se captura en el sistema; cada reporte se descarga en Excel."
       />

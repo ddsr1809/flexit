@@ -1,5 +1,5 @@
 import type { Sesion } from '@/sesion/sesion'
-import { menuPara } from './menu'
+import { esApagado, modulosPara, pantallasPara, ubicar } from './menu'
 
 const sesion = (permisos: string[]): Sesion => ({
   usuarioId: 1,
@@ -11,95 +11,248 @@ const sesion = (permisos: string[]): Sesion => ({
   permisos,
 })
 
-describe('menú por permisos', () => {
+/** Permisos de cada rol (Rol.java). */
+const ROL = {
+  almacenista: ['movimiento:capturar', 'existencias:ver', 'estructura:ver-todo'],
+  residente: ['requisicion:crear', 'vale:autorizar', 'existencias:ver', 'costo:ver-propio'],
+  coordinacion: [
+    'requisicion:crear',
+    'documento:autorizar',
+    'vale:autorizar',
+    'existencias:ver',
+    'costo:ver-todo',
+    'presupuesto:editar',
+    'estructura:ver-todo',
+  ],
+  compras: [
+    'pedido:crear',
+    'existencias:ver',
+    'precio:ver',
+    'catalogo:editar',
+    'estructura:ver-todo',
+  ],
+  admin: [
+    'sistema:administrar',
+    'incidente:atender',
+    'usuarios:administrar',
+    'personas:administrar',
+    'existencias:ver',
+    'costo:ver-todo',
+    'presupuesto:editar',
+    'catalogo:editar',
+    'estructura:ver-todo',
+  ],
+}
+
+const pantallas = (permisos: string[]) =>
+  pantallasPara(sesion(permisos)).map((u) => u.pantalla.texto)
+const modulos = (permisos: string[]) => modulosPara(sesion(permisos)).map((m) => m.texto)
+
+describe('árbol del menú por permisos', () => {
+  it('a lo más 8 módulos, nunca vacíos', () => {
+    for (const permisos of Object.values(ROL)) {
+      const visibles = modulosPara(sesion(permisos))
+      expect(visibles.length).toBeLessThanOrEqual(8)
+      for (const m of visibles.filter((m) => !m.hito && m.id !== 'inicio')) {
+        expect(m.elementos.some((e) => !esApagado(e))).toBe(true)
+      }
+    }
+  })
+
+  it('cada rol ve los módulos del árbol (arbol-navegacion.md)', () => {
+    expect(modulos(ROL.almacenista)).toEqual(['Inicio', 'Obra', 'Almacén', 'Compras'])
+    expect(modulos(ROL.residente)).toEqual(['Inicio', 'Obra', 'Almacén', 'Compras', 'Reportes'])
+    expect(modulos(ROL.compras)).toEqual(['Inicio', 'Obra', 'Almacén', 'Compras', 'Reportes'])
+    expect(modulos(ROL.coordinacion)).toEqual([
+      'Inicio',
+      'Obra',
+      'Presupuestos',
+      'Almacén',
+      'Compras',
+      'Reportes',
+    ])
+    expect(modulos(ROL.admin)).toEqual([
+      'Inicio',
+      'Obra',
+      'Presupuestos',
+      'Almacén',
+      'Compras',
+      'Personal',
+      'Reportes',
+      'Administración',
+    ])
+  })
+
+  it('Presupuestos se ve apagado solo para quien edita presupuesto', () => {
+    const presupuestos = modulosPara(sesion(ROL.coordinacion)).find((m) => m.id === 'presupuestos')
+    expect(presupuestos?.hito).toBe('H10–H12')
+    expect(modulos(ROL.compras)).not.toContain('Presupuestos')
+  })
+
   it('el almacenista no ve Usuarios', () => {
-    const textos = menuPara(sesion(['movimiento:capturar', 'existencias:ver'])).map((e) => e.texto)
-    expect(textos).toContain('Existencias')
-    expect(textos).not.toContain('Usuarios')
+    expect(pantallas(ROL.almacenista)).toContain('Existencias')
+    expect(pantallas(ROL.almacenista)).not.toContain('Usuarios')
   })
 
   it('el residente ve Contratos y Materiales, pero no Paquetes ni Catálogos', () => {
-    const textos = menuPara(sesion(['requisicion:crear', 'costo:ver-propio'])).map((e) => e.texto)
+    const textos = pantallas(['requisicion:crear', 'costo:ver-propio'])
     expect(textos).toEqual(expect.arrayContaining(['Contratos', 'Materiales']))
     expect(textos).not.toContain('Paquetes')
-    expect(textos).not.toContain('Catálogos')
+    expect(textos).not.toContain('Catálogos de obra')
   })
 
   it('compras ve Proveedores', () => {
-    const textos = menuPara(sesion(['catalogo:editar', 'estructura:ver-todo'])).map((e) => e.texto)
-    expect(textos).toEqual(expect.arrayContaining(['Proveedores', 'Catálogos', 'Paquetes']))
+    expect(pantallas(['catalogo:editar', 'estructura:ver-todo'])).toEqual(
+      expect.arrayContaining(['Proveedores', 'Catálogos de obra', 'Paquetes']),
+    )
   })
 
   it('el almacén ve existencias, documentos, préstamos y conteo; no autorizaciones ni cierre', () => {
-    const textos = menuPara(sesion(['movimiento:capturar', 'existencias:ver'])).map((e) => e.texto)
+    const textos = pantallas(['movimiento:capturar', 'existencias:ver'])
     expect(textos).toEqual(
-      expect.arrayContaining(['Existencias', 'Documentos', 'Préstamos', 'Conteo físico']),
+      expect.arrayContaining(['Existencias', 'Buscar documentos', 'Préstamos', 'Conteos']),
     )
-    expect(textos).not.toContain('Autorizaciones')
+    expect(textos).not.toContain('Por autorizar')
     expect(textos).not.toContain('Cierre de mes')
   })
 
-  it('el residente y coordinación ven la bandeja de autorizaciones', () => {
-    const residente = menuPara(sesion(['vale:autorizar', 'existencias:ver'])).map((e) => e.texto)
-    expect(residente).toContain('Autorizaciones')
-    const coordinacion = menuPara(sesion(['documento:autorizar'])).map((e) => e.texto)
-    expect(coordinacion).toContain('Autorizaciones')
-  })
-
-  it('administración ve Usuarios', () => {
-    const textos = menuPara(sesion(['usuarios:administrar'])).map((e) => e.texto)
-    expect(textos).toContain('Usuarios')
-  })
-
-  it('la migración y las personas son solo de administración', () => {
-    const admin = menuPara(sesion(['sistema:administrar', 'personas:administrar'])).map(
-      (e) => e.texto,
+  it('solo quien captura ve «Nuevo documento», con un tipo por renglón', () => {
+    const almacen = pantallasPara(sesion(ROL.almacenista)).filter(
+      (u) => u.seccion?.texto === 'Nuevo documento',
     )
-    expect(admin).toEqual(expect.arrayContaining(['Migración', 'Personas']))
-    const compras = menuPara(sesion(['catalogo:editar', 'estructura:ver-todo'])).map((e) => e.texto)
-    expect(compras).not.toContain('Migración')
-    expect(compras).not.toContain('Personas')
+    expect(almacen.map((u) => u.pantalla.texto)).toEqual(
+      expect.arrayContaining(['Vale de salida', 'Recepción de compra', 'Merma']),
+    )
+    expect(almacen.every((u) => u.pantalla.params?.tipo)).toBe(true)
+    expect(pantallas(ROL.residente)).not.toContain('Vale de salida')
+  })
+
+  it('el residente y coordinación ven la bandeja de autorizaciones', () => {
+    expect(pantallas(['vale:autorizar', 'existencias:ver'])).toContain('Por autorizar')
+    expect(pantallas(['documento:autorizar'])).toContain('Por autorizar')
+  })
+
+  it('la migración y los empleados son solo de administración', () => {
+    expect(pantallas(['sistema:administrar', 'personas:administrar'])).toEqual(
+      expect.arrayContaining(['Cargas', 'Alias', 'Empleados']),
+    )
+    const compras = pantallas(['catalogo:editar', 'estructura:ver-todo'])
+    expect(compras).not.toContain('Cargas')
+    expect(compras).not.toContain('Empleados')
   })
 
   it('abastecimiento: el residente pide, compras pide al proveedor y el almacén recibe', () => {
-    const residente = menuPara(sesion(['requisicion:crear', 'vale:autorizar'])).map((e) => e.texto)
-    expect(residente).toContain('Requisiciones')
+    const residente = pantallas(['requisicion:crear', 'vale:autorizar'])
+    expect(residente).toEqual(expect.arrayContaining(['Buscar requisiciones', 'Nueva requisición']))
     expect(residente).not.toContain('Pedidos')
-    const compras = menuPara(sesion(['pedido:crear', 'precio:ver'])).map((e) => e.texto)
-    expect(compras).toEqual(expect.arrayContaining(['Requisiciones', 'Pedidos', 'Reportes']))
-    const almacen = menuPara(sesion(['movimiento:capturar', 'existencias:ver'])).map((e) => e.texto)
-    expect(almacen).toEqual(expect.arrayContaining(['Requisiciones', 'Pedidos']))
-    expect(almacen).not.toContain('Reportes')
+    const compras = pantallas(['pedido:crear', 'precio:ver'])
+    expect(compras).toEqual(expect.arrayContaining(['Buscar requisiciones', 'Pedidos']))
+    expect(compras).not.toContain('Nueva requisición')
+    expect(modulos(['pedido:crear', 'precio:ver'])).toContain('Reportes')
+    const almacen = pantallas(['movimiento:capturar', 'existencias:ver'])
+    expect(almacen).toEqual(expect.arrayContaining(['Buscar requisiciones', 'Pedidos']))
+    expect(modulos(['movimiento:capturar', 'existencias:ver'])).not.toContain('Reportes')
   })
 
-  it('los reportes los ve quien ve costos', () => {
-    const coordinacion = menuPara(sesion(['costo:ver-todo'])).map((e) => e.texto)
-    expect(coordinacion).toContain('Reportes')
-    const residente = menuPara(sesion(['costo:ver-propio'])).map((e) => e.texto)
-    expect(residente).toContain('Reportes')
+  it('administración no ve Requisiciones con los permisos de hoy', () => {
+    expect(pantallas(ROL.admin)).not.toContain('Buscar requisiciones')
+    expect(pantallas(ROL.admin)).toContain('Pedidos')
   })
 
-  it('ya no hay pantallas deshabilitadas de H6', () => {
-    const todas = menuPara(sesion(['requisicion:crear', 'pedido:crear']))
-    expect(todas.filter((e) => e.hito === 'H6')).toHaveLength(0)
-  })
-
-  it('la apertura del corte la ven almacén, coordinación y administración, no compras', () => {
-    expect(menuPara(sesion(['movimiento:capturar'])).map((e) => e.texto)).toContain('Apertura')
-    expect(menuPara(sesion(['documento:autorizar'])).map((e) => e.texto)).toContain('Apertura')
-    expect(
-      menuPara(sesion(['existencias:ver', 'sistema:administrar'])).map((e) => e.texto),
-    ).toContain('Apertura')
-    expect(menuPara(sesion(['pedido:crear', 'catalogo:editar'])).map((e) => e.texto)).not.toContain(
-      'Apertura',
+  it('las vistas de Reportes siguen los mismos permisos que sus pestañas', () => {
+    expect(pantallas(['costo:ver-propio'])).toEqual(
+      expect.arrayContaining(['Por contrato', 'Costo agrupado', 'Avisos de presupuesto']),
     )
+    expect(pantallas(['costo:ver-propio'])).not.toContain('Valor del inventario')
+    const compras = pantallas(['pedido:crear', 'precio:ver'])
+    expect(compras).toEqual(
+      expect.arrayContaining(['Requisición vs surtido', 'Valor del inventario']),
+    )
+    expect(compras).not.toContain('Por contrato')
   })
 
-  it('todos ven Incidentes; Estabilización solo quien ve todo el costo o administra', () => {
-    const almacen = menuPara(sesion(['movimiento:capturar', 'existencias:ver'])).map((e) => e.texto)
-    expect(almacen).toContain('Incidentes')
+  it('la apertura la ven almacén, coordinación y administración, no compras', () => {
+    expect(pantallas(['movimiento:capturar'])).toContain('Apertura')
+    expect(pantallas(['documento:autorizar'])).toContain('Apertura')
+    expect(pantallas(['existencias:ver', 'sistema:administrar'])).toContain('Apertura')
+    expect(pantallas(['pedido:crear', 'catalogo:editar'])).not.toContain('Apertura')
+  })
+
+  it('todos ven Mis reportes; Incidentes y Estabilización, solo quien atiende o ve todo', () => {
+    const almacen = pantallas(ROL.almacenista)
+    expect(almacen).toContain('Mis reportes')
+    expect(almacen).not.toContain('Incidentes')
     expect(almacen).not.toContain('Estabilización')
-    const direccion = menuPara(sesion(['costo:ver-todo'])).map((e) => e.texto)
-    expect(direccion).toEqual(expect.arrayContaining(['Incidentes', 'Estabilización']))
+    expect(pantallas(ROL.admin)).toEqual(expect.arrayContaining(['Incidentes', 'Estabilización']))
+    expect(pantallas(['costo:ver-todo'])).toContain('Estabilización')
+  })
+})
+
+describe('dónde estoy: módulo y migas', () => {
+  const admin = sesion(ROL.admin)
+  const coordinacion = sesion(ROL.coordinacion)
+  const textos = (u: ReturnType<typeof ubicar>) => u?.migas.map((m) => m.texto)
+
+  it('una pantalla suelta y una dentro de una sección', () => {
+    expect(textos(ubicar(admin, '/existencias'))).toEqual(['Almacén', 'Existencias'])
+    expect(textos(ubicar(admin, '/migracion/alias'))).toEqual([
+      'Administración',
+      'Migración',
+      'Alias',
+    ])
+    expect(ubicar(admin, '/migracion/alias')?.enFicha).toBe(false)
+  })
+
+  it('la ficha cuelga de su búsqueda, que lleva liga', () => {
+    const u = ubicar(admin, '/migracion/12')
+    expect(u?.modulo.id).toBe('administracion')
+    expect(u?.enFicha).toBe(true)
+    expect(u?.migas).toEqual([
+      { texto: 'Administración' },
+      { texto: 'Migración' },
+      { texto: 'Cargas', to: '/migracion', params: undefined, search: undefined },
+      { texto: 'Carga', ficha: true },
+    ])
+  })
+
+  it('«nueva» no se confunde con una ficha, y corregir cuelga de la ficha', () => {
+    expect(textos(ubicar(coordinacion, '/requisiciones/nueva'))).toEqual([
+      'Compras',
+      'Requisiciones',
+      'Nueva requisición',
+    ])
+    const corregir = ubicar(coordinacion, '/requisiciones/42/editar')
+    expect(corregir?.migas.slice(-2)).toEqual([
+      { texto: 'Requisición', to: '/requisiciones/$id', params: { id: '42' }, ficha: true },
+      { texto: 'Corregir', ficha: false },
+    ])
+  })
+
+  it('un documento nuevo por tipo va a su renglón de «Nuevo documento»', () => {
+    const u = ubicar(sesion(ROL.almacenista), '/movimientos/nuevo/salida')
+    expect(textos(u)).toEqual(['Almacén', 'Nuevo documento', 'Vale de salida'])
+  })
+
+  it('las vistas de Reportes por ?vista=, y sin ella la primera que puede ver', () => {
+    expect(textos(ubicar(admin, '/reportes', { vista: 'avisos' }))).toEqual([
+      'Reportes',
+      'Avisos de presupuesto',
+    ])
+    expect(textos(ubicar(admin, '/reportes'))).toEqual(['Reportes', 'Por contrato'])
+    const compras = sesion(ROL.compras)
+    expect(textos(ubicar(compras, '/reportes'))).toEqual(['Reportes', 'Requisición vs surtido'])
+  })
+
+  it('incidentes: en Administración para quien atiende, en Mi cuenta para los demás', () => {
+    expect(ubicar(admin, '/incidentes')?.modulo.id).toBe('administracion')
+    expect(textos(ubicar(sesion(ROL.almacenista), '/incidentes'))).toEqual([
+      'Mi cuenta',
+      'Mis reportes',
+    ])
+  })
+
+  it('sin permiso para la pantalla, o en Inicio, no hay ubicación', () => {
+    expect(ubicar(sesion(ROL.almacenista), '/usuarios')).toBeNull()
+    expect(ubicar(admin, '/')).toBeNull()
   })
 })

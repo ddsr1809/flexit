@@ -1,19 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { entrar, irA } from './apoyo'
 
 // Demo de H2 de punta a punta: administración da de alta un contrato con 3 lotes y 5 materiales
 // a mano, y encuentra un material por nombre parcial. Corre contra la app completa (CI).
-const ADMIN = { usuario: 'admin', contrasena: 'admin-e2e-2026' }
-
-async function entrar(page: Page) {
-  await page.goto('/')
-  await page.getByLabel('Usuario').fill(ADMIN.usuario)
-  await page.getByLabel('Contraseña').fill(ADMIN.contrasena)
-  await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('heading', { name: /Hola/ })).toBeVisible()
-}
-
-const ir = (page: Page, texto: string) =>
-  page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: texto }).click()
 
 test('administración captura un contrato con 3 lotes y 5 materiales', async ({ page }) => {
   const n = String(Date.now()).slice(-7)
@@ -25,7 +14,7 @@ test('administración captura un contrato con 3 lotes y 5 materiales', async ({ 
   await entrar(page)
 
   // Catálogos: cliente, frente y prototipo
-  await ir(page, 'Catálogos')
+  await irA(page, 'Obra', 'Catálogos de obra')
   await page.getByLabel('Nombre', { exact: true }).fill(cliente)
   await page.getByRole('button', { name: 'Dar de alta' }).click()
   await expect(page.getByRole('status')).toHaveText('Alta guardada.')
@@ -44,7 +33,7 @@ test('administración captura un contrato con 3 lotes y 5 materiales', async ({ 
   await expect(page.getByRole('cell', { name: prototipo, exact: true })).toBeVisible()
 
   // Contrato: el código se escribe con "/" y se guarda con "-"
-  await ir(page, 'Contratos')
+  await irA(page, 'Obra', 'Contratos')
   await page.getByLabel('Cliente').selectOption({ label: cliente })
   await page.getByLabel('Frente').selectOption({ label: `Frente ${n}` })
   await page
@@ -69,7 +58,7 @@ test('administración captura un contrato con 3 lotes y 5 materiales', async ({ 
   }
 
   // Cinco materiales y búsqueda por nombre parcial
-  await ir(page, 'Materiales')
+  await irA(page, 'Almacén', 'Materiales')
   const materiales = [
     `Cemento gris ${n}`,
     `Adeblock ${n}`,
@@ -83,7 +72,7 @@ test('administración captura un contrato con 3 lotes y 5 materiales', async ({ 
     await page.getByRole('button', { name: 'Dar de alta' }).click()
     await expect(page.getByRole('status')).toContainText(nombre)
   }
-  await page.getByLabel('Buscar').fill(`cement GRIS ${n}`)
+  await page.getByLabel('Buscar', { exact: true }).fill(`cement GRIS ${n}`)
   await expect(page.getByRole('cell', { name: `Cemento gris ${n}`, exact: true })).toBeVisible()
   await expect(page.getByRole('cell', { name: `Lavamanos ${n}` })).toHaveCount(0)
 })

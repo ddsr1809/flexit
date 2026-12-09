@@ -4,6 +4,12 @@
 maqueta (`prueba-maqueta.md`). Lo que cambie en esa revisión se anota al final, en «Cambios
 acordados», y este archivo pasa a «Aprobado» con la fecha.
 
+**Ya está en el código (I3)**, en `frontend/src/components/menu.ts`, con estas opciones por
+omisión mientras se aprueba: Materiales y Cierre de mes en Almacén, Empleados en `/personas`,
+«Nuevo documento» como sección del Almacén (un renglón por tipo) y solo las rutas que ya existen
+(las marcadas «(nueva)» llegan en I4). Un cambio del árbol se hace en `menu.ts` y en `irA` de los
+e2e.
+
 ## Reglas
 
 1. **Dos niveles visibles**: una columna de módulos y un panel con las pantallas del módulo abierto.
