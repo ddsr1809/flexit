@@ -118,4 +118,28 @@ describe('detalle de requisición', () => {
     const cantidades = screen.getAllByLabelText(/Cantidad \(SAC\)/)
     expect(cantidades.map((c) => (c as HTMLInputElement).value)).toEqual(['6', '4'])
   })
+
+  it('una sola acción principal; las demás en «Más acciones» y cerrar pide motivo', async () => {
+    const user = userEvent.setup()
+    montar()
+    expect(await screen.findByRole('navigation', { name: 'Migas' })).toHaveTextContent('Compras')
+    // Surtir es la principal; Apartar y Cerrar no están como botones sueltos.
+    expect(screen.queryByRole('button', { name: /Apartar/ })).not.toBeInTheDocument()
+    const mas = screen.getByRole('button', { name: /Más acciones/ })
+    await user.click(mas)
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
+      'Apartar lo que llegó',
+      'Cerrar',
+    ])
+
+    await user.click(screen.getByRole('menuitem', { name: 'Cerrar' }))
+    const dialogo = await screen.findByRole('alertdialog', { name: 'Cerrar la requisición' })
+    expect(dialogo).toHaveAccessibleDescription('Lo apartado se libera.')
+    expect(screen.getByLabelText('¿Por qué se cierra?')).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Cerrar la requisición' })).toBeDisabled()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(mas).toHaveFocus()
+  })
 })

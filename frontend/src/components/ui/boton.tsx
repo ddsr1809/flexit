@@ -10,6 +10,7 @@ const variantes = cva(
         principal: 'bg-marca text-white hover:bg-marca-claro',
         secundario: 'border border-borde bg-white text-texto hover:bg-fondo',
         fantasma: 'text-tenue hover:bg-fondo hover:text-texto',
+        peligro: 'bg-peligro text-white hover:bg-peligro/90 focus-visible:outline-peligro',
       },
     },
     defaultVariants: { variante: 'principal' },
