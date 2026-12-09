@@ -2,6 +2,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { api } from '@/api/cliente'
 import { exigir } from '@/api/errores'
 import type { components } from '@/api/esquema'
+import { ESTADOS } from './estados'
 import { TIPOS } from './tipos'
 
 export type Almacen = components['schemas']['Almacen']
@@ -31,13 +32,7 @@ export { TIPOS, type InfoTipo } from './tipos'
 
 export const nombreTipo = (tipo: string) => TIPOS[tipo]?.nombre ?? tipo
 
-export const ESTADOS: Record<string, string> = {
-  borrador: 'Borrador',
-  pendiente: 'Por autorizar',
-  autorizado: 'Autorizado',
-  aplicado: 'Aplicado',
-  cancelado: 'Cancelado',
-}
+export { ESTADOS } from './estados'
 
 export const nombreEstado = (estado: string) => ESTADOS[estado] ?? estado
 
@@ -63,6 +58,15 @@ export function formatearDia(valor: string | null | undefined): string {
   if (!valor) return '—'
   const [anio, mes, dia] = valor.split('-')
   return `${dia}/${mes}/${anio}`
+}
+
+/** Filtros de la búsqueda de documentos, en la dirección (`/movimientos?estado=autorizado`). */
+export interface BusquedaMovimientos {
+  tipo?: string
+  estado?: string
+  almacen?: number
+  folio?: string
+  pagina?: number
 }
 
 export interface FiltroMovimientos {

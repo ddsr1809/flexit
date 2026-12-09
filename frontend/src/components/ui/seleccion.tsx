@@ -28,7 +28,7 @@ export function Seleccion({ etiqueta, opciones, vacio, error, className, id, ...
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${idCampo}-error` : undefined}
         className={cn(
-          'min-h-11 w-full min-w-0 rounded-md border border-borde bg-white px-3 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20',
+          'min-h-11 w-full min-w-0 rounded-md border border-borde-campo bg-white px-3 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20',
           error && 'border-peligro',
           className,
         )}

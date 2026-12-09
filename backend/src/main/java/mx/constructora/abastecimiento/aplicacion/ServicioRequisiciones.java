@@ -600,6 +600,35 @@ public class ServicioRequisiciones {
   }
 
   /**
+   * Cuántas requisiciones en borrador capturó el usuario en curso: las que no ha enviado y las que
+   * le regresaron con una nota (I6, «Mis pendientes»).
+   */
+  @PreAuthorize(CREAR_REQUISICION)
+  @Transactional(readOnly = true)
+  public int borradoresPropios() {
+    List<FilaResumen> borradores =
+        repositorio.buscar(
+            empresa(),
+            List.of("borrador"),
+            null,
+            null,
+            null,
+            null,
+            alcance(),
+            null,
+            PAGINA_MAXIMA,
+            0);
+    long yo = usuario();
+    int cuantos = 0;
+    for (FilaResumen borrador : borradores) {
+      if (borrador.usuarioCaptura() == yo) {
+        cuantos++;
+      }
+    }
+    return cuantos;
+  }
+
+  /**
    * Renglones de requisiciones autorizadas o cerradas del periodo contra lo surtido (reporte
    * "requisición contra surtido"). Sin revisar permisos: lo llama {@code AbastecimientoApi}.
    */

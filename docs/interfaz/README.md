@@ -10,6 +10,7 @@ decide y lo que usa el código.
 | `arbol-navegacion.md` | Módulos, secciones y pantallas; qué ve cada rol | Propuesta, por aprobar (issue 100); ya implementada en I3 |
 | `maqueta/index.html` | Maqueta navegable: marco, buscar empleados, alta, ficha y requisición por estado | Lista para probar (issue 101); también en https://claude.ai/artifact/1KuijnxdCRaR73nCo8nnwM |
 | `prueba-maqueta.md` | Guion de la prueba con almacenista, residente y administración | Por hacer las sesiones (issue 101) |
+| `guia.md` | Guía de interfaz: cómo se hace una pantalla nueva (H10 a H17), con la lista de accesibilidad | Hecho (issue 130); la decisión, en ADR-017 |
 
 ## Piezas de interfaz (I2)
 
@@ -81,6 +82,26 @@ carga de migración. Sus piezas están en `frontend/src/components/documento/`.
   (`pasoInicial`); la pestaña inicial de cualquier documento se pasa a
   `usePestanaEnUrl(pestanas, predeterminada)`.
 
+## Inicio por rol y pulido (I6)
+
+- **«Mis pendientes»** (`features/inicio/`): `GET /api/v1/pendientes` regresa, por clave, cuánto
+  le toca a la persona; cada módulo lo cuenta con un bean `FuentePendientes` y las mismas
+  consultas de sus bandejas. `PENDIENTES` (`pendientes.ts`) dice el texto, el orden y a qué
+  búsqueda filtrada lleva cada clave; una clave que no esté ahí no se muestra. El total se ve
+  sobre «Inicio» en la columna, y cualquier cambio guardado lo vuelve a contar (`main.tsx`).
+- **«Nuevo…»:** las pantallas del árbol con `nuevo: true` que la persona puede abrir.
+- **Recientes** (`navegacion/recientes.ts`): las últimas 6 pantallas, por usuario y en el
+  navegador; la misma ruta con otros filtros cuenta una vez. Las guarda el marco, que también pone
+  el título de la pestaña.
+- **Atajos** (`navegacion/atajos.ts`): N (el alta de la sección de la búsqueda, o Ctrl+K con
+  «nuevo»), / (el filtro de la búsqueda, o Ctrl+K), ? (la lista, también en «Mi cuenta») y Esc. No
+  cuentan mientras se escribe ni con un diálogo o menú abierto.
+- **Filtros en la dirección** también en Documentos, Requisiciones y Pedidos; `Paginacion` para el
+  pie de las tablas. «Falta comprar» pasó a `/pedidos/faltantes`.
+- **Accesibilidad:** «Saltar al contenido», foco visible por omisión, sin animaciones para quien
+  las desactivó, orilla de campos `borde-campo` (3.3:1) y verde de éxito más oscuro (5.1:1). En
+  tablet, menús y panel de 48 px con el dedo.
+
 ## Hitos
 
 | Hito | Qué entrega | Issues |
@@ -90,9 +111,11 @@ carga de migración. Sus piezas están en `frontend/src/components/documento/`.
 | I3 · Navegación por módulos | `menu.ts` como árbol, columna de módulos y panel, migas, Ctrl+K, helper e2e `irA` | 108–112 |
 | I4 · Catálogos separados | Buscar, alta, ficha y editar en 7 catálogos; `POST /api/v1/personas`; historial | 113–119 |
 | I5 · Documentos por estado | Acción principal según estado, «Más acciones», pestañas, captura con barra fija | 120–125 |
-| I6 · Inicio por rol y pulido | Mis pendientes, accesos, atajos, tablet, accesibilidad, guía y ADR-017 | 126–130 |
+| I6 · Inicio por rol y pulido | Mis pendientes, accesos, atajos, tablet, accesibilidad, guía y ADR-017 (hecho) | 126–130 |
 
 ## Reglas para todas las pantallas nuevas
+
+La versión completa, con la lista de accesibilidad, está en `guia.md`.
 
 1. Una pantalla, una tarea: buscar, dar de alta, ver la ficha y editar son rutas distintas.
 2. Una acción principal visible; lo demás en «Más acciones». Lo peligroso al final y con

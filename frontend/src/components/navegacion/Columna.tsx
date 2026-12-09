@@ -13,7 +13,8 @@ const MiCuenta = lazy(() => import('./MiCuenta').then((m) => ({ default: m.MiCue
 
 /**
  * Columna angosta de módulos. Elegir un módulo abre su panel (no cambia de pantalla); Inicio sí
- * lleva al inicio. Los módulos de hitos siguientes se ven apagados. Al pie, «Mi cuenta».
+ * lleva al inicio, con cuántos pendientes tiene la persona (I6). Los módulos de hitos siguientes se
+ * ven apagados. Al pie, «Mi cuenta».
  */
 export function ColumnaModulos({
   modulos,
@@ -24,6 +25,7 @@ export function ColumnaModulos({
   alElegir,
   alInicio,
   alCuenta,
+  pendientes = 0,
 }: {
   modulos: Modulo[]
   /** El módulo cuyo panel se ve (o se vería si no estuviera plegado). */
@@ -35,6 +37,8 @@ export function ColumnaModulos({
   alElegir: (id: string) => void
   alInicio?: () => void
   alCuenta: (accion: AccionCuenta) => void
+  /** Total de «Mis pendientes»: se ve sobre Inicio. */
+  pendientes?: number
 }) {
   return (
     <div className="flex w-[92px] flex-none flex-col gap-0.5 overflow-y-auto bg-marca px-1 py-2 text-white">
@@ -48,10 +52,18 @@ export function ColumnaModulos({
                 to="/"
                 onClick={alInicio}
                 activeOptions={{ exact: true }}
-                className={cn(BOTON_MODULO, 'data-[status=active]:bg-white/20')}
+                className={cn(BOTON_MODULO, 'relative data-[status=active]:bg-white/20')}
               >
                 <Icono aria-hidden className="size-[22px]" />
                 {m.texto}
+                {pendientes > 0 && (
+                  <span className="absolute top-1 right-3 min-w-5 rounded-full bg-acento px-1 text-[11px] leading-5 font-semibold text-marca">
+                    <span aria-hidden>{pendientes > 99 ? '99+' : pendientes}</span>
+                    <span className="sr-only">
+                      , {pendientes} {pendientes === 1 ? 'pendiente' : 'pendientes'}
+                    </span>
+                  </span>
+                )}
               </Link>
             )
           if (m.hito)

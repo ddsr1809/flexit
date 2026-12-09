@@ -38,12 +38,18 @@ test('los reportes se ven y se descargan en Excel', async ({ page }) => {
 
 test('administración ve los pedidos pero no arma pedidos', async ({ page }) => {
   await entrar(page)
-  await irA(page, 'Compras', 'Pedidos')
+  await irA(page, 'Compras', 'Buscar pedidos')
   await expect(page.getByRole('heading', { name: 'Pedidos a proveedor' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Armar pedido' })).toHaveCount(0)
+  // I6: «Falta comprar» es otra pantalla, solo de compras.
+  await page.goto('/pedidos/faltantes')
   await expect(page.getByRole('heading', { name: 'Falta comprar' })).toHaveCount(0)
   // Con los permisos de hoy, administración no ve requisiciones.
   await abrirMenu(page)
   await expect(page.getByRole('navigation', { name: 'Pantallas de Compras' })).not.toContainText(
     'Requisiciones',
+  )
+  await expect(page.getByRole('navigation', { name: 'Pantallas de Compras' })).not.toContainText(
+    'Falta comprar',
   )
 })

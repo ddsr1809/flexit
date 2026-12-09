@@ -9,8 +9,10 @@ import {
 } from '@tanstack/react-router'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { Pendiente } from '@/features/inicio/pendientes'
 import { consultaSesion, type Sesion } from '@/sesion/sesion'
 import { Marco } from './Marco'
+import { leerRecientes } from './navegacion/recientes'
 import { useNombreFicha } from './navegacion/ficha'
 
 const ALMACENISTA = ['movimiento:capturar', 'existencias:ver', 'estructura:ver-todo']
@@ -44,7 +46,7 @@ function Requisicion() {
   return <h1>La requisición</h1>
 }
 
-function montar(permisos: string[], direccion = '/') {
+function montar(permisos: string[], direccion = '/', pendientes: Pendiente[] = []) {
   const sesion: Sesion = {
     usuarioId: 1,
     usuario: 'ana',
@@ -56,6 +58,7 @@ function montar(permisos: string[], direccion = '/') {
   }
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   cliente.setQueryData(consultaSesion.queryKey, sesion)
+  cliente.setQueryData(['pendientes'], pendientes)
   const raiz = createRootRoute()
   const marco = createRoute({ getParentRoute: () => raiz, id: 'marco', component: Marco })
   const requisicion = createRoute({
@@ -233,5 +236,69 @@ describe('marco con módulos (I3)', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual(['Mi cuenta', 'Mis reportes'])
+  })
+})
+
+describe('atajos, pendientes y recientes (I6)', () => {
+  it('Inicio avisa cuántos pendientes hay (solo los que sabe mostrar)', async () => {
+    montar(ALMACENISTA, '/existencias', [
+      { clave: 'documentos-por-aplicar', cuantos: 3, hayMas: false },
+      { clave: 'conteos-abiertos', cuantos: 1, hayMas: false },
+      { clave: 'algo-nuevo-del-backend', cuantos: 9, hayMas: false },
+    ])
+    expect(
+      await within(await screen.findByRole('navigation', { name: 'Módulos' })).findByRole('link', {
+        name: /^Inicio\s*, 4 pendientes$/,
+      }),
+    ).toHaveAttribute('href', '/')
+  })
+
+  it('N en una búsqueda lleva al alta de su sección', async () => {
+    const { usuario, router } = montar(COORDINACION, '/requisiciones')
+    await screen.findByRole('heading', { name: 'Pantalla /requisiciones' })
+    await usuario.keyboard('n')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/requisiciones/nueva'))
+  })
+
+  it('N donde no hay alta abre Ctrl+K con lo que se puede dar de alta', async () => {
+    const { usuario } = montar(ALMACENISTA, '/existencias')
+    await screen.findByRole('heading', { name: 'Pantalla /existencias' })
+    await usuario.keyboard('n')
+    expect(await screen.findByRole('combobox')).toHaveValue('nuevo')
+    expect(screen.getByRole('option', { name: /Vale de salida/ })).toBeVisible()
+    expect(screen.queryByRole('option', { name: /Existencias/ })).toBeNull()
+  })
+
+  it('/ sin campo de búsqueda abre Ctrl+K; ? muestra los atajos y Esc los cierra', async () => {
+    const { usuario } = montar(ALMACENISTA, '/existencias')
+    await screen.findByRole('heading', { name: 'Pantalla /existencias' })
+    await usuario.keyboard('/')
+    expect(await screen.findByRole('combobox')).toHaveFocus()
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+
+    await usuario.keyboard('?')
+    const atajos = await screen.findByRole('dialog', { name: 'Atajos de teclado' })
+    expect(within(atajos).getByText('Ir al campo de búsqueda de la pantalla')).toBeVisible()
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('la pestaña lleva el nombre de la pantalla y la ficha queda en recientes con su folio', async () => {
+    montar(COORDINACION, '/requisiciones/42')
+    await screen.findByRole('heading', { name: 'La requisición' })
+    await waitFor(() => expect(document.title).toBe('REQ-2027-000042 · Sistema para constructora'))
+    expect(leerRecientes(1)[0]).toEqual({
+      href: '/requisiciones/42',
+      texto: 'REQ-2027-000042',
+      contexto: 'Compras › Requisiciones › Buscar requisiciones',
+    })
+  })
+
+  it('«Saltar al contenido» lleva el foco al contenido', async () => {
+    const { usuario } = montar(ALMACENISTA, '/existencias')
+    await screen.findByRole('heading', { name: 'Pantalla /existencias' })
+    await usuario.click(screen.getByRole('link', { name: 'Saltar al contenido' }))
+    expect(screen.getByRole('main')).toHaveFocus()
   })
 })

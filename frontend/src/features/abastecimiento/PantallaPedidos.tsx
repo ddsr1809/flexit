@@ -1,260 +1,96 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, ShoppingCart } from 'lucide-react'
-import { useState } from 'react'
-import { api } from '@/api/cliente'
-import { exigir, mensajeDe } from '@/api/errores'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { ShoppingCart } from 'lucide-react'
+import { mensajeDe } from '@/api/errores'
+import { useFiltrosEnUrl, useTextoEnUrl } from '@/components/catalogo/navegacion'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
-import { Boton } from '@/components/ui/boton'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
 import { Campo } from '@/components/ui/campo'
-import { Insignia } from '@/components/ui/insignia'
+import { EncabezadoPagina } from '@/components/ui/encabezado'
+import { EnlaceBoton } from '@/components/ui/enlace-boton'
+import { Paginacion } from '@/components/ui/paginacion'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { consultasCatalogo } from '@/features/catalogo/consultas'
-import { consultasInventario, formatearDia } from '@/features/inventario/consultas'
-import { useDiferido } from '@/lib/diferido'
-import { formatearMoneda, formatearNumero } from '@/lib/formato'
+import { formatearDia } from '@/features/inventario/consultas'
+import { formatearMoneda } from '@/lib/formato'
 import { PERMISOS, puede, useSesion } from '@/sesion/sesion'
-import { armarPedido } from './calculos'
 import { EstadoPedido } from './Comunes'
 import {
   consultasAbastecimiento,
   ESTADOS_PEDIDO,
   TAMANO_PAGINA,
-  type DatosPedido,
-  type GrupoFaltantes,
+  type BusquedaPedidos,
 } from './consultas'
-import { EditorPedido, type PedidoInicial } from './EditorPedido'
 
-/** Compras: lo que falta comprar por proveedor sugerido, y los pedidos hechos. */
-export function PantallaPedidos() {
+/**
+ * Buscar pedidos a proveedor (I6: «Falta comprar» es otra pantalla). Los filtros viven en la
+ * dirección: «Mis pendientes» lleva aquí con el estado puesto (`?estado=enviado`).
+ */
+export function PantallaPedidos({ filtros }: { filtros: BusquedaPedidos }) {
   const sesion = useSesion()
   const compra = puede(sesion, PERMISOS.pedidoCrear)
-  return (
-    <div className="flex max-w-6xl flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Pedidos a proveedor</h1>
-        <p className="text-tenue">
-          Los faltantes salen de las requisiciones autorizadas que el almacén no cubre. Al recibir
-          contra el pedido, lo que llega se aparta para la requisición más urgente.
-        </p>
-      </header>
-      {compra && <Faltantes />}
-      <ListaPedidos />
-    </div>
+  const filtrar = useFiltrosEnUrl<BusquedaPedidos>()
+  // Cambiar un filtro regresa a la primera página.
+  const [folio, escribirFolio] = useTextoEnUrl(filtros.folio, (f) =>
+    filtrar({ folio: f, pagina: undefined }),
   )
-}
-
-function Faltantes() {
-  const cliente = useQueryClient()
-  const navegar = useNavigate()
-  const [almacen, setAlmacen] = useState('')
-  const almacenes = useQuery(consultasInventario.almacenes)
-  const grupos = useQuery(
-    consultasAbastecimiento.faltantes(undefined, almacen ? Number(almacen) : undefined),
-  )
-  const [elegidos, setElegidos] = useState<Set<number>>(new Set())
-  const [armando, setArmando] = useState<{ grupo: GrupoFaltantes; inicial: PedidoInicial }>()
-  const [aviso, setAviso] = useState<string>()
-
-  const crear = useMutation({
-    mutationFn: async (datos: DatosPedido) =>
-      exigir(await api.POST('/api/v1/pedidos', { body: datos })),
-    onSuccess: (p) => {
-      void cliente.invalidateQueries({ queryKey: ['faltantes'] })
-      void cliente.invalidateQueries({ queryKey: ['pedidos'] })
-      void cliente.invalidateQueries({ queryKey: ['requisiciones'] })
-      void navegar({ to: '/pedidos/$id', params: { id: String(p.id) } })
-    },
-  })
-
-  const armar = (grupo: GrupoFaltantes) => {
-    const deEste = grupo.faltantes.filter((f) => elegidos.has(f.requisicionLineaId))
-    const lista = deEste.length > 0 ? deEste : grupo.faltantes
-    const almacenesElegidos = new Set(lista.map((f) => f.almacenId))
-    if (almacenesElegidos.size > 1) {
-      setAviso('Un pedido llega a un solo almacén: elige faltantes de un mismo almacén.')
-      return
-    }
-    setAviso(undefined)
-    setArmando({
-      grupo,
-      inicial: {
-        proveedorId: grupo.proveedorId,
-        almacenId: lista[0]?.almacenId,
-        renglones: armarPedido(lista),
-      },
-    })
-  }
-
-  if (armando) {
-    return (
-      <EditorPedido
-        titulo={`Pedido a ${armando.grupo.proveedor}`}
-        inicial={armando.inicial}
-        guardando={crear.isPending}
-        error={crear.isError ? mensajeDe(crear.error) : undefined}
-        alGuardar={(datos) => crear.mutate(datos)}
-        alCancelar={() => setArmando(undefined)}
-      />
-    )
-  }
-
-  const cambiar = (id: number, si: boolean) => {
-    const siguiente = new Set(elegidos)
-    if (si) siguiente.add(id)
-    else siguiente.delete(id)
-    setElegidos(siguiente)
-  }
-
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 className="text-lg font-medium">Falta comprar</h2>
-        <div className="w-64">
-          <Seleccion
-            etiqueta="Almacén"
-            vacio="Todos"
-            opciones={(almacenes.data ?? []).map((a) => ({ valor: a.id, texto: a.clave }))}
-            value={almacen}
-            onChange={(e) => setAlmacen(e.target.value)}
-          />
-        </div>
-      </div>
-      {grupos.isError && <Aviso>{mensajeDe(grupos.error)}</Aviso>}
-      {aviso && <Aviso>{aviso}</Aviso>}
-      {grupos.data?.length === 0 && (
-        <Tarjeta>
-          <p className="text-tenue">
-            No falta nada: lo autorizado está apartado, en vale o ya pedido.
-          </p>
-        </Tarjeta>
-      )}
-      {grupos.data?.map((grupo) => (
-        <Tarjeta key={grupo.proveedorId ?? 'sin'} className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
-            <h3 className="font-medium">{grupo.proveedor}</h3>
-            <Boton onClick={() => armar(grupo)}>
-              <ShoppingCart className="size-4" /> Armar pedido
-              {grupo.faltantes.some((f) => elegidos.has(f.requisicionLineaId))
-                ? ' con lo elegido'
-                : ''}
-            </Boton>
-          </div>
-          <Tabla
-            filas={grupo.faltantes}
-            clave={(f) => f.requisicionLineaId}
-            columnas={[
-              {
-                titulo: 'Elegir',
-                celda: (f) => (
-                  <input
-                    type="checkbox"
-                    className="size-5"
-                    aria-label={`Elegir ${f.folio} ${f.unidadObra} ${f.material}`}
-                    checked={elegidos.has(f.requisicionLineaId)}
-                    onChange={(e) => cambiar(f.requisicionLineaId, e.target.checked)}
-                  />
-                ),
-              },
-              {
-                titulo: 'Requisición',
-                celda: (f) => (
-                  <Link
-                    to="/requisiciones/$id"
-                    params={{ id: String(f.requisicionId) }}
-                    className="font-mono text-marca hover:underline"
-                  >
-                    {f.folio}
-                  </Link>
-                ),
-              },
-              {
-                titulo: 'Para el',
-                celda: (f) => (
-                  <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                    {formatearDia(f.fechaRequerida)}
-                    {f.urgente && <Insignia>Urgente</Insignia>}
-                  </span>
-                ),
-              },
-              { titulo: 'Lote', celda: (f) => `${f.contrato} ${f.unidadObra}` },
-              { titulo: 'Material', celda: (f) => f.material },
-              {
-                titulo: 'Falta',
-                celda: (f) => `${formatearNumero(f.faltante)} ${f.unidadControl}`,
-                clase: 'text-right whitespace-nowrap',
-              },
-              {
-                titulo: 'Último precio',
-                celda: (f) =>
-                  f.precioReferencia == null ? '—' : formatearMoneda(f.precioReferencia),
-                clase: 'text-right',
-              },
-              {
-                titulo: 'Sugerido por',
-                celda: (f) =>
-                  f.origenSugerencia === 'excel'
-                    ? 'Histórico (Excel)'
-                    : f.origenSugerencia === 'sistema'
-                      ? 'Última compra'
-                      : '—',
-                clase: 'text-tenue',
-              },
-            ]}
-          />
-        </Tarjeta>
-      ))}
-    </section>
-  )
-}
-
-function ListaPedidos() {
-  const [estado, setEstado] = useState('')
-  const [proveedor, setProveedor] = useState('')
-  const [folio, setFolio] = useState('')
-  const [pagina, setPagina] = useState(0)
-  const folioDiferido = useDiferido(folio.trim(), 250)
+  const pagina = (filtros.pagina ?? 1) - 1
   const proveedores = useQuery(consultasCatalogo.proveedores())
   const pedidos = useQuery(
     consultasAbastecimiento.pedidos({
-      estados: estado || undefined,
-      proveedorId: proveedor ? Number(proveedor) : undefined,
-      folio: folioDiferido || undefined,
+      estados: filtros.estado,
+      proveedorId: filtros.proveedor,
+      folio: filtros.folio,
       pagina,
     }),
   )
-  const filtrar = (cambio: () => void) => {
-    cambio()
-    setPagina(0)
-  }
+  const activos = [filtros.estado, filtros.proveedor, filtros.folio].filter(Boolean).length
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-medium">Pedidos</h2>
-      <div className="grid gap-4 md:grid-cols-3 md:items-end">
+    <div className="flex max-w-6xl flex-col gap-6">
+      <EncabezadoPagina
+        titulo="Pedidos a proveedor"
+        descripcion="Al recibir contra el pedido, lo que llega se aparta para la requisición más urgente."
+        accion={
+          compra && (
+            <EnlaceBoton to="/pedidos/faltantes">
+              <ShoppingCart aria-hidden className="size-4" /> Armar pedido
+            </EnlaceBoton>
+          )
+        }
+      />
+      <BarraFiltros
+        etiqueta="Filtros de pedidos"
+        activos={activos}
+        alLimpiar={() =>
+          filtrar({ estado: undefined, proveedor: undefined, folio: undefined, pagina: undefined })
+        }
+      >
         <Seleccion
           etiqueta="Estado"
           vacio="Todos"
           opciones={Object.entries(ESTADOS_PEDIDO).map(([valor, texto]) => ({ valor, texto }))}
-          value={estado}
-          onChange={(e) => filtrar(() => setEstado(e.target.value))}
+          value={filtros.estado ?? ''}
+          onChange={(e) => filtrar({ estado: e.target.value || undefined, pagina: undefined })}
         />
         <Seleccion
           etiqueta="Proveedor"
           vacio="Todos"
           opciones={(proveedores.data ?? []).map((p) => ({ valor: p.id, texto: p.nombre }))}
-          value={proveedor}
-          onChange={(e) => filtrar(() => setProveedor(e.target.value))}
+          value={filtros.proveedor ?? ''}
+          onChange={(e) =>
+            filtrar({ proveedor: Number(e.target.value) || undefined, pagina: undefined })
+          }
         />
         <Campo
           etiqueta="Folio"
           type="search"
           placeholder="PED-2026-000012"
           value={folio}
-          onChange={(e) => filtrar(() => setFolio(e.target.value))}
+          onChange={(e) => escribirFolio(e.target.value)}
         />
-      </div>
+      </BarraFiltros>
       <Tarjeta className="p-0">
         {pedidos.isError && (
           <div className="p-4">
@@ -292,26 +128,12 @@ function ListaPedidos() {
             { titulo: 'Estado', celda: (p) => <EstadoPedido estado={p.estado} /> },
           ]}
         />
-        <div className="flex items-center justify-end gap-2 border-t border-borde px-4 py-2 text-sm text-tenue">
-          <Boton
-            variante="fantasma"
-            aria-label="Página anterior"
-            disabled={pagina === 0}
-            onClick={() => setPagina(pagina - 1)}
-          >
-            <ChevronLeft className="size-4" />
-          </Boton>
-          <span>Página {pagina + 1}</span>
-          <Boton
-            variante="fantasma"
-            aria-label="Página siguiente"
-            disabled={(pedidos.data?.length ?? 0) < TAMANO_PAGINA}
-            onClick={() => setPagina(pagina + 1)}
-          >
-            <ChevronRight className="size-4" />
-          </Boton>
-        </div>
+        <Paginacion
+          pagina={pagina}
+          hayMas={(pedidos.data?.length ?? 0) >= TAMANO_PAGINA}
+          alCambiar={(n) => filtrar({ pagina: n > 0 ? n + 1 : undefined })}
+        />
       </Tarjeta>
-    </section>
+    </div>
   )
 }

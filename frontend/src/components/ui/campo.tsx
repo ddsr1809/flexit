@@ -22,7 +22,7 @@ export function Campo({ etiqueta, error, ayuda, className, id, ...props }: Props
         aria-invalid={error ? true : undefined}
         aria-describedby={error || ayuda ? idDescripcion : undefined}
         className={cn(
-          'min-h-11 rounded-md border border-borde bg-white px-3 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20',
+          'min-h-11 rounded-md border border-borde-campo bg-white px-3 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20',
           error && 'border-peligro',
           className,
         )}

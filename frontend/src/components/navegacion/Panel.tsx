@@ -42,7 +42,7 @@ export function PanelModulo({
         onClick={alNavegar}
         aria-current={actual ? (ubicacion.enFicha ? 'true' : 'page') : undefined}
         className={cn(
-          'flex min-h-10 items-center rounded-md px-3 text-sm text-texto hover:bg-fondo',
+          'flex min-h-10 items-center rounded-md px-3 text-sm text-texto hover:bg-fondo pointer-coarse:min-h-12',
           'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-marca',
           hijo && 'pl-5',
           actual && 'bg-marca/10 font-semibold text-marca hover:bg-marca/10',

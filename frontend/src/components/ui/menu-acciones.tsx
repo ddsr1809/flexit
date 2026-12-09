@@ -85,7 +85,7 @@ function Renglon({ accion, alElegir }: { accion: AccionMenu; alElegir: () => voi
       onSelect={alElegir}
       title={accion.ayuda}
       className={cn(
-        'flex min-h-10 cursor-pointer items-center gap-2 rounded px-3 text-sm outline-none select-none',
+        'flex min-h-10 cursor-pointer items-center gap-2 rounded px-3 text-sm outline-none select-none pointer-coarse:min-h-12',
         'data-[highlighted]:bg-fondo data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
         accion.peligro && 'text-peligro data-[highlighted]:bg-peligro/5',
       )}

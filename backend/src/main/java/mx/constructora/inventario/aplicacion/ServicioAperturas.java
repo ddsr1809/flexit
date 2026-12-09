@@ -294,6 +294,22 @@ public class ServicioAperturas {
     return presentar(repositorio.aperturas(empresa()));
   }
 
+  /**
+   * Cuántas aperturas ya firmadas una vez esperan la otra firma y quien consulta la puede poner
+   * (I6, «Mis pendientes»). Al firmar se revisan otra vez todas las reglas de las dos firmas.
+   */
+  @PreAuthorize(FIRMAR)
+  @Transactional(readOnly = true)
+  public int porFirmar() {
+    int cuantos = 0;
+    for (FilaApertura a : repositorio.aperturas(empresa())) {
+      if (a.estado().equals("en_firma") && firmaComo(a) != null) {
+        cuantos++;
+      }
+    }
+    return cuantos;
+  }
+
   @PreAuthorize(CONSULTAR)
   @Transactional(readOnly = true)
   public DetalleApertura apertura(long id) {

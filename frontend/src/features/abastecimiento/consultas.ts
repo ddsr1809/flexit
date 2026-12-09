@@ -17,20 +17,25 @@ export type GrupoFaltantes = components['schemas']['GrupoFaltantes']
 export type Faltante = components['schemas']['Faltante']
 export type ResultadoRecepcion = components['schemas']['ResultadoRecepcion']
 
-export const ESTADOS_REQUISICION: Record<string, string> = {
-  borrador: 'Borrador',
-  pendiente: 'Por autorizar',
-  autorizada: 'Autorizada',
-  cerrada: 'Cerrada',
-  cancelada: 'Cancelada',
+export { ESTADOS_PEDIDO, ESTADOS_REQUISICION } from './estados'
+
+/**
+ * Filtros de la búsqueda de requisiciones, en la dirección (`/requisiciones?estado=autorizada`):
+ * se comparten y «Mis pendientes» lleva directo a lo que toca. `pagina` empieza en 1.
+ */
+export interface BusquedaRequisiciones {
+  estado?: string
+  contrato?: number
+  folio?: string
+  pagina?: number
 }
 
-export const ESTADOS_PEDIDO: Record<string, string> = {
-  borrador: 'Borrador',
-  enviado: 'Enviado',
-  recibido: 'Recibido',
-  cerrado: 'Cerrado',
-  cancelado: 'Cancelado',
+/** Filtros de la búsqueda de pedidos, en la dirección (`/pedidos?estado=enviado`). */
+export interface BusquedaPedidos {
+  estado?: string
+  proveedor?: number
+  folio?: string
+  pagina?: number
 }
 
 export interface FiltroRequisiciones {
