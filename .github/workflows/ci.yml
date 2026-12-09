@@ -3,6 +3,8 @@ name: ci
 # Ningún PR se fusiona con algo en rojo (protección de ramas).
 # Un push a testing o a main con todo en verde despliega (desplegar.yml):
 #   testing → flextest.d2600.com    main → flexit.d2600.com
+# Playwright (job e2e) corre solo en el push a main, antes de desplegar a producción: tarda unos
+# 3 a 4 minutos y en los PR se repetía con su push. En development y testing queda «omitido».
 on:
   pull_request:
     branches: [development, testing, main]
@@ -89,6 +91,8 @@ jobs:
   e2e:
     name: Punta a punta (Playwright contra la app en Docker)
     needs: [backend, frontend]
+    # Solo en el push a main (ver arriba). Para correrlo en otra rama, quitar esta línea en esa rama.
+    if: github.event_name == 'push' && github.ref_name == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -193,7 +197,15 @@ jobs:
   desplegar:
     name: Desplegar
     needs: [backend, frontend, e2e, infraestructura, secretos]
-    if: github.event_name == 'push' && (github.ref_name == 'testing' || github.ref_name == 'main')
+    # e2e queda omitido en testing: sin `!cancelled()` un job omitido en needs omite también este.
+    # Por eso se revisa cada resultado; en main, e2e tiene que pasar.
+    if: >-
+      !cancelled() && github.event_name == 'push' &&
+      (github.ref_name == 'testing' || github.ref_name == 'main') &&
+      needs.backend.result == 'success' && needs.frontend.result == 'success' &&
+      needs.infraestructura.result == 'success' && needs.secretos.result == 'success' &&
+      (needs.e2e.result == 'success' ||
+       (github.ref_name == 'testing' && needs.e2e.result == 'skipped'))
     permissions:
       contents: read
       packages: write
