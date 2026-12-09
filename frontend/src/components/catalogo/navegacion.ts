@@ -24,18 +24,23 @@ export const conPestana = (busqueda: Record<string, unknown>): { pestana?: strin
 
 /**
  * La pestaña abierta de una ficha, de `?pestana=`; sin ella (o si no está entre las disponibles),
- * la primera. Cambiar de pestaña no llena el historial de «Atrás».
+ * la predeterminada (la primera, o la que toca según el estado de un documento: I5). Cambiar de
+ * pestaña no llena el historial de «Atrás».
  */
-export function usePestanaEnUrl<T extends string>(disponibles: readonly T[]) {
+export function usePestanaEnUrl<T extends string>(
+  disponibles: readonly T[],
+  predeterminada: T | undefined = disponibles[0],
+) {
   const { pestana } = useSearch({ strict: false }) as { pestana?: string }
   const navegar = useNavigate()
-  const actual = (disponibles.find((p) => p === pestana) ?? disponibles[0]) as T
+  const inicial = disponibles.find((p) => p === predeterminada) ?? disponibles[0]
+  const actual = (disponibles.find((p) => p === pestana) ?? inicial) as T
   const cambiar = (siguiente: T) =>
     void navegar({
       to: '.',
       search: ((anterior: Record<string, unknown>) => ({
         ...anterior,
-        pestana: siguiente === disponibles[0] ? undefined : siguiente,
+        pestana: siguiente === inicial ? undefined : siguiente,
       })) as never,
       replace: true,
     })

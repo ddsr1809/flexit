@@ -41,6 +41,12 @@ export const ESTADOS: Record<string, string> = {
 
 export const nombreEstado = (estado: string) => ESTADOS[estado] ?? estado
 
+export const ESTADO_CONTEO: Record<string, string> = {
+  abierto: 'Abierto',
+  cerrado: 'Cerrado',
+  cancelado: 'Cancelado',
+}
+
 /** Hoy en México, como AAAA-MM-DD (lo que espera la API para una fecha de documento). */
 export function hoy(): string {
   const partes = new Intl.DateTimeFormat('en-CA', {

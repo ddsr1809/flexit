@@ -8,6 +8,8 @@ import { Buscador } from '@/components/Buscador'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
+import { EncabezadoPagina } from '@/components/ui/encabezado'
+import { PieAcciones } from '@/components/ui/pie-acciones'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { consultasCatalogo, type Material } from '@/features/catalogo/consultas'
@@ -29,6 +31,7 @@ import {
   type PersonaNombre,
 } from './consultas'
 import { factorConversion, lotesDeRenglon, vistaReparto } from './reparto'
+import { resumenCaptura } from './resumenCaptura'
 
 /** Un renglón como se captura en pantalla (todo en texto hasta guardar). */
 interface Renglon {
@@ -378,6 +381,7 @@ function Formulario({
       texto: `${p.clave} ${p.nombre}${p.cliente ? ` (${p.cliente})` : ''}`,
     }))
   const opcionesRazon = (clasificaciones.data ?? []).map((c) => ({ valor: c.id, texto: c.nombre }))
+  const resumen = resumenCaptura(tipo, renglones, conOrigen)
   const fraccionable = useMemo(
     () => new Map((unidades.data ?? []).map((u) => [u.clave, u.fraccionable])),
     [unidades.data],
@@ -385,15 +389,10 @@ function Formulario({
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <header>
-        <Link to="/movimientos" className="text-sm text-marca hover:underline">
-          ← Documentos
-        </Link>
-        <h1 className="text-2xl font-semibold">
-          {existente ? `Corregir ${existente.folio}` : info.nuevo}
-        </h1>
-        <p className="text-tenue">{info.descripcion}</p>
-      </header>
+      <EncabezadoPagina
+        titulo={existente ? `Corregir ${existente.folio}` : info.nuevo}
+        descripcion={info.descripcion}
+      />
 
       <form
         aria-label={info.nuevo}
@@ -745,7 +744,7 @@ function Formulario({
           </Aviso>
         )}
 
-        <div className="flex flex-wrap gap-3">
+        <PieAcciones etiqueta={`Guardar ${info.nuevo.toLowerCase()}`} resumen={resumen}>
           {AUTORIZA.has(tipo) ? (
             <Boton disabled={guardar.isPending} onClick={(e) => enviar(e, 'enviar')}>
               Guardar y enviar a autorizar
@@ -758,7 +757,7 @@ function Formulario({
           <Boton type="submit" variante="secundario" disabled={guardar.isPending}>
             Guardar borrador
           </Boton>
-        </div>
+        </PieAcciones>
       </form>
     </div>
   )

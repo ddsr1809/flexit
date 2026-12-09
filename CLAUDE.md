@@ -13,6 +13,9 @@ destajo. Qué está hecho y qué sigue: `docs/estado.md`.
   Un catálogo tiene buscar, alta, ficha y editar en rutas separadas (I4): las piezas están en
   `frontend/src/components/catalogo/` y su historial sale de `/api/v1/historial/{entidad}/{id}`
   (una `FuenteHistorial` por catálogo, con quién la ve)
+  Un documento con folio y estado usa `Documento` de `frontend/src/components/documento/` (I5): una
+  acción principal según `acciones` del backend, lo demás en «Más acciones», lo peligroso con
+  `useConfirmar`, y pestañas Renglones · … · Historial (su `FuenteHistorial` es la del encabezado)
 
 ## Stack
 Java 25, Spring Boot 4.1, Spring Modulith 2.1, Maven (wrapper), PostgreSQL 18, Flyway (API, con

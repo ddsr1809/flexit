@@ -23,7 +23,7 @@ desarrollo, con `make front`, sin iniciar sesión).
 | `Pestanas` | Pestañas con teclado; la ruta guarda la pestaña en `?vista=` | Reportes |
 | `DialogoConfirmar` | Confirmar lo que no se deshace, con motivo opcional u obligatorio | Requisición (rechazar, cerrar, cancelar) |
 | `BarraFiltros` | Filtros de una búsqueda con «Quitar filtros» | Requisiciones |
-| `PieAcciones` | Barra fija al pie de una captura larga | Nueva requisición |
+| `PieAcciones` | Barra fija al pie de una captura larga | Nueva requisición; en I5, la captura de documentos, el conteo y los costos de la apertura |
 | `Cajon` | Panel lateral; también el menú en tablet y teléfono (I3) | Reportar un problema, menú |
 
 ## Navegación por módulos (I3)
@@ -57,6 +57,29 @@ para que «alta» no se lea como un id.
   salen sus cuatro pantallas: así están proveedores y los catálogos de obra.
 - En los e2e, `altaCliente` y `altaFrente` de `e2e/apoyo.ts` dan de alta lo que otras pruebas
   necesitan; `pestana(page, 'Historial')` abre una pestaña de la ficha.
+
+## Documentos por estado (I5)
+
+Un documento tiene folio y estado: requisición, pedido, documento del almacén, conteo, apertura y
+carga de migración. Sus piezas están en `frontend/src/components/documento/`.
+
+- **`Documento`**: el título con el folio (también en las migas), las insignias de estado, la
+  acción principal y «Más acciones», y abajo las pestañas en `?pestana=` (Renglones, lo surtido o
+  recibido, Historial). Con `imprimible`, «Imprimir» va en el menú e imprime la primera pestaña.
+- **Las acciones** se declaran como `OpcionDocumento` con `puede` (lo que el backend dice en
+  `acciones` del documento): la primera que se puede y no es peligrosa ni `soloMenu` es la
+  principal; las demás van al menú, las peligrosas al final. Con `a` la acción lleva a otra ruta
+  (como principal se dibuja como enlace).
+- **`useConfirmar`**: un solo `DialogoConfirmar` para cancelar, rechazar, cerrar, revertir o
+  firmar; con `motivo`, pide el texto y no deja confirmar sin él.
+- **`HistorialDocumento`**: la pestaña Historial de `/api/v1/historial/{entidad}/{id}` (entidades
+  `requisiciones`, `pedidos`, `movimientos`, `conteos`, `aperturas`, `cargas`), con los nombres de
+  los estados y las fechas legibles.
+- **Capturas largas** (vale, requisición, conteo, costos de la apertura): «Guardar» va en
+  `PieAcciones`, con el resumen a la izquierda.
+- **La apertura va en pasos** (Conteo, Revisión, Firmas) y abre en el que toca según su estado
+  (`pasoInicial`); la pestaña inicial de cualquier documento se pasa a
+  `usePestanaEnUrl(pestanas, predeterminada)`.
 
 ## Hitos
 

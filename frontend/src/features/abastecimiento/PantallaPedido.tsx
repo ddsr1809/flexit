@@ -1,13 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { Ban, PackagePlus, Pencil, Printer, Send } from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { Ban, CircleSlash, PackagePlus, Pencil, Send } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '@/api/cliente'
 import { exigir, mensajeDe } from '@/api/errores'
+import { PanelPestana } from '@/components/catalogo/Ficha'
+import { usePestanaEnUrl } from '@/components/catalogo/navegacion'
+import type { OpcionDocumento } from '@/components/documento/acciones'
+import { useConfirmar, type Confirmacion } from '@/components/documento/confirmar'
+import { Documento } from '@/components/documento/Documento'
+import { HistorialDocumento } from '@/components/documento/HistorialDocumento'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
+import { EncabezadoPagina } from '@/components/ui/encabezado'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { siCoincide } from '@/features/estructura/consultas'
 import { formatearDia, hoy } from '@/features/inventario/consultas'
@@ -18,43 +25,210 @@ import { pendienteEnCaptura } from './calculos'
 import { Avance, Dato, EstadoPedido } from './Comunes'
 import {
   consultasAbastecimiento,
+  ESTADOS_PEDIDO,
   type DatosPedido,
   type Pedido,
   type ResultadoRecepcion,
 } from './consultas'
 import { EditorPedido } from './EditorPedido'
 
+type Vista = 'renglones' | 'recibido' | 'historial'
+type Terminar = 'cerrar' | 'cancelar'
+
+const CONFIRMAR: Record<Terminar, Confirmacion> = {
+  cerrar: {
+    titulo: 'Cerrar el pedido con lo recibido',
+    descripcion: 'Lo que no llegó vuelve a «Falta comprar».',
+    boton: 'Cerrar el pedido',
+    motivo: '¿Por qué se cierra?',
+  },
+  cancelar: {
+    titulo: 'Cancelar el pedido',
+    boton: 'Cancelar el pedido',
+    motivo: '¿Por qué se cancela?',
+  },
+}
+
 /** Un pedido con lo recibido, lo que cubre de cada requisición y sus recepciones. */
 export function PantallaPedido({ id }: { id: number }) {
   const cliente = useQueryClient()
   const consulta = useQuery(consultasAbastecimiento.pedido(id))
-  const [modo, setModo] = useState<'editar' | 'recibir' | 'cerrar' | 'cancelar'>()
-  const [motivo, setMotivo] = useState('')
+  const [recibiendo, setRecibiendo] = useState(false)
   const [recibido, setRecibido] = useState<ResultadoRecepcion>()
+  const [pestana, setPestana] = usePestanaEnUrl<Vista>(['renglones', 'recibido', 'historial'])
 
   const despues = (p: Pedido) => {
     cliente.setQueryData(consultasAbastecimiento.pedido(id).queryKey, p)
     void cliente.invalidateQueries({ queryKey: ['pedidos'] })
     void cliente.invalidateQueries({ queryKey: ['faltantes'] })
     void cliente.invalidateQueries({ queryKey: ['requisiciones'] })
-    setModo(undefined)
-    setMotivo('')
+    void cliente.invalidateQueries({ queryKey: ['historial', 'pedidos', id] })
   }
   const enviar = useMutation({
     mutationFn: async () =>
       exigir(await api.POST('/api/v1/pedidos/{id}/enviar', { params: { path: { id } } })),
     onSuccess: despues,
   })
-  const terminar = useMutation({
-    mutationFn: async (que: 'cerrar' | 'cancelar') =>
+  const confirmar = useConfirmar({
+    confirmaciones: CONFIRMAR,
+    ejecutar: async (que: Terminar, motivo: string) =>
       exigir(
         await api.POST(`/api/v1/pedidos/{id}/${que}`, {
           params: { path: { id } },
           body: { motivo },
         }),
       ),
-    onSuccess: despues,
+    alTerminar: despues,
   })
+
+  if (consulta.isError) return <Aviso>{mensajeDe(consulta.error)}</Aviso>
+  const p = consulta.data
+  if (!p) return <p className="text-tenue">Cargando…</p>
+
+  const opciones: OpcionDocumento[] = [
+    {
+      texto: 'Marcar enviado',
+      icono: Send,
+      puede: p.acciones.enviar,
+      alElegir: () => enviar.mutate(),
+    },
+    {
+      texto: 'Recibir',
+      icono: PackagePlus,
+      puede: p.acciones.recibir,
+      alElegir: () => {
+        setRecibido(undefined)
+        setRecibiendo(true)
+      },
+    },
+    {
+      texto: 'Corregir',
+      icono: Pencil,
+      puede: p.acciones.editar,
+      soloMenu: true,
+      a: { to: '/pedidos/$id/editar', params: { id: String(p.id) } },
+    },
+    {
+      texto: 'Cerrar con lo recibido',
+      icono: CircleSlash,
+      peligro: true,
+      puede: p.acciones.cerrar,
+      alElegir: () => confirmar.abrir('cerrar'),
+    },
+    {
+      texto: 'Cancelar',
+      icono: Ban,
+      peligro: true,
+      puede: p.acciones.cancelar,
+      alElegir: () => confirmar.abrir('cancelar'),
+    },
+  ]
+
+  return (
+    <Documento
+      tipo="Pedido"
+      folio={p.folio}
+      estado={<EstadoPedido estado={p.estado} />}
+      descripcion={
+        <>
+          {p.proveedor} · llega a {p.almacen}
+          {p.fechaEntrega && ` · entrega ${formatearDia(p.fechaEntrega)}`}
+        </>
+      }
+      opciones={opciones}
+      imprimible
+      ocupado={enviar.isPending || confirmar.ocupado}
+      error={enviar.error}
+      etiqueta={`Pedido ${p.folio}`}
+      pestanas={[
+        { valor: 'renglones', texto: `Renglones (${p.renglones.length})` },
+        { valor: 'recibido', texto: `Recibido (${p.recepciones.length})` },
+        { valor: 'historial', texto: 'Historial' },
+      ]}
+      pestana={pestana}
+      alCambiar={setPestana}
+      avisos={
+        <>
+          {confirmar.dialogo}
+          {recibido && (
+            <Aviso tipo="exito">
+              Se registró la recepción{' '}
+              <Link
+                to="/movimientos/$id"
+                params={{ id: String(recibido.movimientoId) }}
+                className="font-mono underline"
+              >
+                {recibido.folio}
+              </Link>
+              .
+              {recibido.apartados.length > 0 &&
+                ` Quedó apartado: ${recibido.apartados
+                  .map(
+                    (a) =>
+                      `${formatearNumero(a.cantidad)} ${a.material} para ${a.folio} ${a.unidadObra}`,
+                  )
+                  .join('; ')}.`}
+            </Aviso>
+          )}
+          {recibiendo && (
+            <FormularioRecepcion
+              pedido={p}
+              alTerminar={(resultado) => {
+                setRecibiendo(false)
+                setRecibido(resultado)
+                despues(resultado.pedido)
+                void cliente.invalidateQueries({ queryKey: ['movimientos'] })
+                void cliente.invalidateQueries({ queryKey: ['existencias'] })
+              }}
+              alCancelar={() => setRecibiendo(false)}
+            />
+          )}
+          <Tarjeta>
+            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              <Dato titulo="Capturó" valor={`${p.capturo} · ${formatearFecha(p.creado)}`} />
+              <Dato
+                titulo="Envió"
+                valor={
+                  p.envio
+                    ? `${p.envio}${p.enviadoEn ? ` · ${formatearFecha(p.enviadoEn)}` : ''}`
+                    : null
+                }
+              />
+              <Dato
+                titulo="Subtotal"
+                valor={p.subtotal == null ? null : formatearMoneda(p.subtotal)}
+              />
+              <Dato titulo="IVA" valor={p.iva == null ? null : formatearMoneda(p.iva)} />
+              <Dato titulo="Total" valor={p.total == null ? null : formatearMoneda(p.total)} />
+              <Dato titulo="Cierre" valor={p.motivoCierre} />
+              <Dato titulo="Observaciones" valor={p.observaciones} />
+              <div>
+                <dt className="text-tenue">Recibido</dt>
+                <dd>
+                  <Avance valor={p.avance} />
+                </dd>
+              </div>
+            </dl>
+          </Tarjeta>
+        </>
+      }
+    >
+      {pestana === 'renglones' && <Renglones pedido={p} />}
+      {pestana === 'recibido' && <Recepciones pedido={p} />}
+      {pestana === 'historial' && (
+        <PanelPestana>
+          <HistorialDocumento entidad="pedidos" id={p.id} valores={{ estado: ESTADOS_PEDIDO }} />
+        </PanelPestana>
+      )}
+    </Documento>
+  )
+}
+
+/** Corregir un pedido en borrador o enviado sin recibir, en su propia ruta. */
+export function PantallaEditarPedido({ id }: { id: number }) {
+  const cliente = useQueryClient()
+  const navegar = useNavigate()
+  const consulta = useQuery(consultasAbastecimiento.pedido(id))
   const guardar = useMutation({
     mutationFn: async ({ datos, version }: { datos: DatosPedido; version: number }) =>
       exigir(
@@ -63,256 +237,154 @@ export function PantallaPedido({ id }: { id: number }) {
           body: datos,
         }),
       ),
-    onSuccess: despues,
+    onSuccess: (p) => {
+      cliente.setQueryData(consultasAbastecimiento.pedido(id).queryKey, p)
+      void cliente.invalidateQueries({ queryKey: ['pedidos'] })
+      void cliente.invalidateQueries({ queryKey: ['faltantes'] })
+      void cliente.invalidateQueries({ queryKey: ['historial', 'pedidos', id] })
+      void navegar({
+        to: '/pedidos/$id',
+        params: { id: String(id) },
+        state: { aviso: 'Cambios guardados.' },
+      })
+    },
   })
+  const volver = () => void navegar({ to: '/pedidos/$id', params: { id: String(id) } })
 
   if (consulta.isError) return <Aviso>{mensajeDe(consulta.error)}</Aviso>
   const p = consulta.data
   if (!p) return <p className="text-tenue">Cargando…</p>
-  const ocupado = enviar.isPending || terminar.isPending
-  const error = enviar.error ?? terminar.error
-
-  if (modo === 'editar') {
+  if (!p.acciones.editar) {
     return (
-      <div className="flex max-w-6xl flex-col gap-6">
-        <EditorPedido
-          titulo={`Corregir ${p.folio}`}
-          inicial={{
-            proveedorId: p.proveedorId,
-            almacenId: p.almacenId,
-            fechaEntrega: p.fechaEntrega,
-            observaciones: p.observaciones,
-            renglones: p.renglones.map((r) => ({
-              materialId: r.materialId,
-              material: r.material,
-              unidad: r.unidadControl,
-              cantidad: r.cantidadCaptura,
-              unidadId: r.unidadCapturaId,
-              precio: r.precio ?? undefined,
-              tasaIva: r.tasaIva,
-              requisicionLineaIds: r.requisiciones.map((c) => c.requisicionLineaId),
-              cubre: r.requisiciones.map((c) => `${c.folio} ${c.unidadObra}`),
-            })),
-          }}
-          guardando={guardar.isPending}
-          error={guardar.isError ? mensajeDe(guardar.error) : undefined}
-          alGuardar={(datos) => guardar.mutate({ datos, version: p.version })}
-          alCancelar={() => setModo(undefined)}
-        />
+      <div className="flex max-w-3xl flex-col gap-4">
+        <Aviso>El pedido {p.folio} ya no se puede corregir.</Aviso>
+        <Link to="/pedidos/$id" params={{ id: String(id) }} className="text-marca underline">
+          Volver al pedido
+        </Link>
       </div>
     )
   }
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link to="/pedidos" className="text-sm text-marca hover:underline print:hidden">
-            ← Pedidos
-          </Link>
-          <h1 className="text-2xl font-semibold">
-            Pedido <span className="font-mono">{p.folio}</span>
-          </h1>
-          <p className="flex flex-wrap items-center gap-2 text-tenue">
-            <EstadoPedido estado={p.estado} /> {p.proveedor} · llega a {p.almacen}
-            {p.fechaEntrega && ` · entrega ${formatearDia(p.fechaEntrega)}`}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 print:hidden">
-          {p.acciones.editar && (
-            <Boton variante="secundario" onClick={() => setModo('editar')}>
-              <Pencil className="size-4" /> Corregir
-            </Boton>
-          )}
-          {p.acciones.enviar && (
-            <Boton disabled={ocupado} onClick={() => enviar.mutate()}>
-              <Send className="size-4" /> Marcar enviado
-            </Boton>
-          )}
-          {p.acciones.recibir && (
-            <Boton disabled={ocupado} onClick={() => setModo('recibir')}>
-              <PackagePlus className="size-4" /> Recibir
-            </Boton>
-          )}
-          {p.acciones.cerrar && (
-            <Boton variante="fantasma" disabled={ocupado} onClick={() => setModo('cerrar')}>
-              Cerrar con lo recibido
-            </Boton>
-          )}
-          {p.acciones.cancelar && (
-            <Boton variante="fantasma" disabled={ocupado} onClick={() => setModo('cancelar')}>
-              <Ban className="size-4" /> Cancelar
-            </Boton>
-          )}
-          <Boton variante="fantasma" onClick={() => window.print()}>
-            <Printer className="size-4" /> Imprimir
-          </Boton>
-        </div>
-      </header>
-
-      {error && <Aviso>{mensajeDe(error)}</Aviso>}
-      {recibido && (
-        <Aviso tipo="exito">
-          Se registró la recepción{' '}
-          <Link
-            to="/movimientos/$id"
-            params={{ id: String(recibido.movimientoId) }}
-            className="font-mono underline"
-          >
-            {recibido.folio}
-          </Link>
-          .
-          {recibido.apartados.length > 0 &&
-            ` Quedó apartado: ${recibido.apartados
-              .map(
-                (a) =>
-                  `${formatearNumero(a.cantidad)} ${a.material} para ${a.folio} ${a.unidadObra}`,
-              )
-              .join('; ')}.`}
-        </Aviso>
-      )}
-
-      {(modo === 'cerrar' || modo === 'cancelar') && (
-        <Tarjeta className="flex flex-col gap-3 md:flex-row md:items-end">
-          <div className="flex-1">
-            <Campo
-              etiqueta={
-                modo === 'cerrar'
-                  ? '¿Por qué se cierra? Lo que no llegó vuelve a faltantes.'
-                  : '¿Por qué se cancela?'
-              }
-              autoFocus
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-          </div>
-          <Boton disabled={!motivo.trim() || ocupado} onClick={() => terminar.mutate(modo)}>
-            Confirmar
-          </Boton>
-          <Boton variante="fantasma" onClick={() => setModo(undefined)}>
-            No
-          </Boton>
-        </Tarjeta>
-      )}
-
-      {modo === 'recibir' && (
-        <FormularioRecepcion
-          pedido={p}
-          alTerminar={(resultado) => {
-            setRecibido(resultado)
-            despues(resultado.pedido)
-            void cliente.invalidateQueries({ queryKey: ['movimientos'] })
-            void cliente.invalidateQueries({ queryKey: ['existencias'] })
-          }}
-          alCancelar={() => setModo(undefined)}
-        />
-      )}
-
-      <Tarjeta>
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <Dato titulo="Capturó" valor={`${p.capturo} · ${formatearFecha(p.creado)}`} />
-          <Dato
-            titulo="Envió"
-            valor={
-              p.envio ? `${p.envio}${p.enviadoEn ? ` · ${formatearFecha(p.enviadoEn)}` : ''}` : null
-            }
-          />
-          <Dato titulo="Subtotal" valor={p.subtotal == null ? null : formatearMoneda(p.subtotal)} />
-          <Dato titulo="IVA" valor={p.iva == null ? null : formatearMoneda(p.iva)} />
-          <Dato titulo="Total" valor={p.total == null ? null : formatearMoneda(p.total)} />
-          <Dato titulo="Cierre" valor={p.motivoCierre} />
-          <Dato titulo="Observaciones" valor={p.observaciones} />
-          <div>
-            <dt className="text-tenue">Recibido</dt>
-            <dd>
-              <Avance valor={p.avance} />
-            </dd>
-          </div>
-        </dl>
-      </Tarjeta>
-
-      <Tarjeta className="p-0">
-        <Tabla
-          filas={p.renglones}
-          clave={(r) => r.id}
-          columnas={[
-            { titulo: '#', celda: (r) => r.renglon, clase: 'text-right' },
-            {
-              titulo: 'Material',
-              celda: (r) => (
-                <span>
-                  {r.material}
-                  {r.requisiciones.length > 0 && (
-                    <span className="block text-xs text-tenue">
-                      Para{' '}
-                      {r.requisiciones
-                        .map((c) => `${c.folio} ${c.unidadObra} (${formatearNumero(c.cantidad)})`)
-                        .join(', ')}
-                    </span>
-                  )}
-                </span>
-              ),
-            },
-            {
-              titulo: 'Pedido',
-              celda: (r) => `${formatearNumero(r.cantidadCaptura)} ${r.unidadCaptura}`,
-              clase: 'text-right whitespace-nowrap',
-            },
-            {
-              titulo: 'Precio',
-              celda: (r) => (r.precio == null ? '—' : formatearMoneda(r.precio)),
-              clase: 'text-right',
-            },
-            {
-              titulo: 'IVA',
-              celda: (r) => `${formatearNumero(r.tasaIva * 100)}%`,
-              clase: 'text-right',
-            },
-            {
-              titulo: 'Importe',
-              celda: (r) => (r.importe == null ? '—' : formatearMoneda(r.importe)),
-              clase: 'text-right',
-            },
-            {
-              titulo: 'Recibido',
-              celda: (r) => `${formatearNumero(r.recibido)} ${r.unidadControl}`,
-              clase: 'text-right whitespace-nowrap',
-            },
-            {
-              titulo: 'Falta',
-              celda: (r) =>
-                r.pendiente > 0 ? `${formatearNumero(r.pendiente)} ${r.unidadControl}` : '—',
-              clase: 'text-right whitespace-nowrap',
-            },
-          ]}
-        />
-      </Tarjeta>
-
-      <Tarjeta className="p-0">
-        <h2 className="px-4 pt-4 font-medium">Recepciones</h2>
-        <Tabla
-          filas={p.recepciones}
-          clave={(r) => r.id}
-          vacio="Todavía no llega nada."
-          columnas={[
-            {
-              titulo: 'Folio',
-              celda: (r) => (
-                <Link
-                  to="/movimientos/$id"
-                  params={{ id: String(r.id) }}
-                  className="font-mono text-marca hover:underline"
-                >
-                  {r.folio}
-                </Link>
-              ),
-            },
-            { titulo: 'Fecha', celda: (r) => formatearDia(r.fecha) },
-            { titulo: 'Estado', celda: (r) => <TonoEstado estado={r.estado} /> },
-          ]}
-        />
-      </Tarjeta>
+      <EncabezadoPagina
+        titulo={`Corregir ${p.folio}`}
+        descripcion="Mientras no llegue nada se pueden cambiar renglones, precios y proveedor."
+      />
+      <EditorPedido
+        titulo="Datos del pedido"
+        inicial={{
+          proveedorId: p.proveedorId,
+          almacenId: p.almacenId,
+          fechaEntrega: p.fechaEntrega,
+          observaciones: p.observaciones,
+          renglones: p.renglones.map((r) => ({
+            materialId: r.materialId,
+            material: r.material,
+            unidad: r.unidadControl,
+            cantidad: r.cantidadCaptura,
+            unidadId: r.unidadCapturaId,
+            precio: r.precio ?? undefined,
+            tasaIva: r.tasaIva,
+            requisicionLineaIds: r.requisiciones.map((c) => c.requisicionLineaId),
+            cubre: r.requisiciones.map((c) => `${c.folio} ${c.unidadObra}`),
+          })),
+        }}
+        guardando={guardar.isPending}
+        error={guardar.isError ? mensajeDe(guardar.error) : undefined}
+        alGuardar={(datos) => guardar.mutate({ datos, version: p.version })}
+        alCancelar={volver}
+      />
     </div>
+  )
+}
+
+function Renglones({ pedido: p }: { pedido: Pedido }) {
+  return (
+    <Tarjeta className="p-0">
+      <Tabla
+        filas={p.renglones}
+        clave={(r) => r.id}
+        columnas={[
+          { titulo: '#', celda: (r) => r.renglon, clase: 'text-right' },
+          {
+            titulo: 'Material',
+            celda: (r) => (
+              <span>
+                {r.material}
+                {r.requisiciones.length > 0 && (
+                  <span className="block text-xs text-tenue">
+                    Para{' '}
+                    {r.requisiciones
+                      .map((c) => `${c.folio} ${c.unidadObra} (${formatearNumero(c.cantidad)})`)
+                      .join(', ')}
+                  </span>
+                )}
+              </span>
+            ),
+          },
+          {
+            titulo: 'Pedido',
+            celda: (r) => `${formatearNumero(r.cantidadCaptura)} ${r.unidadCaptura}`,
+            clase: 'text-right whitespace-nowrap',
+          },
+          {
+            titulo: 'Precio',
+            celda: (r) => (r.precio == null ? '—' : formatearMoneda(r.precio)),
+            clase: 'text-right',
+          },
+          {
+            titulo: 'IVA',
+            celda: (r) => `${formatearNumero(r.tasaIva * 100)}%`,
+            clase: 'text-right',
+          },
+          {
+            titulo: 'Importe',
+            celda: (r) => (r.importe == null ? '—' : formatearMoneda(r.importe)),
+            clase: 'text-right',
+          },
+          {
+            titulo: 'Recibido',
+            celda: (r) => `${formatearNumero(r.recibido)} ${r.unidadControl}`,
+            clase: 'text-right whitespace-nowrap',
+          },
+          {
+            titulo: 'Falta',
+            celda: (r) =>
+              r.pendiente > 0 ? `${formatearNumero(r.pendiente)} ${r.unidadControl}` : '—',
+            clase: 'text-right whitespace-nowrap',
+          },
+        ]}
+      />
+    </Tarjeta>
+  )
+}
+
+function Recepciones({ pedido: p }: { pedido: Pedido }) {
+  return (
+    <Tarjeta className="p-0">
+      <Tabla
+        filas={p.recepciones}
+        clave={(r) => r.id}
+        vacio="Todavía no llega nada."
+        columnas={[
+          {
+            titulo: 'Folio',
+            celda: (r) => (
+              <Link
+                to="/movimientos/$id"
+                params={{ id: String(r.id) }}
+                className="font-mono text-marca hover:underline"
+              >
+                {r.folio}
+              </Link>
+            ),
+          },
+          { titulo: 'Fecha', celda: (r) => formatearDia(r.fecha) },
+          { titulo: 'Estado', celda: (r) => <TonoEstado estado={r.estado} /> },
+        ]}
+      />
+    </Tarjeta>
   )
 }
 

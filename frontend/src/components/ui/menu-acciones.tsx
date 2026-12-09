@@ -23,11 +23,14 @@ export interface AccionMenu {
 export function MenuAcciones({
   acciones,
   texto = 'Más acciones',
+  variante = 'secundario',
   deshabilitado,
   className,
 }: {
   acciones: AccionMenu[]
   texto?: string
+  /** «principal» cuando el menú es la acción principal: «Nuevo documento ▾». */
+  variante?: 'principal' | 'secundario'
   deshabilitado?: boolean
   className?: string
 }) {
@@ -43,7 +46,7 @@ export function MenuAcciones({
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild disabled={deshabilitado}>
-        <Boton variante="secundario" className={className}>
+        <Boton variante={variante} className={className}>
           {texto} <ChevronDown aria-hidden className="size-4" />
         </Boton>
       </DropdownMenu.Trigger>

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { mensajeDe } from '@/api/errores'
@@ -7,6 +7,8 @@ import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
+import { EncabezadoPagina } from '@/components/ui/encabezado'
+import { MenuAcciones } from '@/components/ui/menu-acciones'
 import { Insignia } from '@/components/ui/insignia'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
@@ -34,6 +36,7 @@ export const TonoEstado = ({ estado }: { estado: string }) => (
 export function PantallaMovimientos() {
   const sesion = useSesion()
   const captura = puede(sesion, PERMISOS.movimientoCapturar)
+  const navegar = useNavigate()
   const [tipo, setTipo] = useState('')
   const [estado, setEstado] = useState('')
   const [almacen, setAlmacen] = useState('')
@@ -57,35 +60,31 @@ export function PantallaMovimientos() {
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Documentos del almacén</h1>
-        <p className="text-tenue">
-          Se capturan en borrador, se autorizan si hace falta y se aplican: aplicar es lo único que
-          mueve la existencia.
-        </p>
-      </header>
-
-      {captura && (
-        <Tarjeta>
-          <h2 className="font-medium">Capturar</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {Object.entries(TIPOS)
-              .filter(([, info]) => info.capturable)
-              .map(([clave, info]) => (
-                <Link
-                  key={clave}
-                  to="/movimientos/nuevo/$tipo"
-                  params={{ tipo: clave }}
-                  search={{}}
-                  title={info.descripcion}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borde bg-white px-4 text-sm font-medium hover:bg-fondo"
-                >
-                  <Plus className="size-4" /> {info.nuevo}
-                </Link>
-              ))}
-          </div>
-        </Tarjeta>
-      )}
+      <EncabezadoPagina
+        titulo="Documentos del almacén"
+        descripcion="Se capturan en borrador, se autorizan si hace falta y se aplican: aplicar es lo único que mueve la existencia."
+        accion={
+          captura && (
+            <MenuAcciones
+              texto="Nuevo documento"
+              variante="principal"
+              acciones={Object.entries(TIPOS)
+                .filter(([, info]) => info.capturable)
+                .map(([clave, info]) => ({
+                  texto: info.nuevo,
+                  icono: Plus,
+                  ayuda: info.descripcion,
+                  alElegir: () =>
+                    void navegar({
+                      to: '/movimientos/nuevo/$tipo',
+                      params: { tipo: clave },
+                      search: {},
+                    }),
+                }))}
+            />
+          )
+        }
+      />
 
       <div className="grid gap-4 md:grid-cols-4 md:items-end">
         <Seleccion

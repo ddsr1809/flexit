@@ -118,6 +118,10 @@ una redirección.
 - **12 rutas no van en el panel**: ficha de contrato, histórico por lote, kárdex, costo por
   contrato, las fichas de los documentos (movimiento, conteo, apertura, requisición, pedido y
   carga) y las dos rutas de editar. Se llega a ellas desde su lista y regresan por las migas.
+- **Hecho en I5:** las fichas de los seis documentos (requisición, pedido, movimiento, conteo,
+  apertura y carga) con una acción principal según su estado y lo demás en «Más acciones»; la
+  apertura en pasos; «Nuevo documento ▾» en `/movimientos`; `/pedidos/$id/editar` (nueva). Las
+  búsquedas con formulario (préstamos, aperturas, pedidos, migración, incidentes) quedan para I6.
 - **Nuevas en I4** (hechas): `/…/alta`, `/…/$id` y `/…/$id/editar` para los siete catálogos; los
   catálogos de obra en `/catalogos/$tipo/…`. Ninguna ruta de hoy desaparece: las que cambian de
   forma conservan su dirección.

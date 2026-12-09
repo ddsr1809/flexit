@@ -10,13 +10,7 @@ import { Insignia } from '@/components/ui/insignia'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { PERMISOS, puedeAlguno, useSesion } from '@/sesion/sesion'
-import { consultasInventario, formatearDia, hoy } from './consultas'
-
-const ESTADO_CONTEO: Record<string, string> = {
-  abierto: 'Abierto',
-  cerrado: 'Cerrado',
-  cancelado: 'Cancelado',
-}
+import { consultasInventario, ESTADO_CONTEO, formatearDia, hoy } from './consultas'
 
 /** Conteos físicos: abrir uno por almacén, capturar lo contado y cerrarlo (administración). */
 export function PantallaConteos() {
