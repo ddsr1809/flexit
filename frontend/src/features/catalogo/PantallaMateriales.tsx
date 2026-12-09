@@ -1,16 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { mensajeDe } from '@/api/errores'
 import { useFiltrosEnUrl, useTextoEnUrl } from '@/components/catalogo/navegacion'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
 import { BarraFiltros } from '@/components/ui/barra-filtros'
-import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
 import { EncabezadoPagina } from '@/components/ui/encabezado'
 import { EnlaceBoton } from '@/components/ui/enlace-boton'
 import { EstadoActivo } from '@/components/ui/insignia'
+import { Paginacion } from '@/components/ui/paginacion'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { formatearMoneda, formatearNumero } from '@/lib/formato'
@@ -152,27 +152,7 @@ export function PantallaMateriales({ filtros }: { filtros: FiltrosBusquedaMateri
             { titulo: 'Estado', celda: (m) => <EstadoActivo activo={m.activo} /> },
           ]}
         />
-        <div className="flex items-center justify-end gap-2 border-t border-borde px-4 py-2 text-sm text-tenue">
-          <Boton
-            variante="fantasma"
-            aria-label="Página anterior"
-            disabled={pagina === 0}
-            onClick={() => irAPagina(pagina - 1)}
-          >
-            <ChevronLeft className="size-4" />
-          </Boton>
-          <span>
-            Página {pagina + 1} de {paginas}
-          </span>
-          <Boton
-            variante="fantasma"
-            aria-label="Página siguiente"
-            disabled={pagina + 1 >= paginas}
-            onClick={() => irAPagina(pagina + 1)}
-          >
-            <ChevronRight className="size-4" />
-          </Boton>
-        </div>
+        <Paginacion pagina={pagina} paginas={paginas} alCambiar={irAPagina} />
       </Tarjeta>
     </div>
   )

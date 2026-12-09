@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import mx.constructora.ClienteHttp;
@@ -432,6 +433,91 @@ class CriterioH6Test extends PruebaIntegracion {
     assertThat(almacenero.get("/api/v1/historial/cargas/1").estado()).isEqualTo(403);
   }
 
+  /**
+   * I6: «Mis pendientes» cuenta lo de cada quien con las reglas de sus bandejas: quien autoriza no
+   * cuenta lo que él capturó, el residente solo lo de sus contratos y a quien no le toca algo no se
+   * le cuenta (ni en cero).
+   */
+  @Test
+  void misPendientesCuentaLoDeCadaQuien() {
+    recibir(cemento, "10", "200");
+    ClienteHttp suya = sesion(residente);
+    long conExistencia =
+        id(suya.post("/api/v1/requisiciones", requisicion(cemento, "4", lote1, true)));
+    long sinExistencia =
+        id(suya.post("/api/v1/requisiciones", requisicion(pintura, "5", lote1, true)));
+    id(suya.post("/api/v1/requisiciones", requisicion(cemento, "1", lote2, false)));
+    // Coordinación pide para otro contrato: no la cuenta para autorizar (es suya).
+    id(
+        sesion(coordinacion)
+            .post(
+                "/api/v1/requisiciones",
+                """
+                {"contratoId":%d,"fechaRequerida":"%s","enviar":true,
+                 "renglones":[{"materialId":%d,"cantidad":1,"unidadObraIds":[%d],
+                               "paqueteId":%d,"clasificacionId":1}]}
+                """
+                    .formatted(otroContrato, manana(), cemento, loteAjeno, paquete)));
+
+    assertThat(pendientes(coordinacion))
+        .containsEntry("requisiciones-por-autorizar", 2)
+        .containsEntry("requisiciones-en-borrador", 0)
+        .containsEntry("documentos-por-autorizar", 0)
+        .containsEntry("aperturas-por-firmar", 0)
+        .doesNotContainKeys("documentos-por-aplicar", "por-comprar", "incidentes-abiertos");
+    assertThat(pendientes(residente))
+        .containsEntry("requisiciones-en-borrador", 1)
+        .containsEntry("documentos-por-autorizar", 0)
+        .doesNotContainKeys("requisiciones-por-autorizar", "requisiciones-por-surtir");
+    assertThat(pendientes(almacenista))
+        .containsEntry("requisiciones-por-surtir", 0)
+        .containsEntry("pedidos-por-recibir", 0)
+        .containsEntry("documentos-por-aplicar", 0)
+        .doesNotContainKeys("documentos-por-autorizar", "requisiciones-por-autorizar");
+
+    // Al autorizar, el almacén tiene qué surtir y compras, qué comprar (la pintura no hay).
+    ClienteHttp coordinador = sesion(coordinacion);
+    for (long requisicion : List.of(conExistencia, sinExistencia)) {
+      Respuesta autorizada =
+          coordinador.post("/api/v1/requisiciones/" + requisicion + "/autorizar", "");
+      assertThat(autorizada.estado()).as(autorizada.cuerpo()).isEqualTo(200);
+    }
+    assertThat(pendientes(almacenista)).containsEntry("requisiciones-por-surtir", 2);
+    assertThat(pendientes(compras))
+        .containsEntry("por-comprar", 1)
+        .containsEntry("pedidos-por-enviar", 0)
+        .doesNotContainKeys("requisiciones-por-surtir");
+
+    // Dos vales por autorizar: el residente cuenta el de su contrato; quien los capturó, ninguno.
+    ClienteHttp almacenero = sesion(almacenista);
+    for (List<Long> vale : List.of(List.of(contrato, lote1), List.of(otroContrato, loteAjeno))) {
+      id(
+          almacenero.post(
+              "/api/v1/movimientos",
+              """
+              {"tipo":"salida","fecha":"%s","almacenId":%d,"enviar":true,
+               "lineas":[{"materialId":%d,"cantidad":1,"contratoId":%d,"unidadObraIds":[%d],
+                          "paqueteId":%d,"clasificacionId":1}]}
+              """
+                  .formatted(hoy(), almacen, cemento, vale.get(0), vale.get(1), paquete)));
+    }
+    assertThat(pendientes(residente)).containsEntry("documentos-por-autorizar", 1);
+    assertThat(pendientes(coordinacion)).containsEntry("documentos-por-autorizar", 2);
+    assertThat(pendientes(almacenista)).doesNotContainKey("documentos-por-autorizar");
+
+    // Un incidente: lo cuenta quien atiende, no quien lo reportó.
+    Respuesta reporte =
+        almacenero.post(
+            "/api/v1/incidentes",
+            "{\"severidad\":\"menor\",\"titulo\":\"Lento\",\"descripcion\":\"x\"}");
+    assertThat(reporte.estado()).as(reporte.cuerpo()).isEqualTo(201);
+    assertThat(pendientes(admin))
+        .containsEntry("incidentes-abiertos", 1)
+        .containsEntry("personas-por-revisar", 0)
+        .containsEntry("conteos-abiertos", 0);
+    assertThat(pendientes(almacenista)).doesNotContainKey("incidentes-abiertos");
+  }
+
   // ------------------------------------------------------------------------------ Apoyo
 
   private String requisicion(long material, String cantidad, long lote, boolean enviar) {
@@ -497,6 +583,19 @@ class CriterioH6Test extends PruebaIntegracion {
 
   private static BigDecimal numero(Map<String, Object> mapa, String campo) {
     return new BigDecimal(mapa.get(campo).toString());
+  }
+
+  /** «Mis pendientes» de un usuario: clave → cuántos. */
+  private Map<String, Integer> pendientes(String usuario) {
+    Respuesta respuesta = sesion(usuario).get("/api/v1/pendientes");
+    assertThat(respuesta.estado()).as(respuesta.cuerpo()).isEqualTo(200);
+    List<Map<String, Object>> lista = respuesta.json("$");
+    Map<String, Integer> cuantos = new HashMap<>();
+    for (Map<String, Object> pendiente : lista) {
+      assertThat(pendiente.get("hayMas")).isEqualTo(false);
+      cuantos.put((String) pendiente.get("clave"), ((Number) pendiente.get("cuantos")).intValue());
+    }
+    return cuantos;
   }
 
   private ClienteHttp sesion(String usuario) {

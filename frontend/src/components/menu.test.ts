@@ -170,19 +170,23 @@ describe('árbol del menú por permisos', () => {
   it('abastecimiento: el residente pide, compras pide al proveedor y el almacén recibe', () => {
     const residente = pantallas(['requisicion:crear', 'vale:autorizar'])
     expect(residente).toEqual(expect.arrayContaining(['Buscar requisiciones', 'Nueva requisición']))
-    expect(residente).not.toContain('Pedidos')
+    expect(residente).not.toContain('Buscar pedidos')
     const compras = pantallas(['pedido:crear', 'precio:ver'])
-    expect(compras).toEqual(expect.arrayContaining(['Buscar requisiciones', 'Pedidos']))
+    expect(compras).toEqual(
+      expect.arrayContaining(['Buscar requisiciones', 'Buscar pedidos', 'Falta comprar']),
+    )
     expect(compras).not.toContain('Nueva requisición')
     expect(modulos(['pedido:crear', 'precio:ver'])).toContain('Reportes')
     const almacen = pantallas(['movimiento:capturar', 'existencias:ver'])
-    expect(almacen).toEqual(expect.arrayContaining(['Buscar requisiciones', 'Pedidos']))
+    expect(almacen).toEqual(expect.arrayContaining(['Buscar requisiciones', 'Buscar pedidos']))
+    expect(almacen).not.toContain('Falta comprar')
     expect(modulos(['movimiento:capturar', 'existencias:ver'])).not.toContain('Reportes')
   })
 
   it('administración no ve Requisiciones con los permisos de hoy', () => {
     expect(pantallas(ROL.admin)).not.toContain('Buscar requisiciones')
-    expect(pantallas(ROL.admin)).toContain('Pedidos')
+    expect(pantallas(ROL.admin)).toContain('Buscar pedidos')
+    expect(pantallas(ROL.admin)).not.toContain('Falta comprar')
   })
 
   it('las vistas de Reportes siguen los mismos permisos que sus pestañas', () => {

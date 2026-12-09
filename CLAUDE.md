@@ -16,6 +16,9 @@ destajo. Qué está hecho y qué sigue: `docs/estado.md`.
   Un documento con folio y estado usa `Documento` de `frontend/src/components/documento/` (I5): una
   acción principal según `acciones` del backend, lo demás en «Más acciones», lo peligroso con
   `useConfirmar`, y pestañas Renglones · … · Historial (su `FuenteHistorial` es la del encabezado)
+  Una pantalla nueva sigue `docs/interfaz/guia.md` (I6, ADR-017): filtros en la dirección,
+  `nuevo: true` en el menú para las altas y, si deja trabajo esperando, un bean `FuentePendientes`
+  y su clave en `features/inicio/pendientes.ts` para que salga en «Mis pendientes» del Inicio
 
 ## Stack
 Java 25, Spring Boot 4.1, Spring Modulith 2.1, Maven (wrapper), PostgreSQL 18, Flyway (API, con

@@ -1627,6 +1627,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pendientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo pendiente del usuario en sesión */
+        get: operations["misPendientes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/periodos": {
         parameters: {
             query?: never;
@@ -3822,6 +3839,14 @@ export interface components {
             /** Format: int64 */
             id: number;
             recibido: number;
+        };
+        Pendiente: {
+            /** @description documentos-por-autorizar, documentos-por-aplicar, documentos-en-borrador, conteos-abiertos, aperturas-por-firmar, prestamos-vencidos, requisiciones-por-autorizar, requisiciones-por-surtir, requisiciones-en-borrador, pedidos-por-recibir, pedidos-por-enviar, por-comprar, incidentes-abiertos, personas-por-revisar */
+            clave: string;
+            /** Format: int32 */
+            cuantos: number;
+            /** @description Hay más de los que se contaron (tope) */
+            hayMas: boolean;
         };
         Perdida: {
             motivo: string;
@@ -7456,6 +7481,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultadoRecepcion"];
+                };
+            };
+        };
+    };
+    misPendientes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pendiente"][];
                 };
             };
         };

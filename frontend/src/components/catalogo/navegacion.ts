@@ -103,6 +103,10 @@ export const numeroDeBusqueda = (valor: unknown) => {
   return Number.isInteger(n) && n > 0 ? n : undefined
 }
 
+/** Una de las claves de `opciones` (`?estado=autorizada`), o nada si no es ninguna. */
+export const opcionDeBusqueda = (valor: unknown, opciones: Record<string, unknown>) =>
+  typeof valor === 'string' && Object.hasOwn(opciones, valor) ? valor : undefined
+
 /** `true` de un parámetro de búsqueda (`?revisar=true`), o nada. */
 export const siDeBusqueda = (valor: unknown) =>
   valor === true || valor === 'true' ? true : undefined

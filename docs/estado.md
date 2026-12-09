@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 Última actualización: 9 dic 2026 · Hito en curso: **H9 · Estabilización** (semanas 16 y 17) ·
-Interfaz: **I5 · Documentos por estado** (I1 espera las sesiones de prueba)
+Interfaz: **I6 · Inicio por rol y pulido** (I1 espera las sesiones de prueba)
 
 ## H1 · issues 1 a 11
 
@@ -748,6 +748,55 @@ recibido, e Historial. Ninguna pantalla deja más de dos botones fuera del menú
 - **Las búsquedas que todavía llevan un formulario** (Préstamos, Aperturas, Pedidos con «Falta
   comprar», Migración con la subida, Incidentes) quedan como están; se proponen para I6 con el
   mismo patrón de alta separada.
+
+## I6 · Inicio por rol y pulido (issues 126 a 130)
+
+El Inicio deja de ser la lista de permisos y pasa a ser «Mis pendientes»: lo que le toca hoy a la
+persona según su rol, y cada pendiente lleva con un clic a su búsqueda ya filtrada. Abajo, los
+accesos «Nuevo…» que su rol permite y las últimas pantallas que abrió. Con esto cierra el plan de
+interfaz; la guía para H10 a H17 queda en `docs/interfaz/guia.md` y la decisión en ADR-017.
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 126 | Backend: `GET /api/v1/pendientes`. Cada módulo publica un `FuentePendientes` (`compartido`) que cuenta con las consultas de sus bandejas: documentos por autorizar, por aplicar y en borrador, conteos abiertos, aperturas por firmar y préstamos vencidos (inventario); requisiciones por autorizar, por surtir y en borrador, pedidos por recibir y por enviar, y renglones por comprar (abastecimiento); incidentes abiertos (soporte) y personas por revisar (organización). `ServicioPendientes` los junta | Hecho | `CriterioH6Test.misPendientesCuentaLoDeCadaQuien` |
+| 127 | Inicio por rol: «Mis pendientes» (tarjetas con lo que hay y «Al día en…» con lo que está en cero), «Nuevo…» desde el árbol (`nuevo: true`), recientes por usuario y el total de pendientes sobre «Inicio» en la columna. Los filtros de Documentos, Requisiciones y Pedidos pasan a la dirección para que el Inicio lleve directo a lo que toca; «Falta comprar» sale de `/pedidos` a `/pedidos/faltantes` | Hecho | `PantallaInicio.test.tsx`, `pendientes.test.ts`, `recientes.test.ts`, `menu.test.ts`; e2e `navegacion.spec.ts` |
+| 128 | Atajos: N (alta de la sección, o Ctrl+K con «nuevo»), / (filtro de la búsqueda, o Ctrl+K), ? (lista de atajos, también en «Mi cuenta») y Esc; no cuentan mientras se escribe ni con un diálogo abierto | Hecho | `atajos.test.ts`, `Marco.test.tsx`; e2e `navegacion.spec.ts` |
+| 129 | Tablet y accesibilidad: «Saltar al contenido», foco visible por omisión, sin animaciones con movimiento reducido, título de pestaña por pantalla, orilla de campos de 3.3:1 (`borde-campo`), verde de éxito de 5.1:1, menús y panel de 48 px con el dedo; «Autorizaciones» con el encabezado de las demás y `Paginacion` común | Hecho en el código; falta la revisión en la tablet | `Marco.test.tsx`; revisar en flextest |
+| 130 | Guía de interfaz (`docs/interfaz/guia.md`) y ADR-017 | Hecho | — |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:** frontend: tipos, lint, 163 pruebas (20 nuevas: pendientes y su orden, recientes,
+  atajos, el Inicio del almacenista, N, /, ? y Esc en el marco, el aviso en «Inicio», el título y
+  «Saltar al contenido») y build. El JS inicial queda en 177.3 kB comprimidos (sube 2.4 kB: el
+  marco ahora trae los pendientes, las recientes y los atajos; el Inicio se descarga aparte). Los
+  contrastes se calcularon con la fórmula de WCAG 2.2. `openapi.json` agrega `misPendientes` y el
+  esquema `Pendiente`, escritos con la forma que publica springdoc.
+- **Se verifica por primera vez en CI:** la compilación y las pruebas del backend (este entorno no
+  llega a Maven Central), en especial `CriterioH6Test.misPendientesCuentaLoDeCadaQuien`; el
+  formato del Java nuevo con spotless (aquí no se pudo correr google-java-format); la comparación
+  de `openapi.json` con el contrato que publica el backend; los e2e nuevos de navegación (corren
+  en el push a main).
+- **No se vio en un navegador:** falta revisar en flextest el Inicio de cada rol, los atajos y la
+  tablet del almacén (cajón, barra fija, menús con el dedo).
+
+### Decisiones de esta etapa
+
+- **Los pendientes se cuentan con las mismas consultas de las bandejas,** no con consultas nuevas:
+  así cuentan exactamente lo que la persona verá al hacer clic (su alcance por contrato, sin lo que
+  ella capturó cuando es para autorizar). Las consultas tienen tope de 200; si se llega, el Inicio
+  dice «200+». A quien no le toca algo no se le manda la clave, ni en cero.
+- **Lo que está en cero se dice en una línea** («Al día en: conteos abiertos…») y no como tarjeta:
+  las tarjetas son solo lo que tiene trabajo.
+- **«Tus requisiciones en borrador» cuenta solo las propias,** pero lleva a la búsqueda de
+  borradores, que muestra todas las que la persona puede ver (coordinación ve las de todos).
+- **Las recientes viven en el navegador, por usuario** (la tablet del almacén la usan varios), y
+  solo guardan el nombre de la pantalla o el folio y su dirección.
+- **«Falta comprar» es otra pantalla** (`/pedidos/faltantes`, solo `pedido:crear`): la búsqueda
+  de pedidos queda con filtros y tabla, y su acción principal, «Armar pedido», lleva ahí.
+- **Siguen con formulario en la búsqueda** Préstamos (prestar), Aperturas (abrir), Migración
+  (subir) e Incidentes (atender en la misma página). No estorban a lo del día y se separan con el
+  patrón de la guía cuando se toquen. Préstamos ya acepta `?vencidos=true` para el Inicio.
 
 ## CI: Maven Central respondía 429 (8 dic 2026)
 

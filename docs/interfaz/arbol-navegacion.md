@@ -32,8 +32,8 @@ su ficha (`/…/$id`) y su edición (`/…/$id/editar`). «apagado» marca lo de
 
 ```text
 Inicio                                    [/]
-  Mis pendientes                          (I6)
-  Accesos rápidos                         (I6)
+  Mis pendientes                          (I6, hecho)
+  Nuevo… y recientes                      (I6, hecho)
 
 Obra
   Contratos
@@ -72,7 +72,7 @@ Compras
     Nueva requisición                     [/requisiciones/nueva]
   Pedidos
     Buscar pedidos                        [/pedidos]
-    Falta comprar                         [/pedidos] (sección «Falta comprar»)
+    Falta comprar                         [/pedidos/faltantes] (I6, solo compras)
   Proveedores
     Buscar proveedores                    [/proveedores]
     Alta de proveedor                     [/proveedores/alta] (nueva)

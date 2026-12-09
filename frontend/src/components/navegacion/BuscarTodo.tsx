@@ -14,10 +14,13 @@ export function BuscarTodo({
   abierto,
   alCerrar,
   opciones,
+  textoInicial = '',
 }: {
   abierto: boolean
   alCerrar: () => void
   opciones: Opcion[]
+  /** Con qué texto abre: la tecla N lo abre con «nuevo». */
+  textoInicial?: string
 }) {
   const foco = useRegresoDeFoco()
   // Lo elegido corre cuando el diálogo ya se cerró y regresó el foco: si abre otro diálogo (reportar
@@ -41,6 +44,7 @@ export function BuscarTodo({
           <Dialog.Title className="sr-only">Buscar pantallas y acciones</Dialog.Title>
           <Contenido
             opciones={opciones}
+            textoInicial={textoInicial}
             alElegir={(o) => {
               pendiente.current = o
               alCerrar()
@@ -55,12 +59,14 @@ export function BuscarTodo({
 /** Aparte del diálogo para que el texto y la selección empiecen de cero cada vez que se abre. */
 function Contenido({
   opciones,
+  textoInicial,
   alElegir: elegir,
 }: {
   opciones: Opcion[]
+  textoInicial: string
   alElegir: (o: Opcion) => void
 }) {
-  const [texto, setTexto] = useState('')
+  const [texto, setTexto] = useState(textoInicial)
   const [indice, setIndice] = useState(0)
   const lista = useRef<HTMLUListElement>(null)
   const base = useId()
