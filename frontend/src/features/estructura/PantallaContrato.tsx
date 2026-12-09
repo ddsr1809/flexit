@@ -1,14 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { Pencil } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { api } from '@/api/cliente'
 import { exigir, mensajeDe } from '@/api/errores'
+import { ConRegistro, Ficha, PanelPestana } from '@/components/catalogo/Ficha'
+import { Historial } from '@/components/catalogo/Historial'
+import { ListaDatos } from '@/components/catalogo/ListaDatos'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
+import { EnlaceBoton } from '@/components/ui/enlace-boton'
 import { EstadoActivo } from '@/components/ui/insignia'
+import type { AccionMenu } from '@/components/ui/menu-acciones'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { formatearMoneda } from '@/lib/formato'
@@ -19,69 +24,138 @@ import { consultas, siCoincide, vigencia, type Contrato, type UnidadObra } from 
 import { FormularioContrato } from './FormularioContrato'
 import { EstadoContrato } from './PantallaContratos'
 
-/** Un contrato: datos, unidades de obra, residentes asignados y precios por paquete. */
+type Pestana = 'datos' | 'lotes' | 'residentes' | 'precios' | 'historial'
+
+/**
+ * Ficha de un contrato (I4): datos, lotes, residentes asignados, precios por paquete e historial,
+ * cada uno en su pestaña. «Editar» lleva a otra pantalla; el costo, a su reporte.
+ */
 export function PantallaContrato({ contratoId }: { contratoId: number }) {
-  const sesion = useSesion()
   const contrato = useQuery(consultas.contrato(contratoId))
-  const [editando, setEditando] = useState(false)
+  return (
+    <ConRegistro
+      consulta={contrato}
+      registro={contrato.data}
+      volver={{ to: '/contratos' }}
+      textoVolver="Volver a contratos"
+    >
+      {(c) => <FichaContrato contrato={c} />}
+    </ConRegistro>
+  )
+}
+
+/** Nuevo contrato (I4). */
+export function PantallaAltaContrato() {
+  return <FormularioContrato />
+}
+
+/** Editar los datos de un contrato (I4). */
+export function PantallaEditarContrato({ contratoId }: { contratoId: number }) {
+  const contrato = useQuery(consultas.contrato(contratoId))
+  return (
+    <ConRegistro
+      consulta={contrato}
+      registro={contrato.data}
+      volver={{ to: '/contratos' }}
+      textoVolver="Volver a contratos"
+    >
+      {(c) => <FormularioContrato key={c.id} contrato={c} />}
+    </ConRegistro>
+  )
+}
+
+function FichaContrato({ contrato: c }: { contrato: Contrato }) {
+  const sesion = useSesion()
+  const navegar = useNavigate()
   const administra = puede(sesion, PERMISOS.administrar)
   const veCostos = puedeAlguno(sesion, PERMISOS.costoVerTodo, PERMISOS.costoVerPropio)
-
-  if (contrato.isPending) return <p className="text-tenue">Cargando…</p>
-  if (contrato.isError) {
-    return (
-      <div className="flex max-w-3xl flex-col gap-4">
-        <Aviso>{mensajeDe(contrato.error)}</Aviso>
-        <Link to="/contratos" className="text-marca underline">
-          Volver a contratos
-        </Link>
-      </div>
-    )
-  }
-  const c = contrato.data
+  const acciones: AccionMenu[] = veCostos
+    ? [
+        {
+          texto: 'Ver costo del contrato',
+          alElegir: () =>
+            void navegar({ to: '/reportes/contratos/$id', params: { id: String(c.id) } }),
+        },
+      ]
+    : []
 
   return (
-    <div className="flex max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <Link
-          to="/contratos"
-          className="flex items-center gap-1 text-sm text-tenue hover:text-texto"
-        >
-          <ArrowLeft className="size-4" /> Contratos
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-mono text-2xl font-semibold">{c.codigo}</h1>
-          <EstadoContrato estado={c.estado} />
-        </div>
-        <p className="text-tenue">
-          {c.cliente}
-          {c.frente ? ` · ${c.frente}` : ''}
-          {c.numeroObra ? ` · No. obra ${c.numeroObra}` : ''} · {vigencia(c)}
-          {c.monto != null ? ` · ${formatearMoneda(c.monto)}` : ''}
-        </p>
-      </header>
-
-      {administra && (
-        <Tarjeta>
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-medium">Datos del contrato</h2>
-            <Boton variante="secundario" onClick={() => setEditando(!editando)}>
-              {editando ? 'Cerrar' : 'Cambiar datos'}
-            </Boton>
-          </div>
-          {editando && (
-            <div className="mt-4">
-              <FormularioContrato contrato={c} />
-            </div>
+    <Ficha<Pestana>
+      titulo={<span className="font-mono">{c.codigo}</span>}
+      nombre={c.codigo}
+      etiqueta="Ficha del contrato"
+      estado={<EstadoContrato estado={c.estado} />}
+      descripcion={`${c.cliente}${c.frente ? ` · ${c.frente}` : ''} · ${vigencia(c)}`}
+      accion={
+        administra && (
+          <EnlaceBoton to="/contratos/$contratoId/editar" params={{ contratoId: String(c.id) }}>
+            <Pencil aria-hidden className="size-4" /> Editar
+          </EnlaceBoton>
+        )
+      }
+      acciones={acciones}
+      pestanas={[
+        { valor: 'datos', texto: 'Datos' },
+        { valor: 'lotes', texto: `Lotes (${c.unidades})` },
+        ...(administra ? [{ valor: 'residentes' as const, texto: 'Residentes' }] : []),
+        ...(veCostos ? [{ valor: 'precios' as const, texto: 'Precios' }] : []),
+        { valor: 'historial', texto: 'Historial' },
+      ]}
+    >
+      {(pestana) => (
+        <>
+          {pestana === 'datos' && (
+            <PanelPestana>
+              <ListaDatos
+                datos={[
+                  { etiqueta: 'Código', valor: <span className="font-mono">{c.codigo}</span> },
+                  { etiqueta: 'Estado', valor: <EstadoContrato estado={c.estado} /> },
+                  { etiqueta: 'Cliente', valor: c.cliente },
+                  { etiqueta: 'Frente', valor: c.frente ?? 'Sin frente (obra pública)' },
+                  {
+                    etiqueta: 'No. de obra (IMSS)',
+                    valor: c.numeroObra && <span className="font-mono">{c.numeroObra}</span>,
+                  },
+                  { etiqueta: 'Vigencia', valor: vigencia(c) },
+                  ...(c.monto != null
+                    ? [{ etiqueta: 'Monto', valor: formatearMoneda(c.monto) }]
+                    : []),
+                  { etiqueta: 'Descripción', valor: c.descripcion, ancho: true },
+                ]}
+              />
+            </PanelPestana>
           )}
-        </Tarjeta>
+          {pestana === 'lotes' && <Unidades contrato={c} administra={administra} />}
+          {pestana === 'residentes' && <Residentes contratoId={c.id} />}
+          {pestana === 'precios' && <Precios contrato={c} administra={administra} />}
+          {pestana === 'historial' && (
+            <PanelPestana>
+              <Historial
+                entidad="contratos"
+                id={c.id}
+                etiquetas={ETIQUETAS_CONTRATO}
+                valor={(campo, texto) =>
+                  campo === 'monto' ? formatearMoneda(Number(texto)) : undefined
+                }
+              />
+            </PanelPestana>
+          )}
+        </>
       )}
-
-      <Unidades contrato={c} administra={administra} />
-      {administra && <Residentes contratoId={c.id} />}
-      {veCostos && <Precios contrato={c} administra={administra} />}
-    </div>
+    </Ficha>
   )
+}
+
+const ETIQUETAS_CONTRATO: Record<string, string> = {
+  codigo: 'Código',
+  numero_obra: 'No. de obra',
+  descripcion: 'Descripción',
+  cliente_id: 'Cliente',
+  frente_id: 'Frente',
+  inicio: 'Inicio',
+  fin: 'Fin',
+  monto: 'Monto',
+  estado: 'Estado',
 }
 
 function Unidades({ contrato, administra }: { contrato: Contrato; administra: boolean }) {

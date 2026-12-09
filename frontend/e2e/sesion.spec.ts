@@ -22,15 +22,20 @@ test('administración da de alta un almacenista y este entra con otro menú', as
 
   await entrar(page, ADMIN.usuario, ADMIN.contrasena)
   await expect(page.getByRole('heading', { name: /Hola/ })).toBeVisible()
-  await irA(page, 'Administración', 'Usuarios')
+  await irA(page, 'Administración', 'Alta de usuario')
 
-  await page.getByLabel('Usuario').fill(almacenista)
+  await page.getByLabel('Usuario', { exact: true }).fill(almacenista)
   await page.getByLabel('Nombre completo').fill('Almacenista de prueba')
   await page.getByLabel('Contraseña inicial').fill('almacen-e2e-2026')
   await page.getByLabel('Almacenista').check()
   await page.getByRole('button', { name: 'Dar de alta' }).click()
+  // El alta lleva a la ficha del usuario nuevo.
   await expect(page.getByRole('status')).toContainText(almacenista)
-  await expect(page.getByRole('cell', { name: almacenista, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Almacenista de prueba' })).toBeVisible()
+
+  await irA(page, 'Administración', 'Buscar usuarios')
+  await page.getByLabel('Buscar', { exact: true }).fill(almacenista)
+  await expect(page.getByRole('link', { name: almacenista, exact: true })).toBeVisible()
 
   await miCuenta(page, 'Cerrar sesión')
   await expect(page).toHaveURL(/\/login$/)

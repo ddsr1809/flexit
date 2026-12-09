@@ -91,20 +91,46 @@ describe('árbol del menú por permisos', () => {
 
   it('el almacenista no ve Usuarios', () => {
     expect(pantallas(ROL.almacenista)).toContain('Existencias')
-    expect(pantallas(ROL.almacenista)).not.toContain('Usuarios')
+    expect(pantallas(ROL.almacenista)).not.toContain('Buscar usuarios')
   })
 
-  it('el residente ve Contratos y Materiales, pero no Paquetes ni Catálogos', () => {
+  it('el residente busca contratos y materiales, pero no da de alta ni ve Paquetes ni Catálogos', () => {
     const textos = pantallas(['requisicion:crear', 'costo:ver-propio'])
-    expect(textos).toEqual(expect.arrayContaining(['Contratos', 'Materiales']))
-    expect(textos).not.toContain('Paquetes')
+    expect(textos).toEqual(expect.arrayContaining(['Buscar contratos', 'Buscar materiales']))
+    expect(textos).not.toContain('Nuevo contrato')
+    expect(textos).not.toContain('Alta de material')
+    expect(textos).not.toContain('Buscar paquetes')
     expect(textos).not.toContain('Catálogos de obra')
   })
 
-  it('compras ve Proveedores', () => {
-    expect(pantallas(['catalogo:editar', 'estructura:ver-todo'])).toEqual(
-      expect.arrayContaining(['Proveedores', 'Catálogos de obra', 'Paquetes']),
+  it('compras busca y da de alta proveedores y materiales; no contratos ni paquetes', () => {
+    const compras = pantallas(['catalogo:editar', 'estructura:ver-todo'])
+    expect(compras).toEqual(
+      expect.arrayContaining([
+        'Buscar proveedores',
+        'Alta de proveedor',
+        'Alta de material',
+        'Catálogos de obra',
+        'Buscar paquetes',
+      ]),
     )
+    expect(compras).not.toContain('Nuevo contrato')
+    expect(compras).not.toContain('Alta de paquete')
+  })
+
+  it('buscar y dar de alta son entradas distintas de cada catálogo (I4)', () => {
+    const secciones = modulosPara(sesion(ROL.admin))
+      .flatMap((m) => m.elementos)
+      .filter((e) => 'pantallas' in e)
+      .map((e) => [e.texto, (e as { pantallas: { to: string }[] }).pantallas.map((p) => p.to)])
+    expect(Object.fromEntries(secciones)).toMatchObject({
+      Contratos: ['/contratos', '/contratos/alta'],
+      Paquetes: ['/paquetes', '/paquetes/alta'],
+      Materiales: ['/materiales', '/materiales/alta'],
+      Proveedores: ['/proveedores', '/proveedores/alta'],
+      Empleados: ['/personas', '/personas/alta', '/personas'],
+      Usuarios: ['/usuarios', '/usuarios/alta'],
+    })
   })
 
   it('el almacén ve existencias, documentos, préstamos y conteo; no autorizaciones ni cierre', () => {
@@ -134,11 +160,11 @@ describe('árbol del menú por permisos', () => {
 
   it('la migración y los empleados son solo de administración', () => {
     expect(pantallas(['sistema:administrar', 'personas:administrar'])).toEqual(
-      expect.arrayContaining(['Cargas', 'Alias', 'Empleados']),
+      expect.arrayContaining(['Cargas', 'Alias', 'Buscar empleados', 'Para revisar']),
     )
     const compras = pantallas(['catalogo:editar', 'estructura:ver-todo'])
     expect(compras).not.toContain('Cargas')
-    expect(compras).not.toContain('Empleados')
+    expect(compras).not.toContain('Buscar empleados')
   })
 
   it('abastecimiento: el residente pide, compras pide al proveedor y el almacén recibe', () => {
@@ -251,8 +277,60 @@ describe('dónde estoy: módulo y migas', () => {
     ])
   })
 
+  it('alta, ficha y editar de un catálogo cuelgan de su búsqueda (I4)', () => {
+    expect(textos(ubicar(admin, '/personas/alta'))).toEqual([
+      'Personal',
+      'Empleados',
+      'Dar de alta',
+    ])
+    expect(textos(ubicar(admin, '/personas/7'))).toEqual([
+      'Personal',
+      'Empleados',
+      'Buscar empleados',
+      'Empleado',
+    ])
+    const editar = ubicar(admin, '/materiales/5/editar')
+    expect(editar?.modulo.id).toBe('almacen')
+    expect(editar?.migas.slice(-2)).toEqual([
+      { texto: 'Material', to: '/materiales/$id', params: { id: '5' }, ficha: true },
+      { texto: 'Editar', ficha: false },
+    ])
+    expect(textos(ubicar(admin, '/contratos/alta'))).toEqual([
+      'Obra',
+      'Contratos',
+      'Nuevo contrato',
+    ])
+    expect(textos(ubicar(admin, '/contratos/3/editar'))).toEqual([
+      'Obra',
+      'Contratos',
+      'Buscar contratos',
+      'Contrato',
+      'Editar',
+    ])
+  })
+
+  it('en los catálogos de obra «alta» no se lee como una ficha', () => {
+    const alta = ubicar(admin, '/catalogos/frentes/alta')
+    expect(alta?.migas.at(-1)).toEqual({ texto: 'Alta', ficha: true })
+    expect(textos(ubicar(admin, '/catalogos/frentes/12'))).toEqual([
+      'Obra',
+      'Catálogos de obra',
+      'Registro',
+    ])
+    expect(textos(ubicar(admin, '/catalogos/frentes/12/editar'))?.slice(-2)).toEqual([
+      'Registro',
+      'Editar',
+    ])
+  })
+
+  it('«Para revisar» es la búsqueda de empleados con ?revisar=true', () => {
+    expect(textos(ubicar(admin, '/personas', { revisar: true }))?.at(-1)).toBe('Para revisar')
+    expect(textos(ubicar(admin, '/personas'))?.at(-1)).toBe('Buscar empleados')
+  })
+
   it('sin permiso para la pantalla, o en Inicio, no hay ubicación', () => {
     expect(ubicar(sesion(ROL.almacenista), '/usuarios')).toBeNull()
+    expect(ubicar(sesion(ROL.almacenista), '/usuarios/3')).toBeNull()
     expect(ubicar(admin, '/')).toBeNull()
   })
 })

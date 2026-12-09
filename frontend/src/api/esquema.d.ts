@@ -835,6 +835,23 @@ export interface paths {
         patch: operations["cambiarFrente"];
         trace?: never;
     };
+    "/api/v1/historial/{entidad}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Altas, cambios y bajas de un registro, del más reciente al más viejo (200) */
+        get: operations["historialRegistro"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/historico/unidades/{id}": {
         parameters: {
             query?: never;
@@ -1688,7 +1705,8 @@ export interface paths {
         /** Personas por nombre, NSS o CURP (200 como máximo) */
         get: operations["buscarPersonas"];
         put?: never;
-        post?: never;
+        /** Dar de alta un empleado (NSS y CURP no se repiten en la empresa) */
+        post: operations["crearPersona"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1859,7 +1877,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Un proveedor */
+        get: operations["obtenerProveedor"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2289,7 +2308,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Cambiar nombre, correo y roles (If-Match con su versión) */
+        put: operations["editarUsuario"];
         post?: never;
         /** Borrar un usuario sin historia (si ya tiene, 409: se desactiva) */
         delete: operations["borrarUsuario"];
@@ -2474,8 +2494,25 @@ export interface components {
             /** Format: int64 */
             destinoId: number;
         };
+        CambioRegistro: {
+            campos: components["schemas"]["CampoCambiado"][];
+            /** Format: date-time */
+            fecha: string;
+            /** @description INSERT, UPDATE o DELETE */
+            operacion: string;
+            /** @description Tabla del cambio: la del registro o una ligada (roles del usuario) */
+            tabla: string;
+            /** @description Quién lo hizo; vacío si fue el sistema */
+            usuario?: string;
+        };
         CambioUsuario: {
             activo: boolean;
+        };
+        CampoCambiado: {
+            antes?: string;
+            /** @description Columna de la tabla */
+            campo: string;
+            despues?: string;
         };
         Cancelacion: {
             motivo: string;
@@ -2951,6 +2988,12 @@ export interface components {
             fraccionable?: boolean;
             magnitud: string;
             nombre: string;
+        };
+        DatosUsuario: {
+            /** Format: email */
+            correo?: string;
+            nombre: string;
+            roles: string[];
         };
         DecisionCarga: {
             /** Format: int64 */
@@ -6049,6 +6092,29 @@ export interface operations {
             };
         };
     };
+    historialRegistro: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entidad: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CambioRegistro"][];
+                };
+            };
+        };
+    };
     historiaDeUnidad: {
         parameters: {
             query?: never;
@@ -7506,6 +7572,30 @@ export interface operations {
             };
         };
     };
+    crearPersona: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosPersona"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Persona"];
+                };
+            };
+        };
+    };
     buscarNombresPersonas: {
         parameters: {
             query: {
@@ -7809,6 +7899,28 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proveedor"];
+                };
+            };
+        };
+    };
+    obtenerProveedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8526,6 +8638,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogoRolDto"][];
+                };
+            };
+        };
+    };
+    editarUsuario: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosUsuario"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioDto"];
                 };
             };
         };

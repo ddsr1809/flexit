@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { entrar, irA } from './apoyo'
+import { altaCliente, entrar, irA } from './apoyo'
 import { fileURLToPath } from 'node:url'
 
 // Demo de H3: subir la lista de frentes, decidir lo que quedó en cuarentena, confirmar, y ver que
@@ -14,10 +14,7 @@ test('administración carga los frentes desde Excel sin duplicarlos', async ({ p
   const cliente = `Ruba H3 ${n}`
   await entrar(page)
 
-  await irA(page, 'Obra', 'Catálogos de obra')
-  await page.getByLabel('Nombre', { exact: true }).fill(cliente)
-  await page.getByRole('button', { name: 'Dar de alta' }).click()
-  await expect(page.getByRole('status')).toHaveText('Alta guardada.')
+  await altaCliente(page, cliente)
 
   await irA(page, 'Administración', 'Cargas')
   await expect(page.getByRole('heading', { name: 'Migración desde Excel' })).toBeVisible()

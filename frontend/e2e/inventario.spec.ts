@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { entrar, irA } from './apoyo'
+import { altaCliente, altaFrente, entrar, irA } from './apoyo'
 
 // H4 de punta a punta con administración: el almacén de un frente nuevo, sus existencias (vacías)
 // y las pantallas de documentos y cierre de mes. Los flujos de captura, autorización y aplicación
@@ -9,16 +9,8 @@ test('administración da de alta el almacén de un frente', async ({ page }) => 
   const n = String(Date.now()).slice(-7)
   await entrar(page)
 
-  await irA(page, 'Obra', 'Catálogos de obra')
-  await page.getByLabel('Nombre', { exact: true }).fill(`Cliente H4 ${n}`)
-  await page.getByRole('button', { name: 'Dar de alta' }).click()
-  await expect(page.getByRole('status')).toHaveText('Alta guardada.')
-  await page.getByRole('tab', { name: 'Frentes' }).click()
-  await page.getByLabel('Cliente').selectOption({ label: `Cliente H4 ${n}` })
-  await page.getByLabel('Clave corta').fill(`F${n}`)
-  await page.getByLabel('Nombre', { exact: true }).fill(`Frente H4 ${n}`)
-  await page.getByRole('button', { name: 'Dar de alta' }).click()
-  await expect(page.getByRole('cell', { name: `F${n}`, exact: true })).toBeVisible()
+  await altaCliente(page, `Cliente H4 ${n}`)
+  await altaFrente(page, { cliente: `Cliente H4 ${n}`, clave: `F${n}`, nombre: `Frente H4 ${n}` })
 
   await irA(page, 'Almacén', 'Existencias')
   const alta = page.getByRole('form', { name: 'Alta de almacén' })

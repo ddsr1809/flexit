@@ -1,315 +1,144 @@
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
-import { api } from '@/api/cliente'
-import { exigir } from '@/api/errores'
-import { CatalogoSimple } from '@/components/CatalogoSimple'
-import { EstadoActivo, Insignia } from '@/components/ui/insignia'
-import { cn } from '@/lib/clases'
-import { aTexto, casilla, id, texto } from '@/lib/valores'
-import { consultasCatalogo } from '@/features/catalogo/consultas'
-import { PERMISOS, puede, useSesion } from '@/sesion/sesion'
-import { consultas, siCoincide } from './consultas'
+import { Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { normalizar } from '@/components/navegacion/buscar'
+import { useAvisoDeLlegada, useFiltrosEnUrl, useTextoEnUrl } from '@/components/catalogo/navegacion'
+import {
+  AltaSencilla,
+  EditarSencilla,
+  FichaSencilla,
+  TablaSencilla,
+  type DefinicionSencilla,
+  type Registro,
+} from '@/components/catalogo/Sencillo'
+import { Aviso } from '@/components/ui/aviso'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
+import { Campo } from '@/components/ui/campo'
+import { EncabezadoPagina } from '@/components/ui/encabezado'
+import { EnlaceBoton } from '@/components/ui/enlace-boton'
+import { Pestanas } from '@/components/ui/pestanas'
+import { useSesion } from '@/sesion/sesion'
+import { CATALOGOS_DE_OBRA, NOMBRE_CATALOGO } from './catalogosDeObra'
+import { TIPOS_CATALOGO, type TipoCatalogo } from './tiposCatalogo'
 
-const PESTANAS = ['Clientes', 'Frentes', 'Prototipos', 'Unidades de medida', 'Categorías'] as const
-type Pestana = (typeof PESTANAS)[number]
+/** Dibuja con la definición del catálogo (cada una con su tipo de registro). */
+function conDefinicion(
+  tipo: TipoCatalogo,
+  dibujar: <F extends Registro>(def: DefinicionSencilla<F>) => ReactNode,
+): ReactNode {
+  switch (tipo) {
+    case 'clientes':
+      return dibujar(CATALOGOS_DE_OBRA.clientes)
+    case 'frentes':
+      return dibujar(CATALOGOS_DE_OBRA.frentes)
+    case 'prototipos':
+      return dibujar(CATALOGOS_DE_OBRA.prototipos)
+    case 'unidades':
+      return dibujar(CATALOGOS_DE_OBRA.unidades)
+    case 'categorias':
+      return dibujar(CATALOGOS_DE_OBRA.categorias)
+  }
+}
 
-const MAGNITUDES = [
-  { valor: 'conteo', texto: 'Conteo (pieza, caja, saco…)' },
-  { valor: 'masa', texto: 'Masa' },
-  { valor: 'volumen', texto: 'Volumen' },
-  { valor: 'longitud', texto: 'Longitud' },
-  { valor: 'superficie', texto: 'Superficie' },
-]
+/** Si el registro tiene todas las palabras buscadas en alguno de sus textos. */
+function coincide(registro: object, busqueda: string | undefined) {
+  if (!busqueda) return true
+  const textos = normalizar(
+    Object.values(registro)
+      .filter((v) => typeof v === 'string')
+      .join(' '),
+  )
+  return normalizar(busqueda)
+    .split(/\s+/)
+    .every((palabra) => textos.includes(palabra))
+}
 
-/** Catálogos chicos de la estructura y del almacén, uno por pestaña. */
-export function PantallaCatalogos() {
+export interface FiltrosCatalogos {
+  vista?: TipoCatalogo
+  q?: string
+}
+
+/**
+ * Catálogos de obra (I4): quién paga, dónde se construye, qué prototipos hay y cómo se mide el
+ * material, uno por pestaña (`?vista=`). Aquí solo se busca; cada registro tiene su ficha y el
+ * alta es otra pantalla.
+ */
+export function PantallaCatalogos({ filtros }: { filtros: FiltrosCatalogos }) {
   const sesion = useSesion()
-  const [pestana, setPestana] = useState<Pestana>('Clientes')
-  const administra = puede(sesion, PERMISOS.administrar)
-  const editaCatalogo = puede(sesion, PERMISOS.catalogoEditar)
+  const aviso = useAvisoDeLlegada()
+  const filtrar = useFiltrosEnUrl<FiltrosCatalogos>()
+  const [texto, escribir] = useTextoEnUrl(filtros.q, (q) => filtrar({ q }))
+  const vista = filtros.vista ?? 'clientes'
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Catálogos</h1>
-        <p className="text-tenue">
-          Quién paga la obra, dónde se construye, qué prototipos hay y cómo se mide el material.
-        </p>
-      </header>
-      <div
-        role="tablist"
-        aria-label="Catálogos"
-        className="flex gap-1 overflow-x-auto border-b border-borde"
+      {conDefinicion(vista, (def) => (
+        <EncabezadoPagina
+          titulo="Catálogos de obra"
+          descripcion={def.descripcion}
+          accion={
+            def.puedeEditar(sesion) && (
+              <EnlaceBoton {...def.rutas.alta}>
+                <Plus aria-hidden className="size-4" /> {def.textoAlta}
+              </EnlaceBoton>
+            )
+          }
+        />
+      ))}
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+      <Pestanas
+        etiqueta="Catálogos de obra"
+        pestanas={TIPOS_CATALOGO.map((t) => ({ valor: t, texto: NOMBRE_CATALOGO[t] }))}
+        valor={vista}
+        alCambiar={(v) => filtrar({ vista: v === 'clientes' ? undefined : v, q: undefined })}
       >
-        {PESTANAS.map((nombre) => (
-          <button
-            key={nombre}
-            type="button"
-            role="tab"
-            aria-selected={pestana === nombre}
-            onClick={() => setPestana(nombre)}
-            className={cn(
-              'min-h-11 border-b-2 px-4 text-sm whitespace-nowrap',
-              pestana === nombre
-                ? 'border-marca font-medium text-marca'
-                : 'border-transparent text-tenue hover:text-texto',
-            )}
-          >
-            {nombre}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" aria-label={pestana}>
-        {pestana === 'Clientes' && <Clientes puedeEditar={administra} />}
-        {pestana === 'Frentes' && <Frentes puedeEditar={administra} />}
-        {pestana === 'Prototipos' && <Prototipos puedeEditar={administra} />}
-        {pestana === 'Unidades de medida' && <Unidades puedeEditar={editaCatalogo} />}
-        {pestana === 'Categorías' && <Categorias puedeEditar={editaCatalogo} />}
-      </div>
+        <div className="flex flex-col gap-4">
+          <div className="max-w-md">
+            <BarraFiltros
+              activos={filtros.q ? 1 : 0}
+              alLimpiar={() => filtrar({ q: undefined })}
+              columnas="grid-cols-1"
+            >
+              <Campo
+                etiqueta="Buscar"
+                type="search"
+                value={texto}
+                onChange={(e) => escribir(e.target.value)}
+              />
+            </BarraFiltros>
+          </div>
+          {conDefinicion(vista, (def) => (
+            <Lista key={vista} def={def} q={filtros.q} />
+          ))}
+        </div>
+      </Pestanas>
     </div>
   )
 }
 
-function Clientes({ puedeEditar }: { puedeEditar: boolean }) {
-  const consulta = useQuery(consultas.clientes)
+function Lista<F extends Registro>({ def, q }: { def: DefinicionSencilla<F>; q?: string }) {
+  const lista = def.useLista()
   return (
-    <CatalogoSimple
-      titulo="Clientes"
-      descripcion="Quien paga la obra: Ruba, gobierno, una cadena."
-      consulta={consulta}
-      claveConsulta={consultas.clientes.queryKey}
-      nombre={(c) => c.nombre}
-      columnas={[
-        { titulo: 'Nombre', celda: (c) => c.nombre },
-        { titulo: 'RFC', celda: (c) => <span className="font-mono">{c.rfc ?? '—'}</span> },
-        { titulo: 'Estado', celda: (c) => <EstadoActivo activo={c.activo} /> },
-      ]}
-      campos={[
-        { nombre: 'nombre', etiqueta: 'Nombre' },
-        { nombre: 'rfc', etiqueta: 'RFC (opcional)' },
-        { nombre: 'activo', etiqueta: 'Activo', tipo: 'casilla', soloEdicion: true },
-      ]}
-      inicial={{ nombre: '', rfc: '', activo: true }}
-      aValores={(c) => ({ nombre: c.nombre, rfc: aTexto(c.rfc), activo: c.activo })}
-      textoAlta="Nuevo cliente"
-      puedeEditar={puedeEditar}
-      guardar={async (v, editando) => {
-        const body = { nombre: texto(v.nombre) ?? '', rfc: texto(v.rfc), activo: casilla(v.activo) }
-        return editando
-          ? exigir(
-              await api.PATCH('/api/v1/clientes/{id}', {
-                params: { path: { id: editando.id }, header: siCoincide(editando.version) },
-                body,
-              }),
-            )
-          : exigir(await api.POST('/api/v1/clientes', { body }))
-      }}
+    <TablaSencilla
+      def={def}
+      filas={lista.data?.filter((f) => coincide(f, q))}
+      error={lista.error}
+      cargando={lista.isPending}
+      vacio={q ? 'Nada coincide con la búsqueda.' : 'Todavía no hay registros.'}
     />
   )
 }
 
-function Frentes({ puedeEditar }: { puedeEditar: boolean }) {
-  const consulta = useQuery(consultas.frentes)
-  const clientes = useQuery(consultas.clientes)
-  return (
-    <CatalogoSimple
-      titulo="Frentes"
-      descripcion="Fraccionamiento u obra de un cliente. La clave corta (CORCELES) encabeza las claves de lote al importar."
-      consulta={consulta}
-      claveConsulta={consultas.frentes.queryKey}
-      nombre={(f) => f.nombre}
-      columnas={[
-        { titulo: 'Clave', celda: (f) => <span className="font-mono">{f.clave}</span> },
-        { titulo: 'Nombre', celda: (f) => f.nombre },
-        { titulo: 'Cliente', celda: (f) => f.cliente },
-        { titulo: 'Estado', celda: (f) => <EstadoActivo activo={f.activo} /> },
-      ]}
-      campos={[
-        {
-          nombre: 'clienteId',
-          etiqueta: 'Cliente',
-          tipo: 'seleccion',
-          vacio: 'Elige el cliente',
-          opciones: (clientes.data ?? []).map((c) => ({ valor: c.id, texto: c.nombre })),
-        },
-        { nombre: 'clave', etiqueta: 'Clave corta', ayuda: 'De 2 a 12 letras o números' },
-        { nombre: 'nombre', etiqueta: 'Nombre' },
-        { nombre: 'activo', etiqueta: 'Activo', tipo: 'casilla', soloEdicion: true },
-      ]}
-      inicial={{ clienteId: '', clave: '', nombre: '', activo: true }}
-      aValores={(f) => ({
-        clienteId: String(f.clienteId),
-        clave: f.clave,
-        nombre: f.nombre,
-        activo: f.activo,
-      })}
-      textoAlta="Nuevo frente"
-      puedeEditar={puedeEditar}
-      guardar={async (v, editando) => {
-        const body = {
-          clienteId: id(v.clienteId) ?? 0,
-          clave: texto(v.clave) ?? '',
-          nombre: texto(v.nombre) ?? '',
-          activo: casilla(v.activo),
-        }
-        return editando
-          ? exigir(
-              await api.PATCH('/api/v1/frentes/{id}', {
-                params: { path: { id: editando.id }, header: siCoincide(editando.version) },
-                body,
-              }),
-            )
-          : exigir(await api.POST('/api/v1/frentes', { body }))
-      }}
-    />
-  )
+/** Alta en un catálogo de obra (`/catalogos/clientes/alta`). */
+export function PantallaAltaCatalogo({ tipo }: { tipo: TipoCatalogo }) {
+  return conDefinicion(tipo, (def) => <AltaSencilla key={tipo} def={def} />)
 }
 
-function Prototipos({ puedeEditar }: { puedeEditar: boolean }) {
-  const consulta = useQuery(consultas.prototipos)
-  return (
-    <CatalogoSimple
-      titulo="Prototipos"
-      descripcion="Modelos de vivienda. Cada lote lleva su prototipo."
-      consulta={consulta}
-      claveConsulta={consultas.prototipos.queryKey}
-      nombre={(p) => p.clave}
-      columnas={[
-        { titulo: 'Clave', celda: (p) => <span className="font-mono">{p.clave}</span> },
-        { titulo: 'Nombre', celda: (p) => p.nombre },
-        { titulo: 'Descripción', celda: (p) => p.descripcion ?? '—' },
-        { titulo: 'Estado', celda: (p) => <EstadoActivo activo={p.activo} /> },
-      ]}
-      campos={[
-        { nombre: 'clave', etiqueta: 'Clave', ayuda: 'Como P-65' },
-        { nombre: 'nombre', etiqueta: 'Nombre' },
-        { nombre: 'descripcion', etiqueta: 'Descripción (opcional)' },
-        { nombre: 'activo', etiqueta: 'Activo', tipo: 'casilla', soloEdicion: true },
-      ]}
-      inicial={{ clave: '', nombre: '', descripcion: '', activo: true }}
-      aValores={(p) => ({
-        clave: p.clave,
-        nombre: p.nombre,
-        descripcion: aTexto(p.descripcion),
-        activo: p.activo,
-      })}
-      textoAlta="Nuevo prototipo"
-      puedeEditar={puedeEditar}
-      guardar={async (v, editando) => {
-        const body = {
-          clave: texto(v.clave) ?? '',
-          nombre: texto(v.nombre) ?? '',
-          descripcion: texto(v.descripcion),
-          activo: casilla(v.activo),
-        }
-        return editando
-          ? exigir(
-              await api.PATCH('/api/v1/prototipos/{id}', {
-                params: { path: { id: editando.id }, header: siCoincide(editando.version) },
-                body,
-              }),
-            )
-          : exigir(await api.POST('/api/v1/prototipos', { body }))
-      }}
-    />
-  )
+/** Ficha de un registro de un catálogo de obra. */
+export function PantallaFichaCatalogo({ tipo, id }: { tipo: TipoCatalogo; id: number }) {
+  return conDefinicion(tipo, (def) => <FichaSencilla key={`${tipo}-${id}`} def={def} id={id} />)
 }
 
-function Unidades({ puedeEditar }: { puedeEditar: boolean }) {
-  const consulta = useQuery(consultasCatalogo.unidades)
-  return (
-    <CatalogoSimple
-      titulo="Unidades de medida"
-      descripcion="Las del sistema no se cambian. Agrega una propia solo si ninguna sirve; las conversiones de un material (1 caja = 4 piezas) se capturan en el material."
-      consulta={consulta}
-      claveConsulta={consultasCatalogo.unidades.queryKey}
-      nombre={(u) => u.clave}
-      columnas={[
-        { titulo: 'Clave', celda: (u) => <span className="font-mono">{u.clave}</span> },
-        { titulo: 'Nombre', celda: (u) => u.nombre },
-        { titulo: 'Magnitud', celda: (u) => u.magnitud },
-        { titulo: 'Fracciones', celda: (u) => (u.fraccionable ? 'Sí' : 'No') },
-        {
-          titulo: 'Origen',
-          celda: (u) =>
-            u.delSistema ? (
-              <Insignia>Del sistema</Insignia>
-            ) : (
-              <Insignia tono="apagado">Propia</Insignia>
-            ),
-        },
-      ]}
-      campos={[
-        { nombre: 'clave', etiqueta: 'Clave', ayuda: 'De 1 a 6 letras, como JGO' },
-        { nombre: 'nombre', etiqueta: 'Nombre' },
-        { nombre: 'magnitud', etiqueta: 'Magnitud', tipo: 'seleccion', opciones: MAGNITUDES },
-        { nombre: 'fraccionable', etiqueta: 'Admite fracciones (0.5)', tipo: 'casilla' },
-        { nombre: 'activa', etiqueta: 'Activa', tipo: 'casilla', soloEdicion: true },
-      ]}
-      inicial={{ clave: '', nombre: '', magnitud: 'conteo', fraccionable: false, activa: true }}
-      aValores={(u) => ({
-        clave: u.clave,
-        nombre: u.nombre,
-        magnitud: u.magnitud,
-        fraccionable: u.fraccionable,
-        activa: u.activa,
-      })}
-      textoAlta="Nueva unidad"
-      puedeEditar={puedeEditar}
-      editable={(u) => !u.delSistema}
-      guardar={async (v, editando) => {
-        const body = {
-          clave: texto(v.clave) ?? '',
-          nombre: texto(v.nombre) ?? '',
-          magnitud: texto(v.magnitud) ?? 'conteo',
-          fraccionable: casilla(v.fraccionable),
-          activa: casilla(v.activa),
-        }
-        return editando
-          ? exigir(
-              await api.PATCH('/api/v1/unidades-medida/{id}', {
-                params: { path: { id: editando.id }, header: siCoincide(editando.version) },
-                body,
-              }),
-            )
-          : exigir(await api.POST('/api/v1/unidades-medida', { body }))
-      }}
-    />
-  )
-}
-
-function Categorias({ puedeEditar }: { puedeEditar: boolean }) {
-  const consulta = useQuery(consultasCatalogo.categorias)
-  return (
-    <CatalogoSimple
-      titulo="Categorías"
-      descripcion="Agrupan los materiales para buscarlos y para los reportes."
-      consulta={consulta}
-      claveConsulta={consultasCatalogo.categorias.queryKey}
-      nombre={(c) => c.nombre}
-      columnas={[
-        { titulo: 'Nombre', celda: (c) => c.nombre },
-        { titulo: 'Estado', celda: (c) => <EstadoActivo activo={c.activa} /> },
-      ]}
-      campos={[
-        { nombre: 'nombre', etiqueta: 'Nombre' },
-        { nombre: 'activa', etiqueta: 'Activa', tipo: 'casilla', soloEdicion: true },
-      ]}
-      inicial={{ nombre: '', activa: true }}
-      aValores={(c) => ({ nombre: c.nombre, activa: c.activa })}
-      textoAlta="Nueva categoría"
-      puedeEditar={puedeEditar}
-      guardar={async (v, editando) => {
-        const body = { nombre: texto(v.nombre) ?? '', activa: casilla(v.activa) }
-        return editando
-          ? exigir(
-              await api.PATCH('/api/v1/categorias/{id}', {
-                params: { path: { id: editando.id }, header: siCoincide(editando.version) },
-                body,
-              }),
-            )
-          : exigir(await api.POST('/api/v1/categorias', { body }))
-      }}
-    />
-  )
+/** Editar un registro de un catálogo de obra. */
+export function PantallaEditarCatalogo({ tipo, id }: { tipo: TipoCatalogo; id: number }) {
+  return conDefinicion(tipo, (def) => <EditarSencilla key={`${tipo}-${id}`} def={def} id={id} />)
 }

@@ -7,8 +7,8 @@ acordados», y este archivo pasa a «Aprobado» con la fecha.
 **Ya está en el código (I3)**, en `frontend/src/components/menu.ts`, con estas opciones por
 omisión mientras se aprueba: Materiales y Cierre de mes en Almacén, Empleados en `/personas`,
 «Nuevo documento» como sección del Almacén (un renglón por tipo) y solo las rutas que ya existen
-(las marcadas «(nueva)» llegan en I4). Un cambio del árbol se hace en `menu.ts` y en `irA` de los
-e2e.
+(las marcadas «(nueva)» llegaron en I4, con sus fichas y ediciones). Un cambio del árbol se hace
+en `menu.ts` y en `irA` de los e2e.
 
 ## Reglas
 
@@ -27,8 +27,8 @@ e2e.
 
 ## Árbol
 
-Entre corchetes, la ruta. «(nueva)» marca rutas que se crean en I4. «apagado» marca lo de hitos
-futuros.
+Entre corchetes, la ruta. «(nueva)» marca rutas que se crearon en I4; cada catálogo tiene además
+su ficha (`/…/$id`) y su edición (`/…/$id/editar`). «apagado» marca lo de hitos futuros.
 
 ```text
 Inicio                                    [/]
@@ -42,7 +42,7 @@ Obra
   Paquetes
     Buscar paquetes                       [/paquetes]
     Alta de paquete                       [/paquetes/alta] (nueva)
-  Catálogos de obra                       [/catalogos]
+  Catálogos de obra                       [/catalogos?vista=…]  (alta, ficha y editar en /catalogos/$tipo/…)
   Control de obra                         apagado · H13–H14
   Estimaciones                            apagado · H17
 

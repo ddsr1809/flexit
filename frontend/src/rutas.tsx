@@ -8,7 +8,21 @@ import {
   redirect,
   useNavigate,
 } from '@tanstack/react-router'
+import {
+  conPestana,
+  numeroDeBusqueda,
+  siDeBusqueda,
+  textoDeBusqueda,
+} from '@/components/catalogo/navegacion'
 import { Marco } from '@/components/Marco'
+import type { FiltrosBusquedaMateriales } from '@/features/catalogo/consultas'
+import type { FiltrosProveedores } from '@/features/catalogo/PantallaProveedores'
+import { TIPOS_CATALOGO, type TipoCatalogo } from '@/features/estructura/tiposCatalogo'
+import type { FiltrosCatalogos } from '@/features/estructura/PantallaCatalogos'
+import type { FiltrosContratos } from '@/features/estructura/PantallaContratos'
+import type { FiltrosPaquetes } from '@/features/estructura/PantallaPaquetes'
+import type { FiltrosEmpleados } from '@/features/personas/consultas'
+import type { FiltrosUsuarios } from '@/features/usuarios/consultas'
 import { VER_ESTABILIZACION, VER_PEDIDOS, VER_REPORTES, VER_REQUISICIONES } from '@/components/menu'
 import { PantallaInicio } from '@/features/inicio/PantallaInicio'
 import type { VistaReporte } from '@/features/reportes/PantallaReportes'
@@ -17,17 +31,54 @@ import { consultaSesion, PERMISOS, puede, puedeAlguno, type Permiso } from '@/se
 
 // Cada pantalla se descarga la primera vez que se abre (y se adelanta al pasar el cursor por su
 // enlace): el JS inicial solo lleva el marco, el inicio de sesión y las bibliotecas comunes.
+// Catálogos (I4): buscar, alta, ficha y editar en rutas separadas.
 const PantallaMateriales = lazyRouteComponent(
   () => import('@/features/catalogo/PantallaMateriales'),
   'PantallaMateriales',
+)
+const PantallaMaterial = lazyRouteComponent(
+  () => import('@/features/catalogo/PantallaMaterial'),
+  'PantallaMaterial',
+)
+const PantallaAltaMaterial = lazyRouteComponent(
+  () => import('@/features/catalogo/PantallaMaterial'),
+  'PantallaAltaMaterial',
+)
+const PantallaEditarMaterial = lazyRouteComponent(
+  () => import('@/features/catalogo/PantallaMaterial'),
+  'PantallaEditarMaterial',
 )
 const PantallaProveedores = lazyRouteComponent(
   () => import('@/features/catalogo/PantallaProveedores'),
   'PantallaProveedores',
 )
+const PantallaProveedor = lazyRouteComponent(
+  () => import('@/features/catalogo/PantallaProveedores'),
+  'PantallaProveedor',
+)
+const PantallaAltaProveedor = lazyRouteComponent(
+  () => import('@/features/catalogo/PantallaProveedores'),
+  'PantallaAltaProveedor',
+)
+const PantallaEditarProveedor = lazyRouteComponent(
+  () => import('@/features/catalogo/PantallaProveedores'),
+  'PantallaEditarProveedor',
+)
 const PantallaCatalogos = lazyRouteComponent(
   () => import('@/features/estructura/PantallaCatalogos'),
   'PantallaCatalogos',
+)
+const PantallaAltaCatalogo = lazyRouteComponent(
+  () => import('@/features/estructura/PantallaCatalogos'),
+  'PantallaAltaCatalogo',
+)
+const PantallaFichaCatalogo = lazyRouteComponent(
+  () => import('@/features/estructura/PantallaCatalogos'),
+  'PantallaFichaCatalogo',
+)
+const PantallaEditarCatalogo = lazyRouteComponent(
+  () => import('@/features/estructura/PantallaCatalogos'),
+  'PantallaEditarCatalogo',
 )
 const PantallaHistoricoLote = lazyRouteComponent(
   () => import('@/features/historico/PantallaHistoricoLote'),
@@ -37,6 +88,14 @@ const PantallaContrato = lazyRouteComponent(
   () => import('@/features/estructura/PantallaContrato'),
   'PantallaContrato',
 )
+const PantallaAltaContrato = lazyRouteComponent(
+  () => import('@/features/estructura/PantallaContrato'),
+  'PantallaAltaContrato',
+)
+const PantallaEditarContrato = lazyRouteComponent(
+  () => import('@/features/estructura/PantallaContrato'),
+  'PantallaEditarContrato',
+)
 const PantallaContratos = lazyRouteComponent(
   () => import('@/features/estructura/PantallaContratos'),
   'PantallaContratos',
@@ -44,6 +103,18 @@ const PantallaContratos = lazyRouteComponent(
 const PantallaPaquetes = lazyRouteComponent(
   () => import('@/features/estructura/PantallaPaquetes'),
   'PantallaPaquetes',
+)
+const PantallaPaquete = lazyRouteComponent(
+  () => import('@/features/estructura/PantallaPaquetes'),
+  'PantallaPaquete',
+)
+const PantallaAltaPaquete = lazyRouteComponent(
+  () => import('@/features/estructura/PantallaPaquetes'),
+  'PantallaAltaPaquete',
+)
+const PantallaEditarPaquete = lazyRouteComponent(
+  () => import('@/features/estructura/PantallaPaquetes'),
+  'PantallaEditarPaquete',
 )
 const PantallaAlias = lazyRouteComponent(
   () => import('@/features/migracion/PantallaAlias'),
@@ -57,13 +128,37 @@ const PantallaMigracion = lazyRouteComponent(
   () => import('@/features/migracion/PantallaMigracion'),
   'PantallaMigracion',
 )
-const PantallaPersonas = lazyRouteComponent(
-  () => import('@/features/personas/PantallaPersonas'),
-  'PantallaPersonas',
+const PantallaEmpleados = lazyRouteComponent(
+  () => import('@/features/personas/PantallaEmpleados'),
+  'PantallaEmpleados',
+)
+const PantallaEmpleado = lazyRouteComponent(
+  () => import('@/features/personas/PantallaEmpleado'),
+  'PantallaEmpleado',
+)
+const PantallaAltaEmpleado = lazyRouteComponent(
+  () => import('@/features/personas/PantallaAltaEmpleado'),
+  'PantallaAltaEmpleado',
+)
+const PantallaEditarEmpleado = lazyRouteComponent(
+  () => import('@/features/personas/PantallaEditarEmpleado'),
+  'PantallaEditarEmpleado',
 )
 const PantallaUsuarios = lazyRouteComponent(
   () => import('@/features/usuarios/PantallaUsuarios'),
   'PantallaUsuarios',
+)
+const PantallaUsuario = lazyRouteComponent(
+  () => import('@/features/usuarios/PantallaUsuario'),
+  'PantallaUsuario',
+)
+const PantallaAltaUsuario = lazyRouteComponent(
+  () => import('@/features/usuarios/PantallaAltaUsuario'),
+  'PantallaAltaUsuario',
+)
+const PantallaEditarUsuario = lazyRouteComponent(
+  () => import('@/features/usuarios/PantallaEditarUsuario'),
+  'PantallaEditarUsuario',
 )
 const PantallaExistencias = lazyRouteComponent(
   () => import('@/features/inventario/PantallaExistencias'),
@@ -213,17 +308,77 @@ const conAlguno =
     if (!puedeAlguno(context.sesion, ...permisos)) throw redirect({ to: '/' })
   }
 
+// ------------------------------------------------------------------------------ Catálogos (I4)
+// Cada catálogo tiene cuatro rutas: buscar (`/…`, filtros en la búsqueda), alta (`/…/alta`),
+// ficha (`/…/$id`, con `?pestana=`) y editar (`/…/$id/editar`). La alta va antes que la ficha en
+// el árbol para que «alta» no se lea como un id.
+
+/** El id de una ficha como número (las rutas lo traen como texto). */
+const idDe = (texto: string) => Number(texto)
+
+const conPermisoUsuarios = conPermiso(PERMISOS.usuariosAdministrar)
+
 const usuarios = createRoute({
   getParentRoute: () => privado,
   path: '/usuarios',
-  beforeLoad: conPermiso(PERMISOS.usuariosAdministrar),
-  component: PantallaUsuarios,
+  validateSearch: (b: Record<string, unknown>): FiltrosUsuarios => ({
+    q: textoDeBusqueda(b.q),
+    estado: b.estado === 'activos' || b.estado === 'inactivos' ? b.estado : undefined,
+  }),
+  beforeLoad: conPermisoUsuarios,
+  component: function RutaUsuarios() {
+    return <PantallaUsuarios filtros={usuarios.useSearch()} />
+  },
+})
+
+const altaUsuario = createRoute({
+  getParentRoute: () => privado,
+  path: '/usuarios/alta',
+  beforeLoad: conPermisoUsuarios,
+  component: PantallaAltaUsuario,
+})
+
+const usuario = createRoute({
+  getParentRoute: () => privado,
+  path: '/usuarios/$id',
+  validateSearch: conPestana,
+  beforeLoad: conPermisoUsuarios,
+  component: function RutaUsuario() {
+    const { id } = usuario.useParams()
+    return <PantallaUsuario key={id} id={idDe(id)} />
+  },
+})
+
+const editarUsuario = createRoute({
+  getParentRoute: () => privado,
+  path: '/usuarios/$id/editar',
+  beforeLoad: conPermisoUsuarios,
+  component: function RutaEditarUsuario() {
+    const { id } = editarUsuario.useParams()
+    return <PantallaEditarUsuario key={id} id={idDe(id)} />
+  },
 })
 
 const contratos = createRoute({
   getParentRoute: () => privado,
   path: '/contratos',
-  component: PantallaContratos,
+  validateSearch: (b: Record<string, unknown>): FiltrosContratos => ({
+    q: textoDeBusqueda(b.q),
+    estado:
+      b.estado === 'todos' || b.estado === 'terminado' || b.estado === 'cancelado'
+        ? b.estado
+        : undefined,
+  }),
+  component: function RutaContratos() {
+    return <PantallaContratos filtros={contratos.useSearch()} />
+  },
+})
+
+const altaContrato = createRoute({
+  getParentRoute: () => privado,
+  path: '/contratos/alta',
+  beforeLoad: conPermiso(PERMISOS.administrar),
+  component: PantallaAltaContrato,
 })
 
 function RutaContrato() {
@@ -234,7 +389,18 @@ function RutaContrato() {
 const contrato = createRoute({
   getParentRoute: () => privado,
   path: '/contratos/$contratoId',
+  validateSearch: conPestana,
   component: RutaContrato,
+})
+
+const editarContrato = createRoute({
+  getParentRoute: () => privado,
+  path: '/contratos/$contratoId/editar',
+  beforeLoad: conPermiso(PERMISOS.administrar),
+  component: function RutaEditarContrato() {
+    const { contratoId } = editarContrato.useParams()
+    return <PantallaEditarContrato key={contratoId} contratoId={Number(contratoId)} />
+  },
 })
 
 function RutaHistoricoLote() {
@@ -252,28 +418,190 @@ const historicoLote = createRoute({
 const paquetes = createRoute({
   getParentRoute: () => privado,
   path: '/paquetes',
+  validateSearch: (b: Record<string, unknown>): FiltrosPaquetes => ({
+    catalogo: numeroDeBusqueda(b.catalogo),
+    q: textoDeBusqueda(b.q),
+  }),
   beforeLoad: conPermiso(PERMISOS.estructuraVerTodo),
-  component: PantallaPaquetes,
+  component: function RutaPaquetes() {
+    return <PantallaPaquetes filtros={paquetes.useSearch()} />
+  },
 })
+
+const altaPaquete = createRoute({
+  getParentRoute: () => privado,
+  path: '/paquetes/alta',
+  validateSearch: (b: Record<string, unknown>): { catalogo?: number } => ({
+    catalogo: numeroDeBusqueda(b.catalogo),
+  }),
+  beforeLoad: conPermiso(PERMISOS.administrar),
+  component: function RutaAltaPaquete() {
+    const { catalogo } = altaPaquete.useSearch()
+    return <PantallaAltaPaquete catalogo={catalogo} />
+  },
+})
+
+const paquete = createRoute({
+  getParentRoute: () => privado,
+  path: '/paquetes/$id',
+  validateSearch: conPestana,
+  beforeLoad: conPermiso(PERMISOS.estructuraVerTodo),
+  component: function RutaPaquete() {
+    const { id } = paquete.useParams()
+    return <PantallaPaquete key={id} id={idDe(id)} />
+  },
+})
+
+const editarPaquete = createRoute({
+  getParentRoute: () => privado,
+  path: '/paquetes/$id/editar',
+  beforeLoad: conPermiso(PERMISOS.administrar),
+  component: function RutaEditarPaquete() {
+    const { id } = editarPaquete.useParams()
+    return <PantallaEditarPaquete key={id} id={idDe(id)} />
+  },
+})
+
+/** El tipo de catálogo de obra de la ruta; si no existe, a la búsqueda. */
+const tipoCatalogo = ({ params }: { params: { tipo: string } }) => {
+  if (!TIPOS_CATALOGO.some((t) => t === params.tipo)) throw redirect({ to: '/catalogos' })
+}
+const comoTipo = (tipo: string) => tipo as TipoCatalogo
 
 const catalogos = createRoute({
   getParentRoute: () => privado,
   path: '/catalogos',
+  validateSearch: (b: Record<string, unknown>): FiltrosCatalogos => ({
+    vista: TIPOS_CATALOGO.find((t) => t === b.vista),
+    q: textoDeBusqueda(b.q),
+  }),
   beforeLoad: conPermiso(PERMISOS.estructuraVerTodo),
-  component: PantallaCatalogos,
+  component: function RutaCatalogos() {
+    return <PantallaCatalogos filtros={catalogos.useSearch()} />
+  },
+})
+
+const altaCatalogo = createRoute({
+  getParentRoute: () => privado,
+  path: '/catalogos/$tipo/alta',
+  beforeLoad: (opciones) => {
+    conPermiso(PERMISOS.estructuraVerTodo)(opciones)
+    tipoCatalogo(opciones)
+  },
+  component: function RutaAltaCatalogo() {
+    const { tipo } = altaCatalogo.useParams()
+    return <PantallaAltaCatalogo key={tipo} tipo={comoTipo(tipo)} />
+  },
+})
+
+const fichaCatalogo = createRoute({
+  getParentRoute: () => privado,
+  path: '/catalogos/$tipo/$id',
+  validateSearch: conPestana,
+  beforeLoad: (opciones) => {
+    conPermiso(PERMISOS.estructuraVerTodo)(opciones)
+    tipoCatalogo(opciones)
+  },
+  component: function RutaFichaCatalogo() {
+    const { tipo, id } = fichaCatalogo.useParams()
+    return <PantallaFichaCatalogo key={`${tipo}-${id}`} tipo={comoTipo(tipo)} id={idDe(id)} />
+  },
+})
+
+const editarCatalogo = createRoute({
+  getParentRoute: () => privado,
+  path: '/catalogos/$tipo/$id/editar',
+  beforeLoad: (opciones) => {
+    conPermiso(PERMISOS.estructuraVerTodo)(opciones)
+    tipoCatalogo(opciones)
+  },
+  component: function RutaEditarCatalogo() {
+    const { tipo, id } = editarCatalogo.useParams()
+    return <PantallaEditarCatalogo key={`${tipo}-${id}`} tipo={comoTipo(tipo)} id={idDe(id)} />
+  },
 })
 
 const materiales = createRoute({
   getParentRoute: () => privado,
   path: '/materiales',
-  component: PantallaMateriales,
+  validateSearch: (b: Record<string, unknown>): FiltrosBusquedaMateriales => ({
+    q: textoDeBusqueda(b.q),
+    categoria: numeroDeBusqueda(b.categoria),
+    todos: siDeBusqueda(b.todos),
+    pagina: numeroDeBusqueda(b.pagina),
+  }),
+  component: function RutaMateriales() {
+    return <PantallaMateriales filtros={materiales.useSearch()} />
+  },
 })
+
+const altaMaterial = createRoute({
+  getParentRoute: () => privado,
+  path: '/materiales/alta',
+  beforeLoad: conPermiso(PERMISOS.catalogoEditar),
+  component: PantallaAltaMaterial,
+})
+
+const material = createRoute({
+  getParentRoute: () => privado,
+  path: '/materiales/$id',
+  validateSearch: conPestana,
+  component: function RutaMaterial() {
+    const { id } = material.useParams()
+    return <PantallaMaterial key={id} id={idDe(id)} />
+  },
+})
+
+const editarMaterial = createRoute({
+  getParentRoute: () => privado,
+  path: '/materiales/$id/editar',
+  beforeLoad: conPermiso(PERMISOS.catalogoEditar),
+  component: function RutaEditarMaterial() {
+    const { id } = editarMaterial.useParams()
+    return <PantallaEditarMaterial key={id} id={idDe(id)} />
+  },
+})
+
+const conPermisoProveedores = conPermiso(PERMISOS.catalogoEditar)
 
 const proveedores = createRoute({
   getParentRoute: () => privado,
   path: '/proveedores',
-  beforeLoad: conPermiso(PERMISOS.catalogoEditar),
-  component: PantallaProveedores,
+  validateSearch: (b: Record<string, unknown>): FiltrosProveedores => ({
+    q: textoDeBusqueda(b.q),
+  }),
+  beforeLoad: conPermisoProveedores,
+  component: function RutaProveedores() {
+    return <PantallaProveedores filtros={proveedores.useSearch()} />
+  },
+})
+
+const altaProveedor = createRoute({
+  getParentRoute: () => privado,
+  path: '/proveedores/alta',
+  beforeLoad: conPermisoProveedores,
+  component: PantallaAltaProveedor,
+})
+
+const proveedor = createRoute({
+  getParentRoute: () => privado,
+  path: '/proveedores/$id',
+  validateSearch: conPestana,
+  beforeLoad: conPermisoProveedores,
+  component: function RutaProveedor() {
+    const { id } = proveedor.useParams()
+    return <PantallaProveedor key={id} id={idDe(id)} />
+  },
+})
+
+const editarProveedor = createRoute({
+  getParentRoute: () => privado,
+  path: '/proveedores/$id/editar',
+  beforeLoad: conPermisoProveedores,
+  component: function RutaEditarProveedor() {
+    const { id } = editarProveedor.useParams()
+    return <PantallaEditarProveedor key={id} id={idDe(id)} />
+  },
 })
 
 const migracion = createRoute({
@@ -308,11 +636,47 @@ const carga = createRoute({
   component: RutaCarga,
 })
 
+const conPermisoPersonas = conPermiso(PERMISOS.personasAdministrar)
+
 const personas = createRoute({
   getParentRoute: () => privado,
   path: '/personas',
-  beforeLoad: conPermiso(PERMISOS.personasAdministrar),
-  component: PantallaPersonas,
+  validateSearch: (b: Record<string, unknown>): FiltrosEmpleados => ({
+    q: textoDeBusqueda(b.q),
+    revisar: siDeBusqueda(b.revisar),
+  }),
+  beforeLoad: conPermisoPersonas,
+  component: function RutaEmpleados() {
+    return <PantallaEmpleados filtros={personas.useSearch()} />
+  },
+})
+
+const altaPersona = createRoute({
+  getParentRoute: () => privado,
+  path: '/personas/alta',
+  beforeLoad: conPermisoPersonas,
+  component: PantallaAltaEmpleado,
+})
+
+const persona = createRoute({
+  getParentRoute: () => privado,
+  path: '/personas/$id',
+  validateSearch: conPestana,
+  beforeLoad: conPermisoPersonas,
+  component: function RutaEmpleado() {
+    const { id } = persona.useParams()
+    return <PantallaEmpleado key={id} id={idDe(id)} />
+  },
+})
+
+const editarPersona = createRoute({
+  getParentRoute: () => privado,
+  path: '/personas/$id/editar',
+  beforeLoad: conPermisoPersonas,
+  component: function RutaEditarEmpleado() {
+    const { id } = editarPersona.useParams()
+    return <PantallaEditarEmpleado key={id} id={idDe(id)} />
+  },
 })
 
 // ------------------------------------------------------------------------------ Inventario (H4)
@@ -323,12 +687,6 @@ const consultaInventario = conAlguno(
   PERMISOS.valeAutorizar,
   PERMISOS.documentoAutorizar,
 )
-
-/** Número positivo de un parámetro de búsqueda, o nada. */
-const numeroDeBusqueda = (valor: unknown) => {
-  const n = Number(valor)
-  return Number.isInteger(n) && n > 0 ? n : undefined
-}
 
 const existencias = createRoute({
   getParentRoute: () => privado,
@@ -595,17 +953,37 @@ const arbol = raiz.addChildren([
   privado.addChildren([
     inicio,
     contratos,
+    altaContrato,
     contrato,
+    editarContrato,
     historicoLote,
     paquetes,
+    altaPaquete,
+    paquete,
+    editarPaquete,
     catalogos,
+    altaCatalogo,
+    fichaCatalogo,
+    editarCatalogo,
     materiales,
+    altaMaterial,
+    material,
+    editarMaterial,
     proveedores,
+    altaProveedor,
+    proveedor,
+    editarProveedor,
     migracion,
     alias,
     carga,
     personas,
+    altaPersona,
+    persona,
+    editarPersona,
     usuarios,
+    altaUsuario,
+    usuario,
+    editarUsuario,
     existencias,
     kardex,
     movimientos,
