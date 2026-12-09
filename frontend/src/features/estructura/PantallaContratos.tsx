@@ -1,17 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
 import { mensajeDe } from '@/api/errores'
+import { useFiltrosEnUrl, useTextoEnUrl } from '@/components/catalogo/navegacion'
+import { normalizar } from '@/components/navegacion/buscar'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
+import { Campo } from '@/components/ui/campo'
+import { EncabezadoPagina } from '@/components/ui/encabezado'
+import { EnlaceBoton } from '@/components/ui/enlace-boton'
 import { Insignia } from '@/components/ui/insignia'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { PERMISOS, puede, useSesion } from '@/sesion/sesion'
-import { consultas, vigencia } from './consultas'
-import { FormularioContrato } from './FormularioContrato'
+import { consultas, vigencia, type Contrato } from './consultas'
 
-const FILTROS = [
+const ESTADOS = [
   { valor: 'activo', texto: 'Activos' },
   { valor: 'terminado', texto: 'Terminados' },
   { valor: 'cancelado', texto: 'Cancelados' },
@@ -23,36 +28,80 @@ export const EstadoContrato = ({ estado }: { estado: string }) => (
   </Insignia>
 )
 
-/** Contratos al alcance del usuario; administración da de alta desde aquí. */
-export function PantallaContratos() {
+/** Filtros de la búsqueda de contratos, en la dirección. Sin estado: los activos. */
+export interface FiltrosContratos {
+  estado?: 'todos' | 'terminado' | 'cancelado'
+  q?: string
+}
+
+const coincide = (c: Contrato, q: string | undefined) => {
+  if (!q) return true
+  const texto = normalizar(
+    [c.codigo, c.cliente, c.frente, c.numeroObra, c.descripcion].filter(Boolean).join(' '),
+  )
+  return normalizar(q)
+    .split(/\s+/)
+    .every((p) => texto.includes(p))
+}
+
+/**
+ * Buscar contratos (I4): solo filtros y tabla, con el alcance del usuario (el residente, solo los
+ * suyos). El código lleva a la ficha; el alta es otra pantalla.
+ */
+export function PantallaContratos({ filtros }: { filtros: FiltrosContratos }) {
   const sesion = useSesion()
-  const navegar = useNavigate()
-  const [estado, setEstado] = useState('activo')
-  const contratos = useQuery(consultas.contratos(estado || undefined))
+  const filtrar = useFiltrosEnUrl<FiltrosContratos>()
+  const [texto, escribir] = useTextoEnUrl(filtros.q, (q) => filtrar({ q }))
+  const estado = filtros.estado ?? 'activo'
+  const contratos = useQuery(consultas.contratos(estado === 'todos' ? undefined : estado))
   const administra = puede(sesion, PERMISOS.administrar)
   const veTodo = puede(sesion, PERMISOS.estructuraVerTodo)
+  const filas = contratos.data?.filter((c) => coincide(c, filtros.q))
+  const activos = (filtros.q ? 1 : 0) + (filtros.estado ? 1 : 0)
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Contratos</h1>
-          <p className="text-tenue">
-            {veTodo
-              ? 'Cada contrato es un centro de costo.'
-              : 'Los contratos que tienes asignados.'}
-          </p>
-        </div>
-        <div className="w-48">
-          <Seleccion
-            etiqueta="Mostrar"
-            opciones={FILTROS}
-            vacio="Todos"
-            value={estado}
-            onChange={(e) => setEstado(e.target.value)}
-          />
-        </div>
-      </header>
+      <EncabezadoPagina
+        titulo="Contratos"
+        descripcion={
+          veTodo ? 'Cada contrato es un centro de costo.' : 'Los contratos que tienes asignados.'
+        }
+        accion={
+          administra && (
+            <EnlaceBoton to="/contratos/alta">
+              <Plus aria-hidden className="size-4" /> Nuevo contrato
+            </EnlaceBoton>
+          )
+        }
+      />
+
+      <BarraFiltros
+        columnas="md:grid-cols-[2fr_1fr]"
+        activos={activos}
+        alLimpiar={() => filtrar({ q: undefined, estado: undefined })}
+        resultado={filas && `${filas.length} ${filas.length === 1 ? 'contrato' : 'contratos'}`}
+      >
+        <Campo
+          etiqueta="Buscar"
+          type="search"
+          placeholder="Código, cliente, frente o no. de obra"
+          value={texto}
+          onChange={(e) => escribir(e.target.value)}
+        />
+        <Seleccion
+          etiqueta="Mostrar"
+          opciones={[...ESTADOS, { valor: 'todos', texto: 'Todos' }]}
+          value={estado}
+          onChange={(e) =>
+            filtrar({
+              estado:
+                e.target.value === 'activo'
+                  ? undefined
+                  : (e.target.value as FiltrosContratos['estado']),
+            })
+          }
+        />
+      </BarraFiltros>
 
       <Tarjeta className="p-0">
         {contratos.isError && (
@@ -62,11 +111,11 @@ export function PantallaContratos() {
         )}
         {contratos.isPending && <p className="p-4 text-sm text-tenue">Cargando…</p>}
         <Tabla
-          filas={contratos.data}
+          filas={filas}
           clave={(c) => c.id}
           vacio={
             veTodo
-              ? 'No hay contratos con ese estado.'
+              ? 'No hay contratos con esos filtros.'
               : 'No tienes contratos asignados. Pide a administración que te asigne.'
           }
           columnas={[
@@ -94,22 +143,6 @@ export function PantallaContratos() {
           ]}
         />
       </Tarjeta>
-
-      {administra && (
-        <Tarjeta>
-          <h2 className="text-lg font-medium">Nuevo contrato</h2>
-          <p className="mt-1 text-sm text-tenue">
-            Después de darlo de alta se agregan sus lotes, residentes y precios.
-          </p>
-          <div className="mt-4">
-            <FormularioContrato
-              alGuardar={(c) =>
-                void navegar({ to: '/contratos/$contratoId', params: { contratoId: String(c.id) } })
-              }
-            />
-          </div>
-        </Tarjeta>
-      )}
     </div>
   )
 }

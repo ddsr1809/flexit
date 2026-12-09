@@ -69,6 +69,11 @@ public class ServicioProveedores {
     return repositorio.proveedores(empresa(), Textos.limpio(texto));
   }
 
+  @Transactional(readOnly = true)
+  public Proveedor proveedor(long id) {
+    return repositorio.proveedor(empresa(), id).orElseThrow(ServicioProveedores::noEncontrado);
+  }
+
   @PreAuthorize(EDITAR)
   @Transactional
   public Proveedor crear(DatosProveedor datos) {
@@ -93,11 +98,7 @@ public class ServicioProveedores {
   @Transactional
   public Proveedor cambiar(long id, int version, DatosProveedor datos) {
     Proveedor actual =
-        repositorio
-            .proveedor(empresa(), id)
-            .orElseThrow(
-                () ->
-                    ErrorNegocio.noEncontrado("PROVEEDOR_NO_ENCONTRADO", "No existe el proveedor"));
+        repositorio.proveedor(empresa(), id).orElseThrow(ServicioProveedores::noEncontrado);
     exigirActualizado(
         unico(
             () ->
@@ -116,5 +117,9 @@ public class ServicioProveedores {
             "PROVEEDOR_DUPLICADO",
             "Ya existe un proveedor con ese nombre o RFC"));
     return repositorio.proveedor(empresa(), id).orElseThrow();
+  }
+
+  private static ErrorNegocio noEncontrado() {
+    return ErrorNegocio.noEncontrado("PROVEEDOR_NO_ENCONTRADO", "No existe el proveedor");
   }
 }

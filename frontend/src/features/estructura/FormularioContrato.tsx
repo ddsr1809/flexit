@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { api } from '@/api/cliente'
 import { ErrorApi, exigir, mensajeDe } from '@/api/errores'
-import { Aviso } from '@/components/ui/aviso'
-import { Boton } from '@/components/ui/boton'
+import { PaginaFormulario } from '@/components/catalogo/Formulario'
+import { useNombreFicha } from '@/components/navegacion/ficha'
 import { Campo } from '@/components/ui/campo'
 import { Seleccion } from '@/components/ui/seleccion'
 import { aTexto, id, numero, texto, type Valores } from '@/lib/valores'
@@ -40,16 +41,13 @@ const desdeContrato = (c: Contrato): Valores => ({
 })
 
 /**
- * Alta (sin `contrato`) o cambio de un contrato. El frente se elige entre los del cliente; el
- * código se acepta con "/" y se guarda con "-".
+ * Alta (sin `contrato`) o edición de un contrato (I4), cada una en su pantalla. El frente se elige
+ * entre los del cliente; el código se acepta con "/" y se guarda con "-". Al guardar lleva a la
+ * ficha, donde se agregan lotes, residentes y precios.
  */
-export function FormularioContrato({
-  contrato,
-  alGuardar,
-}: {
-  contrato?: Contrato
-  alGuardar?: (guardado: Contrato) => void
-}) {
+export function FormularioContrato({ contrato }: { contrato?: Contrato }) {
+  useNombreFicha(contrato ? contrato.codigo : 'Nuevo contrato')
+  const navegar = useNavigate()
   const cliente = useQueryClient()
   const clientes = useQuery(consultas.clientes)
   const frentes = useQuery(consultas.frentes)
@@ -86,8 +84,17 @@ export function FormularioContrato({
     },
     onSuccess: (guardado) => {
       void cliente.invalidateQueries({ queryKey: ['contratos'] })
-      if (!contrato) setValores(vacio)
-      alGuardar?.(guardado)
+      void cliente.invalidateQueries({ queryKey: ['historial', 'contratos', guardado.id] })
+      void navegar({
+        to: '/contratos/$contratoId',
+        params: { contratoId: String(guardado.id) },
+        search: contrato ? {} : { pestana: 'lotes' },
+        state: {
+          aviso: contrato
+            ? 'Cambios guardados.'
+            : `Contrato ${guardado.codigo} dado de alta. Agrega sus lotes, residentes y precios.`,
+        },
+      })
     },
     onError: (error) => {
       if (error instanceof ErrorApi && error.codigo === 'VERSION_DESACTUALIZADA') {
@@ -102,13 +109,26 @@ export function FormularioContrato({
   const frentesDelCliente = (frentes.data ?? []).filter((f) => f.clienteId === clienteElegido)
   const conUnidades = (contrato?.unidades ?? 0) > 0
 
-  const enviar = (evento: FormEvent) => {
-    evento.preventDefault()
-    if (!montoInvalido) guardar.mutate()
-  }
-
   return (
-    <form noValidate onSubmit={enviar} className="grid gap-4 md:grid-cols-2">
+    <PaginaFormulario
+      titulo={contrato ? `Editar ${contrato.codigo}` : 'Nuevo contrato'}
+      descripcion="Cada contrato es un centro de costo. Después del alta se agregan sus lotes, residentes y precios."
+      etiqueta={contrato ? 'Editar contrato' : 'Nuevo contrato'}
+      alEnviar={() => {
+        if (!montoInvalido) guardar.mutate()
+      }}
+      ocupado={guardar.isPending}
+      error={guardar.isError ? mensajeDe(guardar.error) : undefined}
+      textoGuardar={contrato ? 'Guardar cambios' : 'Dar de alta'}
+      cancelar={
+        contrato
+          ? { to: '/contratos/$contratoId', params: { contratoId: String(contrato.id) } }
+          : { to: '/contratos' }
+      }
+      resumen={
+        conUnidades && 'El contrato ya tiene lotes: el cliente y el frente ya no se cambian.'
+      }
+    >
       <Seleccion
         etiqueta="Cliente"
         vacio="Elige el cliente"
@@ -184,18 +204,6 @@ export function FormularioContrato({
           onChange={(e) => cambiar('descripcion', e.target.value)}
         />
       </div>
-      <div className="flex flex-col gap-3 md:col-span-2">
-        {conUnidades && (
-          <p className="text-sm text-tenue">
-            El contrato ya tiene lotes: el cliente y el frente ya no se pueden cambiar.
-          </p>
-        )}
-        {guardar.isError && <Aviso>{mensajeDe(guardar.error)}</Aviso>}
-        {guardar.isSuccess && <Aviso tipo="exito">Contrato {guardar.data.codigo} guardado.</Aviso>}
-        <Boton type="submit" disabled={guardar.isPending} className="self-start">
-          {guardar.isPending ? 'Guardando…' : contrato ? 'Guardar cambios' : 'Dar de alta'}
-        </Boton>
-      </div>
-    </form>
+    </PaginaFormulario>
   )
 }

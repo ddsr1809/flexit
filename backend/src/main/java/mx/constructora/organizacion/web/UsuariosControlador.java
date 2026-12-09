@@ -16,6 +16,7 @@ import mx.constructora.compartido.Versiones;
 import mx.constructora.organizacion.Rol;
 import mx.constructora.organizacion.aplicacion.ServicioSegundoFactor;
 import mx.constructora.organizacion.aplicacion.ServicioUsuarios;
+import mx.constructora.organizacion.aplicacion.ServicioUsuarios.CambioDatos;
 import mx.constructora.organizacion.aplicacion.ServicioUsuarios.NuevoUsuario;
 import mx.constructora.organizacion.infraestructura.RepositorioUsuarios.FilaUsuario;
 import org.springframework.http.HttpHeaders;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,7 +35,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Usuarios y roles de la empresa en sesión. Requiere el permiso {@code usuarios:administrar}. La
- * baja es desactivar; borrar solo procede con quien nunca usó el sistema (ADR-016).
+ * baja es desactivar; borrar solo procede con quien nunca usó el sistema (ADR-016). Nombre, correo
+ * y roles se corrigen desde la ficha del usuario (I4).
  */
 @RestController
 @RequestMapping("/api/v1/usuarios")
@@ -81,6 +84,12 @@ class UsuariosControlador {
       @NotBlank @Size(max = 120) String nombre,
       @Email @Size(max = 120) String correo,
       @NotBlank @Size(min = ServicioUsuarios.CONTRASENA_MINIMA, max = 200) String contrasena,
+      @NotEmpty Set<@NotBlank String> roles) {}
+
+  /** Cambio de nombre, correo y roles; el usuario (con el que entra) no cambia. */
+  record DatosUsuario(
+      @NotBlank @Size(max = 120) String nombre,
+      @Email @Size(max = 120) String correo,
       @NotEmpty Set<@NotBlank String> roles) {}
 
   /** Desactivar ({@code false}) o reactivar ({@code true}). */
@@ -133,6 +142,22 @@ class UsuariosControlador {
       @RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String siCoincide,
       @Valid @RequestBody CambioUsuario cambio) {
     var fila = servicio.cambiarActivo(id, Versiones.deEncabezado(siCoincide), cambio.activo());
+    return UsuarioDto.de(fila, segundoFactor.conSegundoFactor().contains(fila.id()));
+  }
+
+  @PutMapping("/{id}")
+  @Operation(
+      operationId = "editarUsuario",
+      summary = "Cambiar nombre, correo y roles (If-Match con su versión)")
+  UsuarioDto editar(
+      @PathVariable long id,
+      @RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String siCoincide,
+      @Valid @RequestBody DatosUsuario datos) {
+    var fila =
+        servicio.editar(
+            id,
+            Versiones.deEncabezado(siCoincide),
+            new CambioDatos(datos.nombre(), datos.correo(), datos.roles()));
     return UsuarioDto.de(fila, segundoFactor.conSegundoFactor().contains(fila.id()));
   }
 

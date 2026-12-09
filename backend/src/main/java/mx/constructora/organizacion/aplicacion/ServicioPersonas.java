@@ -21,8 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Personas: trabajadores del SUA y del destajo, solicitantes del almacén. Son datos personales:
- * todo exige {@code personas:administrar}. Aquí se completa el nombre de quien se dio de alta desde
- * un apodo y se captura NSS o CURP cuando falte.
+ * todo exige {@code personas:administrar}. Aquí se da de alta un empleado (I4), se completa el
+ * nombre de quien se dio de alta desde un apodo y se captura NSS o CURP cuando falte.
  */
 @Service
 public class ServicioPersonas {
@@ -105,6 +105,52 @@ public class ServicioPersonas {
     return existente(id);
   }
 
+  /**
+   * Alta de un empleado desde la pantalla (I4): hasta ahora las personas solo entraban por la
+   * migración. NSS y CURP no se repiten en la empresa; si ya están, se dice quién los tiene para
+   * corregir a esa persona en lugar de duplicarla. Entra activa y, salvo que se pida, sin marca de
+   * revisión.
+   *
+   * @throws ErrorNegocio 409 {@code PERSONA_DUPLICADA} si otra persona ya tiene ese NSS o CURP
+   */
+  @PreAuthorize(ADMINISTRAR)
+  @Transactional
+  public Persona crear(DatosPersona datos) {
+    String nss = Textos.limpio(datos.nss());
+    String curp = Textos.mayusculas(datos.curp());
+    long empresa = empresa();
+    if (nss != null) {
+      repositorio
+          .porNss(empresa, nss)
+          .ifPresent(
+              otra -> {
+                throw duplicada(otra + " ya tiene ese NSS");
+              });
+    }
+    if (curp != null) {
+      repositorio
+          .porCurp(empresa, curp)
+          .ifPresent(
+              otra -> {
+                throw duplicada(otra + " ya tiene esa CURP");
+              });
+    }
+    long id;
+    try {
+      id =
+          repositorio.insertarAlta(
+              empresa,
+              Textos.limpio(datos.nombre()),
+              nss,
+              curp,
+              Boolean.TRUE.equals(datos.revisar()),
+              Textos.limpio(datos.nota()));
+    } catch (DuplicateKeyException e) {
+      throw duplicada("Otra persona ya tiene ese NSS o CURP");
+    }
+    return existente(id);
+  }
+
   @PreAuthorize(ADMINISTRAR)
   @Transactional
   public Persona cambiar(long id, int version, DatosPersona datos) {
@@ -123,12 +169,16 @@ public class ServicioPersonas {
               Textos.limpio(datos.nota()),
               datos.activa() == null ? actual.activa() : datos.activa());
     } catch (DuplicateKeyException e) {
-      throw ErrorNegocio.conflicto("PERSONA_DUPLICADA", "Otra persona ya tiene ese NSS o CURP");
+      throw duplicada("Otra persona ya tiene ese NSS o CURP");
     }
     if (cambiadas == 0) {
       throw Versiones.desactualizada();
     }
     return existente(id);
+  }
+
+  private static ErrorNegocio duplicada(String mensaje) {
+    return ErrorNegocio.conflicto("PERSONA_DUPLICADA", mensaje);
   }
 
   private Persona existente(long id) {

@@ -127,6 +127,36 @@ public class RepositorioUsuarios {
         .update();
   }
 
+  /**
+   * Cambia nombre y correo si nadie lo cambió desde {@code version}; devuelve las filas tocadas.
+   */
+  public int cambiarDatos(long empresaId, long id, int version, String nombre, String correo) {
+    return jdbc.sql(
+            """
+            UPDATE organizacion.usuario
+               SET nombre = :nombre, correo = :correo, version = version + 1
+             WHERE empresa_id = :empresa AND id = :id AND version = :version
+            """)
+        .param("empresa", empresaId)
+        .param("id", id)
+        .param("version", version)
+        .param("nombre", nombre)
+        .param("correo", correo)
+        .update();
+  }
+
+  public void quitarRol(long empresaId, long usuarioId, Rol rol) {
+    jdbc.sql(
+            """
+            DELETE FROM organizacion.usuario_rol
+             WHERE empresa_id = :empresa AND usuario_id = :usuario AND rol = :rol
+            """)
+        .param("empresa", empresaId)
+        .param("usuario", usuarioId)
+        .param("rol", rol.clave())
+        .update();
+  }
+
   /** Cierra todas las sesiones abiertas del usuario (Spring Session JDBC). */
   public int cerrarSesiones(String usuario) {
     return jdbc.sql("DELETE FROM organizacion.sesion WHERE principal_name = :usuario")
