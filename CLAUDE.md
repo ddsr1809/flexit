@@ -9,7 +9,10 @@ destajo. Qué está hecho y qué sigue: `docs/estado.md`.
 - Interfaz por módulos (I1 a I6): `docs/interfaz/` (inventario de rutas, árbol de navegación, maqueta).
   Piezas de pantalla en `frontend/src/components/ui/` (I2); muestrario en `/muestrario` con `make front`.
   El menú es el árbol de `frontend/src/components/menu.ts` (I3): una pantalla nueva se agrega ahí
-  con el mismo permiso que su ruta; los e2e navegan con `irA` de `frontend/e2e/apoyo.ts`
+  con el mismo permiso que su ruta; los e2e navegan con `irA` de `frontend/e2e/apoyo.ts`.
+  Un catálogo tiene buscar, alta, ficha y editar en rutas separadas (I4): las piezas están en
+  `frontend/src/components/catalogo/` y su historial sale de `/api/v1/historial/{entidad}/{id}`
+  (una `FuenteHistorial` por catálogo, con quién la ve)
 
 ## Stack
 Java 25, Spring Boot 4.1, Spring Modulith 2.1, Maven (wrapper), PostgreSQL 18, Flyway (API, con

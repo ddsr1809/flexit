@@ -91,7 +91,7 @@ export function Marco() {
     return [
       { id: 'inicio', texto: 'Inicio', contexto: '', alElegir: ir({ to: '/' }) },
       ...pantallasPara(sesion).map(({ modulo, seccion, pantalla: p }) => ({
-        id: `${modulo.id}|${p.to}|${JSON.stringify(p.params ?? {})}|${p.search?.vista ?? ''}`,
+        id: `${modulo.id}|${p.to}|${JSON.stringify(p.params ?? {})}|${JSON.stringify(p.search ?? {})}`,
         texto: p.texto,
         contexto: [modulo.texto, seccion?.texto].filter(Boolean).join(' › '),
         claves: p.claves,

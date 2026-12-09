@@ -59,6 +59,18 @@ public final class ClienteHttp {
         true);
   }
 
+  /** PUT con la versión leída en {@code If-Match}; {@code null} lo manda sin encabezado. */
+  public Respuesta put(String ruta, String json, Integer version) {
+    HttpRequest.Builder constructor =
+        peticion(ruta)
+            .header("Content-Type", "application/json")
+            .PUT(HttpRequest.BodyPublishers.ofString(json));
+    if (version != null) {
+      constructor.header("If-Match", "\"" + version + "\"");
+    }
+    return enviar(constructor, true);
+  }
+
   public Respuesta delete(String ruta) {
     return enviar(peticion(ruta).DELETE(), true);
   }

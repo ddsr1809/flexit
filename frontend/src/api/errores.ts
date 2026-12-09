@@ -18,8 +18,8 @@ const MENSAJES: Record<string, string> = {
   USUARIO_DUPLICADO: 'Ya existe un usuario con ese nombre.',
   ROL_DESCONOCIDO: 'Uno de los roles elegidos no existe.',
   CONTRASENA_CORTA: 'La contraseña debe tener al menos 10 caracteres.',
-  // Baja de usuarios (ADR-016)
-  USUARIO_PROPIO: 'Tu propia cuenta la desactiva otra persona de administración.',
+  // Baja de usuarios (ADR-016). USUARIO_PROPIO muestra el detalle del servidor: dice si fue
+  // desactivar, borrar o quitarse el permiso de administrar usuarios (I4).
   USUARIO_CON_HISTORIA:
     'Ese usuario ya tiene historia en el sistema (documentos, firmas, cambios o contratos asignados) y no se puede borrar. Desactívalo.',
   USUARIO_NO_ENCONTRADO: 'Ese usuario ya no existe. Se recargó la lista.',
@@ -46,7 +46,8 @@ const MENSAJES: Record<string, string> = {
   FALTA_VALOR: 'Escribe el valor.',
   FALTA_DESTINO: 'Elige el registro.',
   CARGA_CERRADA: 'La carga ya se confirmó o se revirtió: ya no se puede cambiar.',
-  PERSONA_DUPLICADA: 'Otra persona ya tiene ese NSS o CURP.',
+  // PERSONA_DUPLICADA muestra el detalle del servidor: nombra a quien ya tiene ese NSS o CURP.
+  HISTORIAL_NO_DISPONIBLE: 'Este registro no tiene historial.',
   // Inventario (H4). Los códigos que no están aquí muestran el detalle del servidor, que ya
   // nombra el material, el renglón o el folio.
   AUTORIZA_QUIEN_CAPTURO:

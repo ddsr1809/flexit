@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 Última actualización: 9 dic 2026 · Hito en curso: **H9 · Estabilización** (semanas 16 y 17) ·
-Interfaz: **I3 · Navegación por módulos** (I1 espera las sesiones de prueba)
+Interfaz: **I4 · Catálogos separados** (I1 espera las sesiones de prueba)
 
 ## H1 · issues 1 a 11
 
@@ -632,6 +632,63 @@ las pantallas que ya existen; las rutas nuevas de alta llegan en I4.
 - Lo recordado es del navegador, no de la cuenta.
 - `TIPOS` del inventario pasó a `features/inventario/tipos.ts` para que el menú no cargue las
   consultas del inventario en el JS inicial.
+
+## I4 · Catálogos: buscar, alta, ficha y editar separados (issues 113 a 119)
+
+Los siete catálogos dejan de mezclar la búsqueda con un formulario. Cada uno tiene cuatro rutas:
+buscar (`/…`, solo filtros y tabla, con los filtros en la dirección), alta (`/…/alta`), ficha
+(`/…/$id`, con pestañas Datos, las relacionadas e Historial en `?pestana=`) y editar
+(`/…/$id/editar`). En el menú, «Buscar» y «Alta» son entradas distintas de cada sección.
+
+| # | Issue | Estado | Dónde se comprueba |
+| --- | --- | --- | --- |
+| 113 | Patrón de catálogo: `components/catalogo/` (`Ficha`, `PaginaFormulario`, `Historial`, `ListaDatos`, `Sencillo` para los catálogos de una tabla) y filtros y pestaña en la dirección; el menú con Buscar y Alta por sección | Hecho | `menu.test.ts` (alta, ficha y editar cuelgan de su búsqueda) |
+| 114 | Empleados (piloto): búsqueda, alta, ficha y edición; `POST /api/v1/personas` con NSS y CURP que no se repiten (dice quién los tiene); «Para revisar» como entrada del menú | Hecho | `AltaDeEmpleadosTest`, `PantallaAltaEmpleado.test.tsx`, e2e `catalogos.spec.ts` |
+| 115 | Usuarios: búsqueda, alta, ficha y edición; restablecer segundo factor, desactivar y borrar en «Más acciones» con confirmación; `PUT /api/v1/usuarios/{id}` corrige nombre, correo y roles | Hecho | `EdicionDeUsuariosTest`, `PantallaUsuario.test.tsx`, e2e `sesion.spec.ts` |
+| 116 | Materiales (conversiones en una pestaña, kárdex en «Más acciones») y Proveedores (`GET /api/v1/proveedores/{id}`) | Hecho | e2e `estructura.spec.ts` y `catalogos.spec.ts` |
+| 117 | Contratos (Datos, Lotes, Residentes, Precios e Historial en pestañas; el alta lleva a Lotes) y Paquetes (equivalencia o «Forma parte de» en la ficha) | Hecho | e2e `estructura.spec.ts` y `catalogos.spec.ts` |
+| 118 | Catálogos de obra: clientes, frentes, prototipos, unidades y categorías con el mismo patrón (`/catalogos/$tipo/…`); las unidades del sistema no se editan | Hecho | e2e `catalogos.spec.ts`, apoyos `altaCliente` y `altaFrente` |
+| 119 | Historial por registro: `GET /api/v1/historial/{entidad}/{id}` lee la bitácora (solo lo que cambió, con el nombre de quien lo hizo) para los 11 catálogos | Hecho | `HistorialTest`, `Historial.test.tsx` |
+
+### Qué ya se verificó y qué no
+
+- **Verificado:** frontend: tipos, lint, 129 pruebas (13 nuevas: historial, alta de empleado,
+  ficha de usuario, el menú por catálogo) y build. Las pantallas en Chrome (escritorio y 800 px)
+  contra una API simulada: alta de empleado con parecidos, ficha, edición, historial, «Más
+  acciones» con confirmación, usuarios, materiales con su filtro en la dirección («Atrás» regresa a
+  la búsqueda filtrada), proveedores, catálogos de obra, contratos y paquetes. La consulta de la
+  bitácora (`Bitacora.cambios`) corrida contra PostgreSQL 16 con las migraciones V001 a V013: un
+  alta trae sus columnas con valor, un cambio solo las que cambiaron y un cambio de solo `version`
+  no aparece. El Java formateado con google-java-format 1.28 (el de spotless).
+- **Se verifica por primera vez en CI:** la compilación y las pruebas del backend (el entorno donde
+  se escribió no llegaba a Maven Central): `AltaDeEmpleadosTest`, `EdicionDeUsuariosTest`,
+  `HistorialTest`, `ModularidadTest`; `frontend/openapi.json` se escribió a mano con la forma de
+  springdoc (si CI marca diferencia, `make test-back` y `make api`); los e2e contra la app completa.
+- El JS inicial sube 2 kB comprimidos (172.7 → 174.7 kB) por las rutas nuevas; las pantallas se
+  descargan al abrirlas.
+- En desarrollo, las rutas cuyo componente envuelve a una pantalla perezosa (`RutaKardex`,
+  `RutaRequisicion` y ahora las fichas) muestran en consola el aviso de React «called use() to
+  suspend…». Ya pasaba antes de I4 y no aparece en el build de producción.
+
+### Decisiones de esta etapa
+
+- **El alta de empleado lleva lo de hoy:** nombre, NSS, CURP, nota y «para revisar». Puesto,
+  categoría e ingreso esperan a H16. La dirección sigue en `/personas`.
+- **El historial vive en `organizacion`** (`/api/v1/historial/{entidad}/{id}`) porque pone el
+  nombre de quien hizo el cambio; cada módulo publica una `FuenteHistorial` con sus tablas y quién
+  la ve, y `compartido.Bitacora` lee la bitácora. Lo ve quien ve el registro, con su alcance (el
+  residente, solo sus contratos) y sin lo que no debe ver (precio de referencia, monto). Nunca se
+  muestran id, empresa, versión ni columnas calculadas. Los roles de un usuario salen en su
+  historial; las conversiones y la equivalencia de paquetes, todavía no.
+- **Editar un usuario cambia nombre, correo y roles** (`PUT`, aparte del `PATCH` de activar). Si
+  cambian los roles se cierran sus sesiones; nadie se quita a sí mismo el permiso de administrar
+  usuarios. El usuario con el que se entra no cambia.
+- **Desactivar y borrar van en «Más acciones»** con `DialogoConfirmar`; «Activo» de materiales,
+  proveedores y catálogos chicos sigue como casilla al editar.
+- **Al guardar se llega a la ficha** con un aviso («Alta guardada.», «Cambios guardados.») que
+  viaja en el estado del historial del navegador, no en la dirección.
+- Los catálogos chicos (clientes, frentes, prototipos, unidades, categorías, proveedores) salen de
+  una sola definición cada uno (`DefinicionSencilla`); `CatalogoSimple` desaparece.
 
 ## CI: Maven Central respondía 429 (8 dic 2026)
 

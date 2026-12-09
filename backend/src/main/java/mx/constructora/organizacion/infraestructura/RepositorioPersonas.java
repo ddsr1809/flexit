@@ -118,6 +118,45 @@ public class RepositorioPersonas {
         .single();
   }
 
+  /** Nombre de la persona de la empresa que tiene ese NSS. */
+  public Optional<String> porNss(long empresa, String nss) {
+    return jdbc.sql(
+            "SELECT nombre FROM organizacion.persona WHERE empresa_id = :empresa AND nss = :nss")
+        .param("empresa", empresa)
+        .param("nss", nss)
+        .query(String.class)
+        .optional();
+  }
+
+  /** Nombre de la persona de la empresa que tiene esa CURP. */
+  public Optional<String> porCurp(long empresa, String curp) {
+    return jdbc.sql(
+            "SELECT nombre FROM organizacion.persona WHERE empresa_id = :empresa AND curp = :curp")
+        .param("empresa", empresa)
+        .param("curp", curp)
+        .query(String.class)
+        .optional();
+  }
+
+  /** Alta desde la pantalla de empleados: sin carga de origen, con NSS y CURP si los hay. */
+  public long insertarAlta(
+      long empresa, String nombre, String nss, String curp, boolean revisar, String nota) {
+    return jdbc.sql(
+            """
+            INSERT INTO organizacion.persona (empresa_id, nombre, nss, curp, revisar, nota)
+            VALUES (:empresa, :nombre, :nss, :curp, :revisar, :nota)
+            RETURNING id
+            """)
+        .param("empresa", empresa)
+        .param("nombre", nombre)
+        .param("nss", nss)
+        .param("curp", curp)
+        .param("revisar", revisar)
+        .param("nota", nota)
+        .query(Long.class)
+        .single();
+  }
+
   public int actualizar(
       long empresa,
       long id,

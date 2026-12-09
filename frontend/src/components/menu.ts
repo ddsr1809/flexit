@@ -139,19 +139,61 @@ export const MODULOS: Modulo[] = [
     elementos: [
       {
         texto: 'Contratos',
-        to: '/contratos',
-        claves: ['obra', 'lotes', 'unidades'],
-        hijas: [
-          { ruta: '/contratos/$contratoId', texto: 'Contrato' },
-          { ruta: '/historico/lote/$unidadId', texto: 'Histórico del lote' },
+        pantallas: [
+          {
+            texto: 'Buscar contratos',
+            to: '/contratos',
+            claves: ['obra', 'lotes', 'unidades', 'contratos'],
+            hijas: [
+              { ruta: '/contratos/$contratoId', texto: 'Contrato' },
+              {
+                ruta: '/contratos/$contratoId/editar',
+                texto: 'Editar',
+                padre: '/contratos/$contratoId',
+              },
+              { ruta: '/historico/lote/$unidadId', texto: 'Histórico del lote' },
+            ],
+          },
+          {
+            texto: 'Nuevo contrato',
+            to: '/contratos/alta',
+            permiso: PERMISOS.administrar,
+            claves: ['alta de contrato'],
+          },
         ],
       },
-      { texto: 'Paquetes', to: '/paquetes', permiso: PERMISOS.estructuraVerTodo },
+      {
+        texto: 'Paquetes',
+        pantallas: [
+          {
+            texto: 'Buscar paquetes',
+            to: '/paquetes',
+            permiso: PERMISOS.estructuraVerTodo,
+            claves: ['equivalencias', 'paquetes'],
+            hijas: [
+              { ruta: '/paquetes/$id', texto: 'Paquete' },
+              { ruta: '/paquetes/$id/editar', texto: 'Editar', padre: '/paquetes/$id' },
+            ],
+          },
+          {
+            texto: 'Alta de paquete',
+            to: '/paquetes/alta',
+            permiso: PERMISOS.administrar,
+            claves: ['nuevo paquete'],
+          },
+        ],
+      },
       {
         texto: 'Catálogos de obra',
         to: '/catalogos',
         permiso: PERMISOS.estructuraVerTodo,
-        claves: ['clientes', 'frentes', 'prototipos'],
+        claves: ['clientes', 'frentes', 'prototipos', 'unidades de medida', 'categorías'],
+        // La alta va antes que la ficha: «/catalogos/clientes/alta» no es la ficha «alta».
+        hijas: [
+          { ruta: '/catalogos/$tipo/alta', texto: 'Alta' },
+          { ruta: '/catalogos/$tipo/$id', texto: 'Registro' },
+          { ruta: '/catalogos/$tipo/$id/editar', texto: 'Editar', padre: '/catalogos/$tipo/$id' },
+        ],
       },
       { texto: 'Control de obra', hito: 'H13–H14' },
       { texto: 'Estimaciones', hito: 'H17' },
@@ -225,7 +267,26 @@ export const MODULOS: Modulo[] = [
         ],
       },
       { texto: 'Cierre de mes', to: '/cierre', permiso: PERMISOS.administrar, claves: ['periodo'] },
-      { texto: 'Materiales', to: '/materiales', claves: ['insumos', 'conversiones'] },
+      {
+        texto: 'Materiales',
+        pantallas: [
+          {
+            texto: 'Buscar materiales',
+            to: '/materiales',
+            claves: ['insumos', 'conversiones', 'materiales'],
+            hijas: [
+              { ruta: '/materiales/$id', texto: 'Material' },
+              { ruta: '/materiales/$id/editar', texto: 'Editar', padre: '/materiales/$id' },
+            ],
+          },
+          {
+            texto: 'Alta de material',
+            to: '/materiales/alta',
+            permiso: PERMISOS.catalogoEditar,
+            claves: ['nuevo material', 'insumo'],
+          },
+        ],
+      },
     ],
   },
   {
@@ -264,7 +325,27 @@ export const MODULOS: Modulo[] = [
         claves: ['pedido a proveedor', 'falta comprar', 'órdenes de compra'],
         hijas: [{ ruta: '/pedidos/$id', texto: 'Pedido' }],
       },
-      { texto: 'Proveedores', to: '/proveedores', permiso: PERMISOS.catalogoEditar },
+      {
+        texto: 'Proveedores',
+        pantallas: [
+          {
+            texto: 'Buscar proveedores',
+            to: '/proveedores',
+            permiso: PERMISOS.catalogoEditar,
+            claves: ['proveedores', 'rfc'],
+            hijas: [
+              { ruta: '/proveedores/$id', texto: 'Proveedor' },
+              { ruta: '/proveedores/$id/editar', texto: 'Editar', padre: '/proveedores/$id' },
+            ],
+          },
+          {
+            texto: 'Alta de proveedor',
+            to: '/proveedores/alta',
+            permiso: PERMISOS.catalogoEditar,
+            claves: ['nuevo proveedor'],
+          },
+        ],
+      },
       { texto: 'Cotizaciones', hito: 'H15' },
     ],
   },
@@ -275,9 +356,31 @@ export const MODULOS: Modulo[] = [
     elementos: [
       {
         texto: 'Empleados',
-        to: '/personas',
-        permiso: PERMISOS.personasAdministrar,
-        claves: ['personas', 'trabajadores', 'nss', 'curp'],
+        pantallas: [
+          {
+            texto: 'Buscar empleados',
+            to: '/personas',
+            permiso: PERMISOS.personasAdministrar,
+            claves: ['personas', 'trabajadores', 'nss', 'curp', 'empleados'],
+            hijas: [
+              { ruta: '/personas/$id', texto: 'Empleado' },
+              { ruta: '/personas/$id/editar', texto: 'Editar', padre: '/personas/$id' },
+            ],
+          },
+          {
+            texto: 'Dar de alta',
+            to: '/personas/alta',
+            permiso: PERMISOS.personasAdministrar,
+            claves: ['alta de empleado', 'nuevo empleado', 'trabajador'],
+          },
+          {
+            texto: 'Para revisar',
+            to: '/personas',
+            search: { revisar: 'true' },
+            permiso: PERMISOS.personasAdministrar,
+            claves: ['apodos', 'completar nombre'],
+          },
+        ],
       },
       { texto: 'Destajo', hito: 'H16' },
     ],
@@ -313,9 +416,24 @@ export const MODULOS: Modulo[] = [
     elementos: [
       {
         texto: 'Usuarios',
-        to: '/usuarios',
-        permiso: PERMISOS.usuariosAdministrar,
-        claves: ['roles', 'contraseñas'],
+        pantallas: [
+          {
+            texto: 'Buscar usuarios',
+            to: '/usuarios',
+            permiso: PERMISOS.usuariosAdministrar,
+            claves: ['roles', 'contraseñas', 'usuarios', 'segundo factor'],
+            hijas: [
+              { ruta: '/usuarios/$id', texto: 'Usuario' },
+              { ruta: '/usuarios/$id/editar', texto: 'Editar', padre: '/usuarios/$id' },
+            ],
+          },
+          {
+            texto: 'Alta de usuario',
+            to: '/usuarios/alta',
+            permiso: PERMISOS.usuariosAdministrar,
+            claves: ['nuevo usuario'],
+          },
+        ],
       },
       {
         texto: 'Migración',
@@ -458,13 +576,18 @@ export function ubicar(
   busqueda: Record<string, unknown> = {},
 ): Ubicacion | null {
   const todas = pantallasPara(sesion)
+  // Primero la que coincide también en su búsqueda (`?vista=avisos`, `?revisar=true`); luego, la
+  // primera con esa ruta.
+  const conBusqueda = (p: Pantalla) =>
+    Object.keys(p.search ?? {}).length > 0 &&
+    Object.entries(p.search ?? {}).every(([k, v]) => String(busqueda[k]) === v)
   const exacta =
+    todas.find(({ pantalla: p }) => rutaDe(p.to, p.params) === direccion && conBusqueda(p)) ??
     todas.find(
       ({ pantalla: p }) =>
-        rutaDe(p.to, p.params) === direccion &&
-        p.search?.vista !== undefined &&
-        p.search.vista === busqueda.vista,
-    ) ?? todas.find(({ pantalla: p }) => rutaDe(p.to, p.params) === direccion)
+        rutaDe(p.to, p.params) === direccion && Object.keys(p.search ?? {}).length === 0,
+    ) ??
+    todas.find(({ pantalla: p }) => rutaDe(p.to, p.params) === direccion)
   if (exacta)
     return {
       ...exacta,

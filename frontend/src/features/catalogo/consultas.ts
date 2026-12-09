@@ -49,6 +49,12 @@ export const consultasCatalogo = {
         ),
       placeholderData: keepPreviousData,
     }),
+  material: (id: number) =>
+    queryOptions({
+      queryKey: ['materiales', id],
+      queryFn: async () =>
+        exigir(await api.GET('/api/v1/materiales/{id}', { params: { path: { id } } })),
+    }),
   proveedores: (q?: string) =>
     queryOptions({
       queryKey: ['proveedores', { q }],
@@ -56,4 +62,30 @@ export const consultasCatalogo = {
         exigir(await api.GET('/api/v1/proveedores', { params: { query: { q } } })),
       placeholderData: keepPreviousData,
     }),
+  proveedor: (id: number) =>
+    queryOptions({
+      queryKey: ['proveedores', id],
+      queryFn: async () =>
+        exigir(await api.GET('/api/v1/proveedores/{id}', { params: { path: { id } } })),
+    }),
+}
+
+/** Filtros de la búsqueda de materiales, en la dirección (`/materiales?q=…&pagina=2`). */
+export interface FiltrosBusquedaMateriales {
+  q?: string
+  categoria?: number
+  /** Incluye los dados de baja (por omisión solo activos). */
+  todos?: boolean
+  /** Desde 1, como se le muestra a la persona. */
+  pagina?: number
+}
+
+/** Cómo se llaman las columnas del material en su historial. */
+export const ETIQUETAS_MATERIAL: Record<string, string> = {
+  clave: 'Clave',
+  nombre: 'Nombre',
+  categoria_id: 'Categoría',
+  unidad_control_id: 'Unidad de control',
+  precio_referencia: 'Precio de referencia',
+  activo: 'Activo',
 }

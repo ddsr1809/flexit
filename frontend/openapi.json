@@ -2263,6 +2263,49 @@
         ]
       }
     },
+    "/api/v1/historial/{entidad}/{id}": {
+      "get": {
+        "operationId": "historialRegistro",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entidad",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CambioRegistro"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Altas, cambios y bajas de un registro, del más reciente al más viejo (200)",
+        "tags": [
+          "Historial"
+        ]
+      }
+    },
     "/api/v1/historico/unidades/{id}": {
       "get": {
         "operationId": "historiaDeUnidad",
@@ -4758,6 +4801,35 @@
         "tags": [
           "Personas"
         ]
+      },
+      "post": {
+        "operationId": "crearPersona",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatosPersona"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Persona"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Dar de alta un empleado (NSS y CURP no se repiten en la empresa)",
+        "tags": [
+          "Personas"
+        ]
       }
     },
     "/api/v1/personas/nombres": {
@@ -5237,6 +5309,36 @@
       }
     },
     "/api/v1/proveedores/{id}": {
+      "get": {
+        "operationId": "obtenerProveedor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proveedor"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Un proveedor",
+        "tags": [
+          "Catálogo"
+        ]
+      },
       "patch": {
         "operationId": "cambiarProveedor",
         "parameters": [
@@ -6604,6 +6706,54 @@
         "tags": [
           "Usuarios"
         ]
+      },
+      "put": {
+        "operationId": "editarUsuario",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatosUsuario"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Cambiar nombre, correo y roles (If-Match con su versión)",
+        "tags": [
+          "Usuarios"
+        ]
       }
     },
     "/api/v1/usuarios/{id}/segundo-factor": {
@@ -7053,6 +7203,39 @@
           "destinoId"
         ]
       },
+      "CambioRegistro": {
+        "type": "object",
+        "properties": {
+          "campos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampoCambiado"
+            }
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "operacion": {
+            "type": "string",
+            "description": "INSERT, UPDATE o DELETE"
+          },
+          "tabla": {
+            "type": "string",
+            "description": "Tabla del cambio: la del registro o una ligada (roles del usuario)"
+          },
+          "usuario": {
+            "type": "string",
+            "description": "Quién lo hizo; vacío si fue el sistema"
+          }
+        },
+        "required": [
+          "campos",
+          "fecha",
+          "operacion",
+          "tabla"
+        ]
+      },
       "CambioUsuario": {
         "type": "object",
         "properties": {
@@ -7062,6 +7245,24 @@
         },
         "required": [
           "activo"
+        ]
+      },
+      "CampoCambiado": {
+        "type": "object",
+        "properties": {
+          "antes": {
+            "type": "string"
+          },
+          "campo": {
+            "type": "string",
+            "description": "Columna de la tabla"
+          },
+          "despues": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "campo"
         ]
       },
       "Cancelacion": {
@@ -8640,6 +8841,35 @@
           "clave",
           "magnitud",
           "nombre"
+        ]
+      },
+      "DatosUsuario": {
+        "type": "object",
+        "properties": {
+          "correo": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "nombre",
+          "roles"
         ]
       },
       "DecisionCarga": {

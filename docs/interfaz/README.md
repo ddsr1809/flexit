@@ -38,6 +38,26 @@ desarrollo, con `make front`, sin iniciar sesión).
 - En los e2e se navega con `irA(page, 'Almacén', 'Existencias')` de `e2e/apoyo.ts`; si el menú
   cambia, se ajusta ahí.
 
+## Catálogos separados (I4)
+
+Cada catálogo tiene cuatro rutas: buscar (`/…`), alta (`/…/alta`), ficha (`/…/$id`) y editar
+(`/…/$id/editar`). La alta va antes que la ficha en el árbol de rutas y en las `hijas` del menú,
+para que «alta» no se lea como un id.
+
+- **Buscar**: `EncabezadoPagina` con la acción de alta, `BarraFiltros` y la tabla; el nombre o la
+  clave lleva a la ficha. Los filtros viven en la dirección (`useFiltrosEnUrl`, `useTextoEnUrl`
+  para el texto, que espera 250 ms): se comparten y «Atrás» regresa a la búsqueda filtrada.
+- **Alta y editar**: `PaginaFormulario` (título, la tarjeta con los campos y al pie «Cancelar» y la
+  acción). Al guardar se navega a la ficha con el aviso en el estado del historial
+  (`state: { aviso }`), que la ficha muestra con `useAvisoDeLlegada`.
+- **Ficha**: `Ficha` con el nombre (también en las migas), su estado, «Editar» y «Más acciones»
+  (lo peligroso con `DialogoConfirmar`), y pestañas en `?pestana=`: Datos (`ListaDatos`), las
+  relacionadas e Historial (`Historial`, de `GET /api/v1/historial/{entidad}/{id}`).
+- Un catálogo de una sola tabla se define una vez con `DefinicionSencilla` (`Sencillo.tsx`) y de ahí
+  salen sus cuatro pantallas: así están proveedores y los catálogos de obra.
+- En los e2e, `altaCliente` y `altaFrente` de `e2e/apoyo.ts` dan de alta lo que otras pruebas
+  necesitan; `pestana(page, 'Historial')` abre una pestaña de la ficha.
+
 ## Hitos
 
 | Hito | Qué entrega | Issues |

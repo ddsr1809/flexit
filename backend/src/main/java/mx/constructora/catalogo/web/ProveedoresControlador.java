@@ -39,6 +39,12 @@ class ProveedoresControlador {
     return servicio.proveedores(q);
   }
 
+  @GetMapping("/{id}")
+  @Operation(operationId = "obtenerProveedor", summary = "Un proveedor")
+  Proveedor proveedor(@PathVariable long id) {
+    return servicio.proveedor(id);
+  }
+
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(operationId = "crearProveedor", summary = "Dar de alta un proveedor")

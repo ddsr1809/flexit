@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { entrar, irA } from './apoyo'
+import { altaCliente, altaFrente, entrar, irA } from './apoyo'
 
 // H8: administración abre un almacén nuevo para el corte y llega a su apertura (conteo a ciegas,
 // préstamos y materiales). El flujo completo, con almacén, coordinación y las dos firmas, lo
@@ -9,16 +9,8 @@ test('administración abre la apertura de un almacén nuevo', async ({ page }) =
   const n = String(Date.now()).slice(-7)
   await entrar(page)
 
-  await irA(page, 'Obra', 'Catálogos de obra')
-  await page.getByLabel('Nombre', { exact: true }).fill(`Cliente H8 ${n}`)
-  await page.getByRole('button', { name: 'Dar de alta' }).click()
-  await expect(page.getByRole('status')).toHaveText('Alta guardada.')
-  await page.getByRole('tab', { name: 'Frentes' }).click()
-  await page.getByLabel('Cliente').selectOption({ label: `Cliente H8 ${n}` })
-  await page.getByLabel('Clave corta').fill(`P${n}`)
-  await page.getByLabel('Nombre', { exact: true }).fill(`Frente H8 ${n}`)
-  await page.getByRole('button', { name: 'Dar de alta' }).click()
-  await expect(page.getByRole('cell', { name: `P${n}`, exact: true })).toBeVisible()
+  await altaCliente(page, `Cliente H8 ${n}`)
+  await altaFrente(page, { cliente: `Cliente H8 ${n}`, clave: `P${n}`, nombre: `Frente H8 ${n}` })
 
   await irA(page, 'Almacén', 'Existencias')
   const alta = page.getByRole('form', { name: 'Alta de almacén' })

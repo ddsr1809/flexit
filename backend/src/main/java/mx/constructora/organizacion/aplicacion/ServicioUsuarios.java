@@ -20,8 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Alta, consulta y baja de usuarios de la empresa en curso. La baja normal es desactivar; borrar
- * solo se puede con quien nunca hizo nada en el sistema (ADR-016).
+ * Alta, consulta, cambio y baja de usuarios de la empresa en curso. La baja normal es desactivar;
+ * borrar solo se puede con quien nunca hizo nada en el sistema (ADR-016).
  */
 @Service
 public class ServicioUsuarios {
@@ -32,6 +32,9 @@ public class ServicioUsuarios {
   /** Datos para dar de alta un usuario. */
   public record NuevoUsuario(
       String usuario, String nombre, String correo, String contrasena, Set<String> roles) {}
+
+  /** Nombre, correo y roles nuevos de un usuario. */
+  public record CambioDatos(String nombre, String correo, Set<String> roles) {}
 
   private final RepositorioUsuarios repositorio;
   private final PasswordEncoder codificador;
@@ -50,13 +53,7 @@ public class ServicioUsuarios {
   @PreAuthorize("hasAuthority('" + Permisos.USUARIOS_ADMINISTRAR + "')")
   @Transactional
   public FilaUsuario crear(NuevoUsuario nuevo) {
-    Set<Rol> roles = new LinkedHashSet<>();
-    for (String clave : nuevo.roles()) {
-      roles.add(
-          Rol.deClave(clave)
-              .orElseThrow(
-                  () -> ErrorNegocio.invalido("ROL_DESCONOCIDO", "No existe el rol " + clave)));
-    }
+    Set<Rol> roles = roles(nuevo.roles());
     if (nuevo.contrasena().length() < CONTRASENA_MINIMA) {
       throw ErrorNegocio.invalido(
           "CONTRASENA_CORTA",
@@ -103,6 +100,50 @@ public class ServicioUsuarios {
   }
 
   /**
+   * Corrige nombre, correo y roles. Si cambian los roles, se cierran sus sesiones para que los
+   * permisos nuevos valgan desde su siguiente entrada. Nadie se quita a sí mismo el permiso de
+   * administrar usuarios: la empresa se quedaría sin quién lo regrese.
+   *
+   * @throws ErrorNegocio 412 si alguien lo cambió desde {@code version}
+   */
+  @PreAuthorize("hasAuthority('" + Permisos.USUARIOS_ADMINISTRAR + "')")
+  @Transactional
+  public FilaUsuario editar(long id, int version, CambioDatos datos) {
+    var identidad = ContextoEmpresa.requerida();
+    long empresa = identidad.empresaId();
+    FilaUsuario actual = existente(repositorio.paraCambiar(empresa, id));
+    Set<Rol> roles = roles(datos.roles());
+    boolean propio = identidad.usuarioId() == id;
+    if (propio
+        && roles.stream().noneMatch(r -> r.permisos().contains(Permisos.USUARIOS_ADMINISTRAR))) {
+      throw ErrorNegocio.conflicto(
+          "USUARIO_PROPIO",
+          "No puedes quitarte el permiso de administrar usuarios: pídeselo a otra persona de"
+              + " administración.");
+    }
+    if (repositorio.cambiarDatos(
+            empresa, id, version, datos.nombre().trim(), blancoANulo(datos.correo()))
+        == 0) {
+      throw Versiones.desactualizada();
+    }
+    Set<Rol> antes = Set.copyOf(actual.roles());
+    for (Rol rol : antes) {
+      if (!roles.contains(rol)) {
+        repositorio.quitarRol(empresa, id, rol);
+      }
+    }
+    for (Rol rol : roles) {
+      if (!antes.contains(rol)) {
+        repositorio.asignarRol(empresa, id, rol);
+      }
+    }
+    if (!propio && !antes.equals(roles)) {
+      repositorio.cerrarSesiones(actual.usuario());
+    }
+    return existente(repositorio.buscar(empresa, id));
+  }
+
+  /**
    * Borra un usuario que nunca hizo nada en el sistema (por ejemplo, uno dado de alta por error),
    * con sus roles, segundo factor y sesiones. Si ya tiene historia, se responde 409 y hay que
    * desactivarlo. Nadie se borra a sí mismo.
@@ -136,6 +177,17 @@ public class ServicioUsuarios {
         .paraLogin(usuario)
         .map(u -> !u.isAccountNonLocked() || !u.isEnabled())
         .orElse(true);
+  }
+
+  private static Set<Rol> roles(Set<String> claves) {
+    Set<Rol> roles = new LinkedHashSet<>();
+    for (String clave : claves) {
+      roles.add(
+          Rol.deClave(clave)
+              .orElseThrow(
+                  () -> ErrorNegocio.invalido("ROL_DESCONOCIDO", "No existe el rol " + clave)));
+    }
+    return roles;
   }
 
   private long insertar(long empresa, String usuario, NuevoUsuario nuevo) {

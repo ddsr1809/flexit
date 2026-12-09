@@ -61,7 +61,8 @@ class ContratoApiTest extends PruebaIntegracion {
             "/api/v1/importaciones/{id}/revertir",
             "/api/v1/alias",
             "/api/v1/personas",
-            "/api/v1/personas/{id}");
+            "/api/v1/personas/{id}",
+            "/api/v1/historial/{entidad}/{id}");
 
     Map<String, Object> csrf = contrato.json("$.paths['/api/v1/auth/csrf'].get");
     assertThat(csrf)

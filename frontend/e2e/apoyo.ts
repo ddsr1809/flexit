@@ -59,3 +59,37 @@ export async function miCuenta(page: Page, opcion: string) {
   await page.getByRole('menuitem', { name: opcion }).click()
   if (enCajon(page)) await expect(cajon(page)).toBeHidden()
 }
+
+// ------------------------------------------------------------------------- Catálogos (I4)
+// Cada catálogo tiene su búsqueda, su alta y su ficha en pantallas distintas: el alta lleva a la
+// ficha del registro nuevo.
+
+/** Da de alta un cliente en Catálogos de obra y espera su ficha. */
+export async function altaCliente(page: Page, nombre: string) {
+  await irA(page, 'Obra', 'Catálogos de obra')
+  await page.getByRole('link', { name: 'Nuevo cliente' }).click()
+  await page.getByLabel('Nombre', { exact: true }).fill(nombre)
+  await page.getByRole('button', { name: 'Dar de alta' }).click()
+  await expect(page.getByRole('heading', { name: nombre, exact: true })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveText('Alta guardada.')
+}
+
+/** Da de alta un frente de `cliente` en Catálogos de obra y espera su ficha. */
+export async function altaFrente(
+  page: Page,
+  { cliente, clave, nombre }: { cliente: string; clave: string; nombre: string },
+) {
+  await irA(page, 'Obra', 'Catálogos de obra')
+  await page.getByRole('tab', { name: 'Frentes' }).click()
+  await page.getByRole('link', { name: 'Nuevo frente' }).click()
+  await page.getByLabel('Cliente').selectOption({ label: cliente })
+  await page.getByLabel('Clave corta').fill(clave)
+  await page.getByLabel('Nombre', { exact: true }).fill(nombre)
+  await page.getByRole('button', { name: 'Dar de alta' }).click()
+  await expect(page.getByRole('heading', { name: nombre, exact: true })).toBeVisible()
+}
+
+/** Abre una pestaña de la ficha abierta («Historial», «Lotes (3)»…). */
+export async function pestana(page: Page, nombre: string | RegExp) {
+  await page.getByRole('tab', { name: nombre }).click()
+}
