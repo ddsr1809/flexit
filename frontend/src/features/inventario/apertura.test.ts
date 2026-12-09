@@ -1,4 +1,4 @@
-import { filtrarLineas, normalizar, textoFirmas } from './apertura'
+import { filtrarLineas, normalizar, pasoInicial, textoFirmas } from './apertura'
 import type { Apertura, LineaApertura } from './consultas'
 
 const linea = (cambios: Partial<LineaApertura>): LineaApertura => ({
@@ -53,5 +53,18 @@ describe('apertura', () => {
     expect(textoFirmas({ ...base, firmaAdministracion: 'Luis' })).toBe(
       'Coordinación: Ana · Administración: Luis',
     )
+  })
+})
+
+describe('paso de la apertura que se abre (I5)', () => {
+  it('contando: el conteo mientras falte contar y luego la revisión', () => {
+    expect(pasoInicial('abierta', 3)).toBe('conteo')
+    expect(pasoInicial('abierta', 0)).toBe('revision')
+  })
+
+  it('en firma, aplicada o cancelada: las firmas', () => {
+    expect(pasoInicial('en_firma', 0)).toBe('firmas')
+    expect(pasoInicial('aplicada', 0)).toBe('firmas')
+    expect(pasoInicial('cancelada', 5)).toBe('firmas')
   })
 })

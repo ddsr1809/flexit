@@ -229,6 +229,10 @@ const PantallaPedido = lazyRouteComponent(
   () => import('@/features/abastecimiento/PantallaPedido'),
   'PantallaPedido',
 )
+const PantallaEditarPedido = lazyRouteComponent(
+  () => import('@/features/abastecimiento/PantallaPedido'),
+  'PantallaEditarPedido',
+)
 const PantallaReportes = lazyRouteComponent(
   () => import('@/features/reportes/PantallaReportes'),
   'PantallaReportes',
@@ -879,6 +883,18 @@ const pedido = createRoute({
   component: RutaPedido,
 })
 
+function RutaEditarPedido() {
+  const { id } = editarPedido.useParams()
+  return <PantallaEditarPedido key={id} id={Number(id)} />
+}
+
+const editarPedido = createRoute({
+  getParentRoute: () => privado,
+  path: '/pedidos/$id/editar',
+  beforeLoad: conPermiso(PERMISOS.pedidoCrear),
+  component: RutaEditarPedido,
+})
+
 const VISTAS_REPORTE: VistaReporte[] = ['contratos', 'agrupado', 'avisos', 'surtido', 'inventario']
 
 function RutaReportes() {
@@ -1003,6 +1019,7 @@ const arbol = raiz.addChildren([
     editarRequisicion,
     pedidos,
     pedido,
+    editarPedido,
     reportes,
     costoContrato,
     estabilizacion,

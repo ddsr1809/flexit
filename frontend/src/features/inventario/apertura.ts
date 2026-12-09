@@ -19,6 +19,18 @@ export const ORIGEN_COSTO: Record<string, string> = {
   referencia: 'Precio de referencia',
 }
 
+/** Los pasos de una apertura (I5): contar, revisar préstamos y costos, firmar. */
+export type PasoApertura = 'conteo' | 'revision' | 'firmas'
+
+/**
+ * El paso que se abre si la dirección no dice otro: contando, el conteo mientras falte contar y
+ * luego la revisión; en firma, aplicada o cancelada, las firmas.
+ */
+export function pasoInicial(estado: Apertura['estado'], sinContar: number): PasoApertura {
+  if (estado !== 'abierta') return 'firmas'
+  return sinContar > 0 ? 'conteo' : 'revision'
+}
+
 export type FiltroLineas = 'todas' | 'existencia' | 'sin-contar' | 'sin-costo' | 'diferencia'
 
 export const FILTROS_LINEAS: { valor: FiltroLineas; texto: string }[] = [

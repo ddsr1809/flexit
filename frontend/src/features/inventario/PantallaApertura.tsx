@@ -1,15 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Download, PenLine } from 'lucide-react'
+import { Ban, ClipboardList, Download, Eraser, FileDown, PenLine, Plus, Undo2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { api } from '@/api/cliente'
 import { exigir, mensajeDe } from '@/api/errores'
+import { PanelPestana } from '@/components/catalogo/Ficha'
+import { usePestanaEnUrl } from '@/components/catalogo/navegacion'
 import { Buscador } from '@/components/Buscador'
+import type { OpcionDocumento } from '@/components/documento/acciones'
+import { useConfirmar } from '@/components/documento/confirmar'
+import { Documento } from '@/components/documento/Documento'
+import { HistorialDocumento } from '@/components/documento/HistorialDocumento'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
+import { EnlaceBoton } from '@/components/ui/enlace-boton'
 import { Insignia } from '@/components/ui/insignia'
+import { PieAcciones } from '@/components/ui/pie-acciones'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { consultasCatalogo, type Material } from '@/features/catalogo/consultas'
@@ -23,8 +31,10 @@ import {
   FILTROS_LINEAS,
   ORIGEN_COSTO,
   filtrarLineas,
+  pasoInicial,
   textoFirmas,
   type FiltroLineas,
+  type PasoApertura,
 } from './apertura'
 import {
   buscarMateriales,
@@ -38,9 +48,12 @@ import {
   type PrestamoApertura,
 } from './consultas'
 
+type Confirmar = 'firmar' | 'enCero' | 'retirar' | 'cancelar'
+
 /**
- * Una apertura de almacén: lo que falta (contar, resolver préstamos, costos), lo que se firma y,
- * ya aplicada, el acta y el plan de reversa.
+ * Una apertura de almacén en tres pasos (I5): Conteo (lo que se cuenta a ciegas), Revisión
+ * (préstamos y costos) y Firmas (coordinación y administración; ya aplicada, el acta y el plan de
+ * reversa). Arriba, solo lo que toca: capturar el conteo o firmar; lo demás en «Más acciones».
  */
 export function PantallaApertura({ id }: { id: number }) {
   const sesion = useSesion()
@@ -49,180 +62,277 @@ export function PantallaApertura({ id }: { id: number }) {
   const captura = puede(sesion, PERMISOS.movimientoCapturar)
   const firmante = puedeAlguno(sesion, PERMISOS.documentoAutorizar, PERMISOS.administrar)
   const consulta = useQuery(consultasInventario.apertura(id))
-  const [cancelando, setCancelando] = useState(false)
-  const [motivo, setMotivo] = useState('')
+  const d = consulta.data
+  const [pestana, setPestana] = usePestanaEnUrl<PasoApertura | 'historial'>(
+    ['conteo', 'revision', 'firmas', 'historial'],
+    d && pasoInicial(d.apertura.estado, d.resumen.sinContar),
+  )
+  const [nuevoPrestamo, setNuevoPrestamo] = useState(false)
 
   const actualizar = (detalle: DetalleApertura) => {
     cliente.setQueryData(consultasInventario.apertura(id).queryKey, detalle)
     void cliente.invalidateQueries({ queryKey: ['aperturas'], exact: true })
     void cliente.invalidateQueries({ queryKey: ['conteos'] })
+    void cliente.invalidateQueries({ queryKey: ['historial', 'aperturas', id] })
   }
-  const enCero = useMutation({
+  const traer = useMutation({
     mutationFn: async () =>
       exigir(
-        await api.POST('/api/v1/aperturas/{id}/sin-contar-en-cero', { params: { path: { id } } }),
-      ),
-    onSuccess: actualizar,
-  })
-  const retirar = useMutation({
-    mutationFn: async () =>
-      exigir(await api.POST('/api/v1/aperturas/{id}/retirar-firmas', { params: { path: { id } } })),
-    onSuccess: actualizar,
-  })
-  const cancelar = useMutation({
-    mutationFn: async () =>
-      exigir(
-        await api.POST('/api/v1/aperturas/{id}/cancelar', {
-          params: { path: { id } },
-          body: { motivo },
-        }),
+        await api.POST('/api/v1/aperturas/{id}/prestamos/traer', { params: { path: { id } } }),
       ),
     onSuccess: (detalle) => {
-      setCancelando(false)
       actualizar(detalle)
+      setPestana('revision')
     },
+  })
+  const segunda = d?.apertura.estado === 'en_firma'
+  const como = d?.firmaComo === 'coordinacion' ? 'coordinación' : 'administración'
+  const confirmar = useConfirmar({
+    confirmaciones: {
+      firmar: {
+        titulo: `Firmar como ${como}`,
+        descripcion: d && (
+          <>
+            Revisé el conteo, los préstamos y los costos. Saldo de apertura de {d.apertura.almacen}:{' '}
+            {d.resumen.conExistencia} materiales con existencia y {d.resumen.prestamosListos}{' '}
+            préstamos vivos
+            {d.resumen.importe != null && <>, por {formatearMoneda(d.resumen.importe)}</>} sin IVA.{' '}
+            {segunda
+              ? 'Con tu firma se aplica: entra al kardex, se cierra el conteo y los préstamos quedan vivos. No se deshace.'
+              : 'Con tu firma queda congelado lo que se firma; para cambiar algo habrá que retirar las firmas.'}
+          </>
+        ),
+        boton: segunda ? 'Firmar y aplicar' : 'Firmar',
+        peligro: false,
+      },
+      enCero: {
+        titulo: 'Marcar en 0 lo no encontrado',
+        descripcion: `Los ${d?.resumen.sinContar ?? 0} materiales sin contar quedan contados en 0.`,
+        boton: 'Marcar en 0',
+        peligro: false,
+      },
+      retirar: {
+        titulo: 'Retirar las firmas',
+        descripcion: 'Lo firmado deja de estar congelado; habrá que volver a firmar las dos.',
+        boton: 'Retirar las firmas',
+      },
+      cancelar: {
+        titulo: 'Cancelar la apertura',
+        descripcion: 'Se cancela también su conteo.',
+        boton: 'Cancelar la apertura',
+        motivo: '¿Por qué se cancela?',
+      },
+    },
+    ejecutar: async (que: Confirmar, motivo: string) => {
+      const ruta = { params: { path: { id } } }
+      switch (que) {
+        case 'firmar':
+          return exigir(
+            await api.POST('/api/v1/aperturas/{id}/firmar', {
+              ...ruta,
+              body: { huella: d?.huella ?? '' },
+            }),
+          )
+        case 'enCero':
+          return exigir(await api.POST('/api/v1/aperturas/{id}/sin-contar-en-cero', ruta))
+        case 'retirar':
+          return exigir(await api.POST('/api/v1/aperturas/{id}/retirar-firmas', ruta))
+        case 'cancelar':
+          return exigir(
+            await api.POST('/api/v1/aperturas/{id}/cancelar', { ...ruta, body: { motivo } }),
+          )
+      }
+    },
+    alTerminar: actualizar,
   })
 
   if (consulta.isError) return <Aviso>{mensajeDe(consulta.error)}</Aviso>
-  const d = consulta.data
   if (!d) return <p className="text-tenue">Cargando…</p>
   const a = d.apertura
   const abierta = a.estado === 'abierta'
   const enCurso = abierta || a.estado === 'en_firma'
   const r = d.resumen
-  const error = enCero.error ?? retirar.error ?? cancelar.error
+  const alConteo = { to: '/conteos/$id', params: { id: String(a.conteoId) } } as const
+  const porContar = abierta && captura && r.sinContar > 0
+  const listaParaFirmar = enCurso && !!d.firmaComo && d.faltaParaFirmar.length === 0
+  const firmadas = (a.firmaCoordinacion ? 1 : 0) + (a.firmaAdministracion ? 1 : 0)
+
+  const opciones: OpcionDocumento[] = [
+    {
+      texto: segunda ? 'Firmar y aplicar' : 'Firmar',
+      icono: PenLine,
+      puede: listaParaFirmar,
+      alElegir: () => confirmar.abrir('firmar'),
+    },
+    {
+      texto: 'Capturar el conteo',
+      icono: ClipboardList,
+      puede: porContar,
+      a: alConteo,
+    },
+    {
+      texto: `Ver el conteo ${a.conteoFolio}`,
+      icono: ClipboardList,
+      puede: !porContar,
+      soloMenu: true,
+      a: alConteo,
+    },
+    {
+      texto: `Marcar en 0 lo no encontrado (${r.sinContar})`,
+      icono: Eraser,
+      puede: porContar,
+      soloMenu: true,
+      alElegir: () => confirmar.abrir('enCero'),
+    },
+    {
+      texto: 'Volver a traer los préstamos del Excel',
+      icono: Download,
+      puede: abierta && administra,
+      soloMenu: true,
+      alElegir: () => traer.mutate(),
+    },
+    {
+      texto: 'Agregar un préstamo que no estaba',
+      icono: Plus,
+      puede: abierta && administra,
+      soloMenu: true,
+      alElegir: () => {
+        setNuevoPrestamo(true)
+        setPestana('revision')
+      },
+    },
+    {
+      texto: 'Acta en Excel',
+      icono: FileDown,
+      puede: firmante,
+      soloMenu: true,
+      alElegir: () => window.location.assign(`/api/v1/aperturas/${id}/acta.xlsx`),
+    },
+    {
+      texto: 'Retirar firmas',
+      icono: Undo2,
+      peligro: true,
+      puede: a.estado === 'en_firma' && firmante,
+      alElegir: () => confirmar.abrir('retirar'),
+    },
+    {
+      texto: 'Cancelar apertura',
+      icono: Ban,
+      peligro: true,
+      puede: enCurso && administra,
+      alElegir: () => confirmar.abrir('cancelar'),
+    },
+  ]
 
   return (
-    <div className="flex max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link to="/aperturas" className="text-sm text-marca hover:underline">
-            ← Aperturas
-          </Link>
-          <h1 className="text-2xl font-semibold">
-            Apertura <span className="font-mono">{a.folio}</span>{' '}
-            <Insignia
-              tono={
-                a.estado === 'aplicada' ? 'exito' : a.estado === 'cancelada' ? 'apagado' : 'neutro'
-              }
-            >
-              {ESTADO_APERTURA[a.estado]}
-            </Insignia>
-          </h1>
-          <p className="text-tenue">
-            {a.almacen} · corte del {formatearDia(a.fecha)} · abrió {a.abrio}
-          </p>
-          <p className="text-sm text-tenue">{textoFirmas(a)}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to="/conteos/$id"
-            params={{ id: String(a.conteoId) }}
-            className="inline-flex min-h-11 items-center rounded-md border border-borde bg-white px-4 text-sm font-medium hover:bg-fondo"
-          >
-            Conteo {a.conteoFolio}
-          </Link>
-          {abierta && captura && r.sinContar > 0 && (
-            <Boton
-              variante="secundario"
-              disabled={enCero.isPending}
-              onClick={() => enCero.mutate()}
-            >
-              Marcar en 0 lo no encontrado ({r.sinContar})
-            </Boton>
-          )}
-          {a.estado === 'en_firma' && firmante && (
-            <Boton
-              variante="secundario"
-              disabled={retirar.isPending}
-              onClick={() => retirar.mutate()}
-            >
-              Retirar firmas
-            </Boton>
-          )}
-          {firmante && (
-            <a
-              href={`/api/v1/aperturas/${id}/acta.xlsx`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-medium text-tenue hover:bg-fondo hover:text-texto"
-            >
-              <Download className="size-4" /> Acta en Excel
-            </a>
-          )}
-          {enCurso && administra && !cancelando && (
-            <Boton variante="fantasma" onClick={() => setCancelando(true)}>
-              Cancelar apertura
-            </Boton>
-          )}
-        </div>
-      </header>
-
-      {error && <Aviso>{mensajeDe(error)}</Aviso>}
-      {a.estado === 'cancelada' && <Aviso>Cancelada: {a.motivoCancelacion}</Aviso>}
-      {cancelando && (
-        <Tarjeta className="flex flex-col gap-3 md:flex-row md:items-end">
-          <div className="flex-1">
-            <Campo
-              etiqueta="¿Por qué se cancela? (se cancela también su conteo)"
-              autoFocus
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
+    <Documento
+      tipo="Apertura"
+      folio={a.folio}
+      estado={
+        <Insignia
+          tono={a.estado === 'aplicada' ? 'exito' : a.estado === 'cancelada' ? 'apagado' : 'neutro'}
+        >
+          {ESTADO_APERTURA[a.estado]}
+        </Insignia>
+      }
+      descripcion={
+        <>
+          {a.almacen} · corte del {formatearDia(a.fecha)} · abrió {a.abrio}
+          <span className="block text-sm">{textoFirmas(a)}</span>
+        </>
+      }
+      opciones={opciones}
+      ocupado={traer.isPending || confirmar.ocupado}
+      error={traer.error}
+      etiqueta={`Pasos de la apertura ${a.folio}`}
+      pestanas={[
+        { valor: 'conteo', texto: `1 · Conteo (${r.contados} de ${r.materiales})` },
+        { valor: 'revision', texto: '2 · Revisión' },
+        { valor: 'firmas', texto: `3 · Firmas (${firmadas} de 2)` },
+        { valor: 'historial', texto: 'Historial' },
+      ]}
+      pestana={pestana}
+      alCambiar={setPestana}
+      avisos={
+        <>
+          {confirmar.dialogo}
+          {a.estado === 'cancelada' && <Aviso>Cancelada: {a.motivoCancelacion}</Aviso>}
+          <section aria-label="Resumen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Dato
+              titulo="Contados"
+              valor={`${r.contados} de ${r.materiales}`}
+              alerta={r.sinContar > 0}
             />
-          </div>
-          <Boton disabled={!motivo.trim() || cancelar.isPending} onClick={() => cancelar.mutate()}>
-            Cancelar apertura
-          </Boton>
-          <Boton variante="fantasma" onClick={() => setCancelando(false)}>
-            No
-          </Boton>
-        </Tarjeta>
+            <Dato
+              titulo="Préstamos"
+              valor={`${r.prestamosListos} listos · ${r.prestamosPendientes} por resolver`}
+              alerta={r.prestamosPendientes > 0}
+            />
+            <Dato
+              titulo="Con existencia"
+              valor={`${r.conExistencia}${r.sinCosto > 0 ? ` · ${r.sinCosto} sin costo` : ''}`}
+              alerta={r.sinCosto > 0}
+            />
+            <Dato
+              titulo="Valor sin IVA"
+              valor={r.importe == null ? '—' : formatearMoneda(r.importe)}
+            />
+          </section>
+        </>
+      }
+    >
+      {pestana === 'conteo' && (
+        <div className="flex flex-col gap-4">
+          <Tarjeta className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <p className="max-w-2xl">
+              Se cuenta a ciegas en el conteo <span className="font-mono">{a.conteoFolio}</span>,
+              como cualquier conteo: quien cuenta no ve la existencia. Lo contado más lo prestado es
+              el saldo con que arranca el almacén.
+            </p>
+            <EnlaceBoton variante="secundario" {...alConteo}>
+              <ClipboardList aria-hidden className="size-4" /> Abrir el conteo {a.conteoFolio}
+            </EnlaceBoton>
+          </Tarjeta>
+          <Materiales detalle={d} modo="conteo" editable={false} alCambiar={actualizar} />
+        </div>
       )}
-
-      <section aria-label="Resumen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Dato
-          titulo="Contados"
-          valor={`${r.contados} de ${r.materiales}`}
-          alerta={r.sinContar > 0}
-        />
-        <Dato
-          titulo="Préstamos"
-          valor={`${r.prestamosListos} listos · ${r.prestamosPendientes} por resolver`}
-          alerta={r.prestamosPendientes > 0}
-        />
-        <Dato
-          titulo="Con existencia"
-          valor={`${r.conExistencia}${r.sinCosto > 0 ? ` · ${r.sinCosto} sin costo` : ''}`}
-          alerta={r.sinCosto > 0}
-        />
-        <Dato titulo="Valor sin IVA" valor={r.importe == null ? '—' : formatearMoneda(r.importe)} />
-      </section>
-
-      {a.estado === 'aplicada' && <Aplicada detalle={d} />}
-
-      {enCurso && d.faltaParaFirmar.length > 0 && (
-        <Tarjeta>
-          <h2 className="font-medium">Falta para firmar</h2>
-          <ul className="mt-2 list-disc pl-5 text-sm">
-            {d.faltaParaFirmar.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
-        </Tarjeta>
+      {pestana === 'revision' && (
+        <div className="flex flex-col gap-6">
+          {!r.conFotoExcel && enCurso && administra && (
+            <p className="text-sm text-tenue">
+              No está cargada la foto de Existencias del Excel (Migración › Histórico: foto de
+              Existencias): sin ella no se compara lo contado con lo que decía el Excel.
+            </p>
+          )}
+          <Prestamos
+            detalle={d}
+            editable={abierta && administra}
+            nuevo={nuevoPrestamo}
+            alCerrarNuevo={() => setNuevoPrestamo(false)}
+            alCambiar={actualizar}
+          />
+          <Materiales
+            detalle={d}
+            modo="revision"
+            editable={abierta && administra}
+            alCambiar={actualizar}
+          />
+        </div>
       )}
-
-      {enCurso && d.firmaComo && d.faltaParaFirmar.length === 0 && (
-        <Firmar detalle={d} alFirmar={actualizar} />
+      {pestana === 'firmas' && (
+        <Firmas detalle={d} listaParaFirmar={listaParaFirmar} enCurso={enCurso} />
       )}
-
-      {!r.conFotoExcel && enCurso && administra && (
-        <p className="text-sm text-tenue">
-          No está cargada la foto de Existencias del Excel (Migración › Histórico: foto de
-          Existencias): sin ella no se compara lo contado con lo que decía el Excel.
-        </p>
+      {pestana === 'historial' && (
+        <PanelPestana>
+          <HistorialDocumento
+            entidad="aperturas"
+            id={a.id}
+            valores={{ estado: ESTADO_APERTURA }}
+            etiquetas={{ importe: 'Valor sin IVA' }}
+          />
+        </PanelPestana>
       )}
-
-      <Prestamos detalle={d} editable={abierta && administra} alCambiar={actualizar} />
-      <Materiales detalle={d} editable={abierta && administra} alCambiar={actualizar} />
-    </div>
+    </Documento>
   )
 }
 
@@ -237,64 +347,47 @@ function Dato({ titulo, valor, alerta }: { titulo: string; valor: string; alerta
   )
 }
 
-// ------------------------------------------------------------------------------------- firmar
+// ------------------------------------------------------------------------------------- firmas
 
-function Firmar({
+/** Paso 3: quién firmó, qué falta para firmar y, ya aplicada, el acta y el plan de reversa. */
+function Firmas({
   detalle,
-  alFirmar,
+  listaParaFirmar,
+  enCurso,
 }: {
   detalle: DetalleApertura
-  alFirmar: (d: DetalleApertura) => void
+  listaParaFirmar: boolean
+  enCurso: boolean
 }) {
   const a = detalle.apertura
-  const [revisado, setRevisado] = useState(false)
-  const segunda = a.estado === 'en_firma'
   const como = detalle.firmaComo === 'coordinacion' ? 'coordinación' : 'administración'
-  const firmar = useMutation({
-    mutationFn: async () =>
-      exigir(
-        await api.POST('/api/v1/aperturas/{id}/firmar', {
-          params: { path: { id: a.id } },
-          body: { huella: detalle.huella },
-        }),
-      ),
-    onSuccess: (d) => {
-      setRevisado(false)
-      alFirmar(d)
-    },
-  })
   return (
-    <Tarjeta className="flex flex-col gap-3 border-marca">
-      <h2 className="flex items-center gap-2 font-medium">
-        <PenLine className="size-4" /> Firmar como {como}
-      </h2>
-      <p className="text-sm">
-        Saldo de apertura de {a.almacen}: {detalle.resumen.conExistencia} materiales con existencia
-        y {detalle.resumen.prestamosListos} préstamos vivos
-        {detalle.resumen.importe != null && (
-          <>, por {formatearMoneda(detalle.resumen.importe)}</>
-        )}{' '}
-        sin IVA.{' '}
-        {segunda
-          ? 'Con tu firma se aplica: entra al kardex, se cierra el conteo y los préstamos quedan vivos. No se deshace.'
-          : 'Con tu firma queda congelado lo que se firma; para cambiar algo habrá que retirar las firmas.'}
-      </p>
-      <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="size-4"
-          checked={revisado}
-          onChange={(e) => setRevisado(e.target.checked)}
-        />
-        Revisé el conteo, los préstamos y los costos
-      </label>
-      {firmar.error && <Aviso>{mensajeDe(firmar.error)}</Aviso>}
-      <div>
-        <Boton disabled={!revisado || firmar.isPending} onClick={() => firmar.mutate()}>
-          {segunda ? 'Firmar y aplicar' : 'Firmar'}
-        </Boton>
-      </div>
-    </Tarjeta>
+    <div className="flex flex-col gap-4">
+      <Tarjeta>
+        <h2 className="font-medium">Firmas</h2>
+        <p className="mt-1 text-sm text-tenue">
+          Firman coordinación y administración, personas distintas que no contaron. Con la primera
+          queda congelado lo que se firma; con la segunda se aplica.
+        </p>
+      </Tarjeta>
+      {enCurso && detalle.faltaParaFirmar.length > 0 && (
+        <Tarjeta>
+          <h2 className="font-medium">Falta para firmar</h2>
+          <ul className="mt-2 list-disc pl-5 text-sm">
+            {detalle.faltaParaFirmar.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </Tarjeta>
+      )}
+      {listaParaFirmar && (
+        <Aviso tipo="exito">
+          Lista para tu firma como {como}: usa «
+          {a.estado === 'en_firma' ? 'Firmar y aplicar' : 'Firmar'}» arriba.
+        </Aviso>
+      )}
+      {a.estado === 'aplicada' && <Aplicada detalle={detalle} />}
+    </div>
   )
 }
 
@@ -352,50 +445,34 @@ function Aplicada({ detalle }: { detalle: DetalleApertura }) {
 function Prestamos({
   detalle,
   editable,
+  nuevo,
+  alCerrarNuevo,
   alCambiar,
 }: {
   detalle: DetalleApertura
   editable: boolean
+  /** «Agregar un préstamo que no estaba» (en «Más acciones») abre aquí el formulario. */
+  nuevo: boolean
+  alCerrarNuevo: () => void
   alCambiar: (d: DetalleApertura) => void
 }) {
   const id = detalle.apertura.id
   const [resolviendo, setResolviendo] = useState<PrestamoApertura>()
-  const [nuevo, setNuevo] = useState(false)
-  const traer = useMutation({
-    mutationFn: async () =>
-      exigir(
-        await api.POST('/api/v1/aperturas/{id}/prestamos/traer', { params: { path: { id } } }),
-      ),
-    onSuccess: alCambiar,
-  })
   return (
     <section aria-label="Préstamos abiertos" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold">Préstamos abiertos al corte</h2>
-          <p className="text-sm text-tenue">
-            Lo prestado no está en el anaquel pero es del almacén: entra con lo contado y queda
-            apartado como préstamo vivo con su responsable.
-          </p>
-        </div>
-        {editable && (
-          <div className="flex gap-2">
-            <Boton variante="secundario" disabled={traer.isPending} onClick={() => traer.mutate()}>
-              Volver a traer del Excel
-            </Boton>
-            <Boton variante="secundario" onClick={() => setNuevo(true)}>
-              Agregar uno que no estaba
-            </Boton>
-          </div>
-        )}
+      <div>
+        <h2 className="text-lg font-semibold">Préstamos abiertos al corte</h2>
+        <p className="text-sm text-tenue">
+          Lo prestado no está en el anaquel pero es del almacén: entra con lo contado y queda
+          apartado como préstamo vivo con su responsable.
+        </p>
       </div>
-      {traer.error && <Aviso>{mensajeDe(traer.error)}</Aviso>}
-      {nuevo && (
+      {nuevo && editable && (
         <NuevoPrestamoApertura
           apertura={id}
-          alCerrar={() => setNuevo(false)}
+          alCerrar={alCerrarNuevo}
           alGuardar={(d) => {
-            setNuevo(false)
+            alCerrarNuevo()
             alCambiar(d)
           }}
         />
@@ -702,22 +779,35 @@ function NuevoPrestamoApertura({
 
 // --------------------------------------------------------------------------------- materiales
 
+/**
+ * Los materiales de la apertura. En el paso Conteo, lo contado (sin costos; primero lo que falta
+ * contar); en Revisión, los costos, que se capturan y se guardan con la barra fija del pie.
+ */
 function Materiales({
   detalle,
+  modo,
   editable,
   alCambiar,
 }: {
   detalle: DetalleApertura
+  modo: 'conteo' | 'revision'
   editable: boolean
   alCambiar: (d: DetalleApertura) => void
 }) {
   const id = detalle.apertura.id
   const [filtro, setFiltro] = useState<FiltroLineas>(
-    detalle.resumen.sinCosto > 0 ? 'sin-costo' : 'existencia',
+    modo === 'conteo'
+      ? detalle.resumen.sinContar > 0
+        ? 'sin-contar'
+        : 'todas'
+      : detalle.resumen.sinCosto > 0
+        ? 'sin-costo'
+        : 'existencia',
   )
   const [texto, setTexto] = useState('')
   const [costos, setCostos] = useState<Record<number, string>>({})
-  const conCostos = detalle.lineas.some((l) => l.costoUnitario != null) || editable
+  const conCostos =
+    modo === 'revision' && (detalle.lineas.some((l) => l.costoUnitario != null) || editable)
   const conExcel = detalle.lineas.some((l) => l.existenciaExcel != null)
   const lineas = filtrarLineas(detalle.lineas, filtro, texto)
   const cambios = Object.entries(costos)
@@ -757,14 +847,6 @@ function Materiales({
             onChange={(e) => setFiltro(e.target.value as FiltroLineas)}
           />
           <Campo etiqueta="Buscar" value={texto} onChange={(e) => setTexto(e.target.value)} />
-          {editable && (
-            <Boton
-              disabled={cambios.length === 0 || invalido || guardar.isPending}
-              onClick={() => guardar.mutate(cambios)}
-            >
-              Guardar costos {cambios.length > 0 ? cambios.length : ''}
-            </Boton>
-          )}
         </div>
       </div>
       {guardar.error && <Aviso>{mensajeDe(guardar.error)}</Aviso>}
@@ -879,6 +961,25 @@ function Materiales({
           (no tiene frente): es una referencia. El conteo es el que vale; la diferencia no se busca
           a quién cargarla.
         </p>
+      )}
+      {editable && (
+        <PieAcciones
+          etiqueta="Guardar costos"
+          resumen={
+            cambios.length > 0
+              ? `${cambios.length} costos sin guardar`
+              : detalle.resumen.sinCosto > 0
+                ? `${detalle.resumen.sinCosto} materiales con existencia sin costo`
+                : 'Todos los materiales con existencia tienen costo'
+          }
+        >
+          <Boton
+            disabled={cambios.length === 0 || invalido || guardar.isPending}
+            onClick={() => guardar.mutate(cambios)}
+          >
+            Guardar costos{cambios.length > 0 ? ` (${cambios.length})` : ''}
+          </Boton>
+        </PieAcciones>
       )}
     </section>
   )

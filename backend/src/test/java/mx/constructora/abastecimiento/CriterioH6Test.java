@@ -369,6 +369,69 @@ class CriterioH6Test extends PruebaIntegracion {
     assertThat(sesion(almacenista).get("/api/v1/reportes/contratos").estado()).isEqualTo(403);
   }
 
+  /**
+   * I5: la pestaña «Historial» de un documento la ve quien puede abrir el documento (el residente,
+   * solo los de sus contratos), con quién hizo cada cambio y sin las llaves de otras tablas.
+   */
+  @Test
+  void elHistorialDeUnDocumentoLoVeQuienVeElDocumento() {
+    ClienteHttp suya = sesion(residente);
+    long requisicion =
+        id(suya.post("/api/v1/requisiciones", requisicion(cemento, "4", lote1, true)));
+    Respuesta rechazo =
+        sesion(coordinacion)
+            .post(
+                "/api/v1/requisiciones/" + requisicion + "/rechazar",
+                "{\"nota\":\"Falta el lote 30\"}");
+    assertThat(rechazo.estado()).as(rechazo.cuerpo()).isEqualTo(200);
+
+    Respuesta historial = suya.get("/api/v1/historial/requisiciones/" + requisicion);
+    assertThat(historial.estado()).as(historial.cuerpo()).isEqualTo(200);
+    assertThat(historial.<List<String>>json("$[*].usuario"))
+        .contains("Usuario " + residente, "Usuario " + coordinacion);
+    assertThat(historial.<List<String>>json("$[*].campos[*].campo"))
+        .contains("folio", "estado", "nota_rechazo")
+        .doesNotContain("contrato_id", "almacen_id", "usuario_captura", "usuario_autoriza");
+
+    // Una requisición de otro contrato: el residente no la ve; el almacén sí.
+    long ajena =
+        id(
+            sesion(coordinacion)
+                .post(
+                    "/api/v1/requisiciones",
+                    """
+                    {"contratoId":%d,"fechaRequerida":"%s",
+                     "renglones":[{"materialId":%d,"cantidad":1,"unidadObraIds":[%d],
+                                   "paqueteId":%d,"clasificacionId":1}]}
+                    """
+                        .formatted(otroContrato, manana(), cemento, loteAjeno, paquete)));
+    assertThat(suya.get("/api/v1/historial/requisiciones/" + ajena).estado()).isEqualTo(404);
+    assertThat(sesion(almacenista).get("/api/v1/historial/requisiciones/" + ajena).estado())
+        .isEqualTo(200);
+
+    // Una recepción con flete: el almacén ve el flete en su historial; el residente no la ve.
+    ClienteHttp almacenero = sesion(almacenista);
+    long entrada =
+        id(
+            almacenero.post(
+                "/api/v1/movimientos",
+                """
+                {"tipo":"entrada","fecha":"%s","almacenId":%d,"proveedorId":%d,"flete":50,
+                 "lineas":[{"materialId":%d,"cantidad":3,"precio":200}]}
+                """
+                    .formatted(hoy(), almacen, cementera, cemento)));
+    assertThat(almacenero.post("/api/v1/movimientos/" + entrada + "/aplicar", "").estado())
+        .isEqualTo(200);
+    Respuesta delVale = almacenero.get("/api/v1/historial/movimientos/" + entrada);
+    assertThat(delVale.<List<String>>json("$[*].campos[*].campo"))
+        .contains("estado", "flete")
+        .doesNotContain("almacen_id", "proveedor_id", "idempotencia", "usuario_aplica");
+    assertThat(suya.get("/api/v1/historial/movimientos/" + entrada).estado()).isEqualTo(404);
+
+    // La carga de migración solo la ve administración.
+    assertThat(almacenero.get("/api/v1/historial/cargas/1").estado()).isEqualTo(403);
+  }
+
   // ------------------------------------------------------------------------------ Apoyo
 
   private String requisicion(long material, String cantidad, long lote, boolean enviar) {

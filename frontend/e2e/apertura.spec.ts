@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { altaCliente, altaFrente, entrar, irA } from './apoyo'
+import { altaCliente, altaFrente, entrar, irA, pestana } from './apoyo'
 
 // H8: administración abre un almacén nuevo para el corte y llega a su apertura (conteo a ciegas,
 // préstamos y materiales). El flujo completo, con almacén, coordinación y las dos firmas, lo
@@ -24,11 +24,17 @@ test('administración abre la apertura de un almacén nuevo', async ({ page }) =
   await abrir.getByLabel('Almacén').selectOption({ label: `P${n} · Almacén Frente H8 ${n}` })
   await abrir.getByRole('button', { name: 'Abrir' }).click()
 
+  // I5: la apertura va en pasos (Conteo, Revisión, Firmas) con una sola acción principal.
   await expect(page.getByRole('heading', { name: /Apertura APE-/ })).toBeVisible()
   await expect(page.getByText('Contando')).toBeVisible()
+  await pestana(page, /Conteo/)
+  await expect(page.getByRole('link', { name: /Abrir el conteo CON-/ })).toBeVisible()
+  await pestana(page, 'Revisión')
   await expect(page.getByRole('heading', { name: 'Préstamos abiertos al corte' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Materiales' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Conteo CON-/ })).toBeVisible()
+  await page.getByRole('button', { name: /Más acciones/ }).click()
+  await expect(page.getByRole('menuitem', { name: 'Cancelar apertura' })).toBeVisible()
+  await page.keyboard.press('Escape')
 
   await irA(page, 'Almacén', 'Apertura')
   await expect(page.getByRole('cell', { name: `P${n}` })).toBeVisible()

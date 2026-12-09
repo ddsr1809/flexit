@@ -4,15 +4,17 @@ import { Ban, Check, CircleSlash, Lock, PackageCheck, Pencil, Send, Truck, X } f
 import { useState } from 'react'
 import { api } from '@/api/cliente'
 import { exigir, mensajeDe } from '@/api/errores'
-import { useNombreFicha } from '@/components/navegacion/ficha'
+import { PanelPestana } from '@/components/catalogo/Ficha'
+import { usePestanaEnUrl } from '@/components/catalogo/navegacion'
+import type { OpcionDocumento } from '@/components/documento/acciones'
+import { useConfirmar, type Confirmacion } from '@/components/documento/confirmar'
+import { Documento } from '@/components/documento/Documento'
+import { HistorialDocumento } from '@/components/documento/HistorialDocumento'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
-import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar'
-import { EncabezadoPagina } from '@/components/ui/encabezado'
 import { Insignia } from '@/components/ui/insignia'
-import type { AccionMenu } from '@/components/ui/menu-acciones'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { formatearDia, hoy } from '@/features/inventario/consultas'
 import { TonoEstado } from '@/features/inventario/PantallaMovimientos'
@@ -20,31 +22,34 @@ import { formatearFecha, formatearNumero } from '@/lib/formato'
 import { numero } from '@/lib/valores'
 import { sugerirSurtido } from './calculos'
 import { Avance, Dato, EstadoPedido, EstadoRequisicion } from './Comunes'
-import { consultasAbastecimiento, type RenglonRequisicion, type Requisicion } from './consultas'
+import {
+  consultasAbastecimiento,
+  ESTADOS_REQUISICION,
+  type RenglonRequisicion,
+  type Requisicion,
+} from './consultas'
 
 type Accion = 'enviar' | 'autorizar' | 'reservar'
 type ConMotivo = 'rechazar' | 'cerrar' | 'cancelar'
+type Vista = 'renglones' | 'surtido' | 'historial'
 
-const CONFIRMAR: Record<
-  ConMotivo,
-  { titulo: string; descripcion?: string; boton: string; pregunta: string }
-> = {
+const CONFIRMAR: Record<ConMotivo, Confirmacion> = {
   rechazar: {
     titulo: 'Rechazar la requisición',
     descripcion: 'Regresa a quien la pidió para que la corrija.',
     boton: 'Regresar a quien la pidió',
-    pregunta: '¿Qué hay que corregir?',
+    motivo: '¿Qué hay que corregir?',
   },
   cerrar: {
     titulo: 'Cerrar la requisición',
     descripcion: 'Lo apartado se libera.',
     boton: 'Cerrar la requisición',
-    pregunta: '¿Por qué se cierra?',
+    motivo: '¿Por qué se cierra?',
   },
   cancelar: {
     titulo: 'Cancelar la requisición',
     boton: 'Cancelar la requisición',
-    pregunta: '¿Por qué se cancela?',
+    motivo: '¿Por qué se cancela?',
   },
 }
 
@@ -53,23 +58,24 @@ export function PantallaRequisicion({ id }: { id: number }) {
   const cliente = useQueryClient()
   const navegar = useNavigate()
   const consulta = useQuery(consultasAbastecimiento.requisicion(id))
-  const [confirmando, setConfirmando] = useState<ConMotivo>()
   const [surtiendo, setSurtiendo] = useState(false)
+  const [pestana, setPestana] = usePestanaEnUrl<Vista>(['renglones', 'surtido', 'historial'])
 
   const despues = (r: Requisicion) => {
     cliente.setQueryData(consultasAbastecimiento.requisicion(id).queryKey, r)
     void cliente.invalidateQueries({ queryKey: ['requisiciones'] })
     void cliente.invalidateQueries({ queryKey: ['faltantes'] })
     void cliente.invalidateQueries({ queryKey: ['existencias'] })
-    setConfirmando(undefined)
+    void cliente.invalidateQueries({ queryKey: ['historial', 'requisiciones', id] })
   }
   const accion = useMutation({
     mutationFn: async (que: Accion) =>
       exigir(await api.POST(`/api/v1/requisiciones/{id}/${que}`, { params: { path: { id } } })),
     onSuccess: despues,
   })
-  const conNota = useMutation({
-    mutationFn: async ({ que, texto }: { que: ConMotivo; texto: string }) =>
+  const confirmar = useConfirmar({
+    confirmaciones: CONFIRMAR,
+    ejecutar: async (que: ConMotivo, texto: string) =>
       que === 'rechazar'
         ? exigir(
             await api.POST('/api/v1/requisiciones/{id}/rechazar', {
@@ -83,17 +89,15 @@ export function PantallaRequisicion({ id }: { id: number }) {
               body: { motivo: texto },
             }),
           ),
-    onSuccess: despues,
+    alTerminar: despues,
   })
-
-  useNombreFicha(consulta.data?.folio)
 
   if (consulta.isError) return <Aviso>{mensajeDe(consulta.error)}</Aviso>
   const r = consulta.data
   if (!r) return <p className="text-tenue">Cargando…</p>
   // La acción principal es la primera que el estado permite; las demás van en «Más acciones»
   // y las que no se deshacen piden motivo.
-  const opciones: (AccionMenu & { puede: boolean })[] = [
+  const opciones: OpcionDocumento[] = [
     {
       texto: 'Autorizar y apartar',
       icono: Check,
@@ -116,8 +120,8 @@ export function PantallaRequisicion({ id }: { id: number }) {
       texto: 'Corregir',
       icono: Pencil,
       puede: r.acciones.editar,
-      alElegir: () =>
-        void navegar({ to: '/requisiciones/$id/editar', params: { id: String(r.id) } }),
+      soloMenu: true,
+      a: { to: '/requisiciones/$id/editar', params: { id: String(r.id) } },
     },
     {
       texto: 'Apartar lo que llegó',
@@ -131,216 +135,216 @@ export function PantallaRequisicion({ id }: { id: number }) {
       icono: X,
       peligro: true,
       puede: r.acciones.autorizar,
-      alElegir: () => setConfirmando('rechazar'),
+      alElegir: () => confirmar.abrir('rechazar'),
     },
     {
       texto: 'Cerrar',
       icono: CircleSlash,
       peligro: true,
       puede: r.acciones.cerrar,
-      alElegir: () => setConfirmando('cerrar'),
+      alElegir: () => confirmar.abrir('cerrar'),
     },
     {
       texto: 'Cancelar',
       icono: Ban,
       peligro: true,
       puede: r.acciones.cancelar,
-      alElegir: () => setConfirmando('cancelar'),
+      alElegir: () => confirmar.abrir('cancelar'),
     },
   ]
-  const disponibles = opciones.filter((o) => o.puede)
-  const principal = disponibles.find((o) => !o.peligro)
-  const Icono = principal?.icono
-  const pregunta = confirmando && CONFIRMAR[confirmando]
 
   return (
-    <div className="flex max-w-6xl flex-col gap-6">
-      <EncabezadoPagina
-        titulo={
-          <>
-            Requisición <span className="font-mono">{r.folio}</span>
-          </>
-        }
-        estado={
-          <>
-            <EstadoRequisicion estado={r.estado} />
-            {r.urgente && <Insignia>Urgente</Insignia>}
-          </>
-        }
-        descripcion={
-          <>
-            {r.contrato} · {r.almacen} · para el {formatearDia(r.fechaRequerida)}
-          </>
-        }
-        accion={
-          principal && (
-            <Boton disabled={accion.isPending} onClick={principal.alElegir}>
-              {Icono && <Icono aria-hidden className="size-4" />} {principal.texto}
-            </Boton>
-          )
-        }
-        acciones={disponibles.filter((o) => o !== principal)}
-        ocupado={accion.isPending || conNota.isPending}
-      />
-
-      {accion.error && <Aviso>{mensajeDe(accion.error)}</Aviso>}
-      {r.notaRechazo && r.estado === 'borrador' && (
-        <Aviso>Regresada para corregir: {r.notaRechazo}</Aviso>
-      )}
-
-      <DialogoConfirmar
-        abierto={!!confirmando}
-        alCerrar={() => {
-          setConfirmando(undefined)
-          conNota.reset()
-        }}
-        titulo={pregunta?.titulo ?? ''}
-        descripcion={pregunta?.descripcion}
-        confirmar={pregunta?.boton ?? ''}
-        motivo={pregunta && { etiqueta: pregunta.pregunta, obligatorio: true }}
-        ocupado={conNota.isPending}
-        error={conNota.error && mensajeDe(conNota.error)}
-        alConfirmar={(texto) => confirmando && conNota.mutate({ que: confirmando, texto })}
-      />
-
-      {surtiendo && (
-        <FormularioSurtido
-          requisicion={r}
-          alTerminar={(movimientoId) => {
-            void cliente.invalidateQueries({ queryKey: ['requisiciones'] })
-            void cliente.invalidateQueries({ queryKey: ['movimientos'] })
-            void navegar({ to: '/movimientos/$id', params: { id: String(movimientoId) } })
-          }}
-          alCancelar={() => setSurtiendo(false)}
-        />
-      )}
-
-      <Tarjeta>
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <Dato titulo="Pidió" valor={`${r.capturo} · ${formatearFecha(r.creado)}`} />
-          <Dato
-            titulo="Autorizó"
-            valor={
-              r.autorizo
-                ? `${r.autorizo}${r.autorizadaEn ? ` · ${formatearFecha(r.autorizadaEn)}` : ''}`
-                : undefined
-            }
+    <Documento
+      tipo="Requisición"
+      folio={r.folio}
+      estado={
+        <>
+          <EstadoRequisicion estado={r.estado} />
+          {r.urgente && <Insignia>Urgente</Insignia>}
+        </>
+      }
+      descripcion={
+        <>
+          {r.contrato} · {r.almacen} · para el {formatearDia(r.fechaRequerida)}
+        </>
+      }
+      opciones={opciones}
+      ocupado={accion.isPending || confirmar.ocupado}
+      error={accion.error}
+      etiqueta={`Requisición ${r.folio}`}
+      pestanas={[
+        { valor: 'renglones', texto: `Renglones (${r.renglones.length})` },
+        { valor: 'surtido', texto: `Surtido (${r.vales.length + r.pedidos.length})` },
+        { valor: 'historial', texto: 'Historial' },
+      ]}
+      pestana={pestana}
+      alCambiar={setPestana}
+      avisos={
+        <>
+          {r.notaRechazo && r.estado === 'borrador' && (
+            <Aviso>Regresada para corregir: {r.notaRechazo}</Aviso>
+          )}
+          {confirmar.dialogo}
+          {surtiendo && (
+            <FormularioSurtido
+              requisicion={r}
+              alTerminar={(movimientoId) => {
+                void cliente.invalidateQueries({ queryKey: ['requisiciones'] })
+                void cliente.invalidateQueries({ queryKey: ['movimientos'] })
+                void navegar({ to: '/movimientos/$id', params: { id: String(movimientoId) } })
+              }}
+              alCancelar={() => setSurtiendo(false)}
+            />
+          )}
+          <Tarjeta>
+            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              <Dato titulo="Pidió" valor={`${r.capturo} · ${formatearFecha(r.creado)}`} />
+              <Dato
+                titulo="Autorizó"
+                valor={
+                  r.autorizo
+                    ? `${r.autorizo}${r.autorizadaEn ? ` · ${formatearFecha(r.autorizadaEn)}` : ''}`
+                    : undefined
+                }
+              />
+              <Dato titulo="Cierre" valor={r.motivoCierre} />
+              <Dato titulo="Observaciones" valor={r.observaciones} />
+              <div>
+                <dt className="text-tenue">Surtido</dt>
+                <dd>
+                  <Avance valor={r.avance} />
+                </dd>
+              </div>
+            </dl>
+          </Tarjeta>
+        </>
+      }
+    >
+      {pestana === 'renglones' && <Renglones requisicion={r} />}
+      {pestana === 'surtido' && <Surtido requisicion={r} />}
+      {pestana === 'historial' && (
+        <PanelPestana>
+          <HistorialDocumento
+            entidad="requisiciones"
+            id={r.id}
+            valores={{ estado: ESTADOS_REQUISICION }}
           />
-          <Dato titulo="Cierre" valor={r.motivoCierre} />
-          <Dato titulo="Observaciones" valor={r.observaciones} />
-          <div>
-            <dt className="text-tenue">Surtido</dt>
-            <dd>
-              <Avance valor={r.avance} />
-            </dd>
-          </div>
-        </dl>
-      </Tarjeta>
+        </PanelPestana>
+      )}
+    </Documento>
+  )
+}
 
-      <Tarjeta className="p-0">
-        <Tabla
-          filas={r.renglones}
-          clave={(x) => x.id}
-          columnas={[
-            { titulo: '#', celda: (x) => x.renglon, clase: 'text-right' },
-            { titulo: 'Lote', celda: (x) => x.unidadObra, clase: 'font-mono whitespace-nowrap' },
-            {
-              titulo: 'Material',
-              celda: (x) => (
-                <span>
-                  {x.material}
-                  <span className="block text-xs text-tenue">
-                    {x.paquete} · {x.clasificacion}
-                  </span>
+function Renglones({ requisicion: r }: { requisicion: Requisicion }) {
+  return (
+    <Tarjeta className="p-0">
+      <Tabla
+        filas={r.renglones}
+        clave={(x) => x.id}
+        columnas={[
+          { titulo: '#', celda: (x) => x.renglon, clase: 'text-right' },
+          { titulo: 'Lote', celda: (x) => x.unidadObra, clase: 'font-mono whitespace-nowrap' },
+          {
+            titulo: 'Material',
+            celda: (x) => (
+              <span>
+                {x.material}
+                <span className="block text-xs text-tenue">
+                  {x.paquete} · {x.clasificacion}
                 </span>
+              </span>
+            ),
+          },
+          { titulo: 'Pedido', celda: (x) => cantidad(x.cantidad, x), clase: 'text-right' },
+          { titulo: 'Surtido', celda: (x) => cantidad(x.surtido, x), clase: 'text-right' },
+          { titulo: 'En vale', celda: (x) => cantidad(x.enVale, x), clase: 'text-right' },
+          { titulo: 'Apartado', celda: (x) => cantidad(x.reservado, x), clase: 'text-right' },
+          {
+            titulo: 'Por llegar',
+            celda: (x) => cantidad(x.porRecibir, x),
+            clase: 'text-right',
+          },
+          {
+            titulo: 'Falta comprar',
+            celda: (x) =>
+              x.faltante > 0 ? (
+                <span className="font-medium text-peligro">{cantidad(x.faltante, x)}</span>
+              ) : (
+                '—'
+              ),
+            clase: 'text-right',
+          },
+          {
+            titulo: 'Libre en almacén',
+            celda: (x) => cantidad(x.disponible, x),
+            clase: 'text-right text-tenue',
+          },
+        ]}
+      />
+    </Tarjeta>
+  )
+}
+
+/** Los vales que la surten y los pedidos a proveedor que cubren lo que falta. */
+function Surtido({ requisicion: r }: { requisicion: Requisicion }) {
+  return (
+    <div className="grid gap-6 md:grid-cols-2">
+      <Tarjeta className="p-0">
+        <h2 className="px-4 pt-4 font-medium">Vales</h2>
+        <Tabla
+          filas={r.vales}
+          clave={(v) => v.id}
+          vacio="Todavía no se surte."
+          columnas={[
+            {
+              titulo: 'Folio',
+              celda: (v) => (
+                <Link
+                  to="/movimientos/$id"
+                  params={{ id: String(v.id) }}
+                  className="font-mono text-marca hover:underline"
+                >
+                  {v.folio}
+                </Link>
               ),
             },
-            { titulo: 'Pedido', celda: (x) => cantidad(x.cantidad, x), clase: 'text-right' },
-            { titulo: 'Surtido', celda: (x) => cantidad(x.surtido, x), clase: 'text-right' },
-            { titulo: 'En vale', celda: (x) => cantidad(x.enVale, x), clase: 'text-right' },
-            { titulo: 'Apartado', celda: (x) => cantidad(x.reservado, x), clase: 'text-right' },
-            {
-              titulo: 'Por llegar',
-              celda: (x) => cantidad(x.porRecibir, x),
-              clase: 'text-right',
-            },
-            {
-              titulo: 'Falta comprar',
-              celda: (x) =>
-                x.faltante > 0 ? (
-                  <span className="font-medium text-peligro">{cantidad(x.faltante, x)}</span>
-                ) : (
-                  '—'
-                ),
-              clase: 'text-right',
-            },
-            {
-              titulo: 'Libre en almacén',
-              celda: (x) => cantidad(x.disponible, x),
-              clase: 'text-right text-tenue',
-            },
+            { titulo: 'Fecha', celda: (v) => formatearDia(v.fecha) },
+            { titulo: 'Renglones', celda: (v) => v.renglones, clase: 'text-right' },
+            { titulo: 'Estado', celda: (v) => <TonoEstado estado={v.estado} /> },
           ]}
         />
       </Tarjeta>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <Tarjeta className="p-0">
-          <h2 className="px-4 pt-4 font-medium">Vales</h2>
-          <Tabla
-            filas={r.vales}
-            clave={(v) => v.id}
-            vacio="Todavía no se surte."
-            columnas={[
-              {
-                titulo: 'Folio',
-                celda: (v) => (
-                  <Link
-                    to="/movimientos/$id"
-                    params={{ id: String(v.id) }}
-                    className="font-mono text-marca hover:underline"
-                  >
-                    {v.folio}
-                  </Link>
-                ),
-              },
-              { titulo: 'Fecha', celda: (v) => formatearDia(v.fecha) },
-              { titulo: 'Renglones', celda: (v) => v.renglones, clase: 'text-right' },
-              { titulo: 'Estado', celda: (v) => <TonoEstado estado={v.estado} /> },
-            ]}
-          />
-        </Tarjeta>
-        <Tarjeta className="p-0">
-          <h2 className="flex items-center gap-2 px-4 pt-4 font-medium">
-            <Truck className="size-4" /> Pedidos a proveedor
-          </h2>
-          <Tabla
-            filas={r.pedidos}
-            clave={(p) => p.id}
-            vacio="No se ha pedido nada para esta requisición."
-            columnas={[
-              {
-                titulo: 'Folio',
-                celda: (p) => (
-                  <Link
-                    to="/pedidos/$id"
-                    params={{ id: String(p.id) }}
-                    className="font-mono text-marca hover:underline"
-                  >
-                    {p.folio}
-                  </Link>
-                ),
-              },
-              { titulo: 'Cubre', celda: (p) => formatearNumero(p.cantidad), clase: 'text-right' },
-              {
-                titulo: 'Recibido',
-                celda: (p) => formatearNumero(p.recibido),
-                clase: 'text-right',
-              },
-              { titulo: 'Estado', celda: (p) => <EstadoPedido estado={p.estado} /> },
-            ]}
-          />
-        </Tarjeta>
-      </div>
+      <Tarjeta className="p-0">
+        <h2 className="flex items-center gap-2 px-4 pt-4 font-medium">
+          <Truck className="size-4" /> Pedidos a proveedor
+        </h2>
+        <Tabla
+          filas={r.pedidos}
+          clave={(p) => p.id}
+          vacio="No se ha pedido nada para esta requisición."
+          columnas={[
+            {
+              titulo: 'Folio',
+              celda: (p) => (
+                <Link
+                  to="/pedidos/$id"
+                  params={{ id: String(p.id) }}
+                  className="font-mono text-marca hover:underline"
+                >
+                  {p.folio}
+                </Link>
+              ),
+            },
+            { titulo: 'Cubre', celda: (p) => formatearNumero(p.cantidad), clase: 'text-right' },
+            {
+              titulo: 'Recibido',
+              celda: (p) => formatearNumero(p.recibido),
+              clase: 'text-right',
+            },
+            { titulo: 'Estado', celda: (p) => <EstadoPedido estado={p.estado} /> },
+          ]}
+        />
+      </Tarjeta>
     </div>
   )
 }
