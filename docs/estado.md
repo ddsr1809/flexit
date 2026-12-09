@@ -664,11 +664,6 @@ buscar (`/…`, solo filtros y tabla, con los filtros en la dirección), alta (`
   se escribió no llegaba a Maven Central): `AltaDeEmpleadosTest`, `EdicionDeUsuariosTest`,
   `HistorialTest`, `ModularidadTest`; `frontend/openapi.json` se escribió a mano con la forma de
   springdoc (si CI marca diferencia, `make test-back` y `make api`); los e2e contra la app completa.
-- **Primera corrida en CI (9 dic):** la imagen se construyó, la app arrancó con las 13 migraciones
-  y los e2e pasaron 29 de 31. Las dos fallas eran de la prueba, no de la app: en proveedores el
-  enlace «Alta de proveedor» está también en el panel del menú (se toma el de la pantalla), y en
-  catálogos de obra el RFC fijo chocaba entre escritorio y teléfono porque el RFC no se repite en la
-  empresa (ahora cada corrida usa uno propio).
 - El JS inicial sube 2 kB comprimidos (172.7 → 174.7 kB) por las rutas nuevas; las pantallas se
   descargan al abrirlas.
 - En desarrollo, las rutas cuyo componente envuelve a una pantalla perezosa (`RutaKardex`,

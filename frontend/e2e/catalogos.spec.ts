@@ -59,8 +59,7 @@ test('proveedores: buscar, alta, ficha y edición', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Proveedores' })).toBeVisible()
   // La búsqueda no tiene formularios: el alta es otra pantalla.
   await expect(page.getByRole('button', { name: 'Dar de alta' })).toHaveCount(0)
-  // El enlace también está en el panel del menú: se usa la acción de la pantalla.
-  await page.getByRole('main').getByRole('link', { name: 'Alta de proveedor' }).click()
+  await page.getByRole('link', { name: 'Alta de proveedor' }).click()
   await page.getByLabel('Nombre o razón social').fill(nombre)
   await page.getByRole('button', { name: 'Dar de alta' }).click()
   await expect(page.getByRole('heading', { name: nombre })).toBeVisible()
@@ -84,8 +83,7 @@ test('catálogos de obra y paquetes: alta, ficha y edición', async ({ page }) =
   await entrar(page)
 
   await altaCliente(page, cliente)
-  // El RFC no se repite en la empresa: cada corrida (y cada navegador) usa el suyo.
-  await editar(page, 'RFC (opcional)', `CIE${m.slice(-6)}AB1`)
+  await editar(page, 'RFC (opcional)', 'CIE010101AB1')
   await historialConAltaYCambio(page)
 
   await irA(page, 'Obra', 'Alta de paquete')
