@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Ban, Check, Lock, PackageCheck, Pencil, Send, Truck, X } from 'lucide-react'
+import { Ban, Check, CircleSlash, Lock, PackageCheck, Pencil, Send, Truck, X } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '@/api/cliente'
 import { exigir, mensajeDe } from '@/api/errores'
@@ -8,7 +8,10 @@ import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
 import { Boton } from '@/components/ui/boton'
 import { Campo } from '@/components/ui/campo'
+import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar'
+import { EncabezadoPagina } from '@/components/ui/encabezado'
 import { Insignia } from '@/components/ui/insignia'
+import type { AccionMenu } from '@/components/ui/menu-acciones'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { formatearDia, hoy } from '@/features/inventario/consultas'
 import { TonoEstado } from '@/features/inventario/PantallaMovimientos'
@@ -19,12 +22,29 @@ import { Avance, Dato, EstadoPedido, EstadoRequisicion } from './Comunes'
 import { consultasAbastecimiento, type RenglonRequisicion, type Requisicion } from './consultas'
 
 type Accion = 'enviar' | 'autorizar' | 'reservar'
-type ConTexto = { que: 'rechazar' | 'cerrar' | 'cancelar'; texto: string }
+type ConMotivo = 'rechazar' | 'cerrar' | 'cancelar'
 
-const PREGUNTA: Record<ConTexto['que'], string> = {
-  rechazar: '¿Qué hay que corregir?',
-  cerrar: '¿Por qué se cierra? Lo apartado se libera.',
-  cancelar: '¿Por qué se cancela?',
+const CONFIRMAR: Record<
+  ConMotivo,
+  { titulo: string; descripcion?: string; boton: string; pregunta: string }
+> = {
+  rechazar: {
+    titulo: 'Rechazar la requisición',
+    descripcion: 'Regresa a quien la pidió para que la corrija.',
+    boton: 'Regresar a quien la pidió',
+    pregunta: '¿Qué hay que corregir?',
+  },
+  cerrar: {
+    titulo: 'Cerrar la requisición',
+    descripcion: 'Lo apartado se libera.',
+    boton: 'Cerrar la requisición',
+    pregunta: '¿Por qué se cierra?',
+  },
+  cancelar: {
+    titulo: 'Cancelar la requisición',
+    boton: 'Cancelar la requisición',
+    pregunta: '¿Por qué se cancela?',
+  },
 }
 
 /** Una requisición con el avance de cada renglón, sus vales y sus pedidos. */
@@ -32,7 +52,7 @@ export function PantallaRequisicion({ id }: { id: number }) {
   const cliente = useQueryClient()
   const navegar = useNavigate()
   const consulta = useQuery(consultasAbastecimiento.requisicion(id))
-  const [conTexto, setConTexto] = useState<ConTexto>()
+  const [confirmando, setConfirmando] = useState<ConMotivo>()
   const [surtiendo, setSurtiendo] = useState(false)
 
   const despues = (r: Requisicion) => {
@@ -40,7 +60,7 @@ export function PantallaRequisicion({ id }: { id: number }) {
     void cliente.invalidateQueries({ queryKey: ['requisiciones'] })
     void cliente.invalidateQueries({ queryKey: ['faltantes'] })
     void cliente.invalidateQueries({ queryKey: ['existencias'] })
-    setConTexto(undefined)
+    setConfirmando(undefined)
   }
   const accion = useMutation({
     mutationFn: async (que: Accion) =>
@@ -48,7 +68,7 @@ export function PantallaRequisicion({ id }: { id: number }) {
     onSuccess: despues,
   })
   const conNota = useMutation({
-    mutationFn: async ({ que, texto }: ConTexto) =>
+    mutationFn: async ({ que, texto }: { que: ConMotivo; texto: string }) =>
       que === 'rechazar'
         ? exigir(
             await api.POST('/api/v1/requisiciones/{id}/rechazar', {
@@ -68,117 +88,122 @@ export function PantallaRequisicion({ id }: { id: number }) {
   if (consulta.isError) return <Aviso>{mensajeDe(consulta.error)}</Aviso>
   const r = consulta.data
   if (!r) return <p className="text-tenue">Cargando…</p>
-  const ocupado = accion.isPending || conNota.isPending
-  const error = accion.error ?? conNota.error
+  // La acción principal es la primera que el estado permite; las demás van en «Más acciones»
+  // y las que no se deshacen piden motivo.
+  const opciones: (AccionMenu & { puede: boolean })[] = [
+    {
+      texto: 'Autorizar y apartar',
+      icono: Check,
+      puede: r.acciones.autorizar,
+      alElegir: () => accion.mutate('autorizar'),
+    },
+    {
+      texto: 'Enviar a autorizar',
+      icono: Send,
+      puede: r.acciones.enviar,
+      alElegir: () => accion.mutate('enviar'),
+    },
+    {
+      texto: 'Surtir (vale)',
+      icono: PackageCheck,
+      puede: r.acciones.surtir,
+      alElegir: () => setSurtiendo(true),
+    },
+    {
+      texto: 'Corregir',
+      icono: Pencil,
+      puede: r.acciones.editar,
+      alElegir: () =>
+        void navegar({ to: '/requisiciones/$id/editar', params: { id: String(r.id) } }),
+    },
+    {
+      texto: 'Apartar lo que llegó',
+      icono: Lock,
+      puede: r.acciones.reservar,
+      ayuda: 'Aparta lo que ya hay libre en el almacén para los renglones pendientes',
+      alElegir: () => accion.mutate('reservar'),
+    },
+    {
+      texto: 'Rechazar',
+      icono: X,
+      peligro: true,
+      puede: r.acciones.autorizar,
+      alElegir: () => setConfirmando('rechazar'),
+    },
+    {
+      texto: 'Cerrar',
+      icono: CircleSlash,
+      peligro: true,
+      puede: r.acciones.cerrar,
+      alElegir: () => setConfirmando('cerrar'),
+    },
+    {
+      texto: 'Cancelar',
+      icono: Ban,
+      peligro: true,
+      puede: r.acciones.cancelar,
+      alElegir: () => setConfirmando('cancelar'),
+    },
+  ]
+  const disponibles = opciones.filter((o) => o.puede)
+  const principal = disponibles.find((o) => !o.peligro)
+  const Icono = principal?.icono
+  const pregunta = confirmando && CONFIRMAR[confirmando]
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link to="/requisiciones" className="text-sm text-marca hover:underline">
-            ← Requisiciones
-          </Link>
-          <h1 className="text-2xl font-semibold">
+      <EncabezadoPagina
+        migas={[
+          { texto: 'Compras' },
+          { texto: 'Requisiciones', to: '/requisiciones' },
+          { texto: r.folio },
+        ]}
+        titulo={
+          <>
             Requisición <span className="font-mono">{r.folio}</span>
-          </h1>
-          <p className="flex flex-wrap items-center gap-2 text-tenue">
-            <EstadoRequisicion estado={r.estado} /> {r.contrato} · {r.almacen} · para el{' '}
-            {formatearDia(r.fechaRequerida)}
+          </>
+        }
+        estado={
+          <>
+            <EstadoRequisicion estado={r.estado} />
             {r.urgente && <Insignia>Urgente</Insignia>}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {r.acciones.editar && (
-            <Boton
-              variante="secundario"
-              onClick={() =>
-                navegar({ to: '/requisiciones/$id/editar', params: { id: String(r.id) } })
-              }
-            >
-              <Pencil className="size-4" /> Corregir
+          </>
+        }
+        descripcion={
+          <>
+            {r.contrato} · {r.almacen} · para el {formatearDia(r.fechaRequerida)}
+          </>
+        }
+        accion={
+          principal && (
+            <Boton disabled={accion.isPending} onClick={principal.alElegir}>
+              {Icono && <Icono aria-hidden className="size-4" />} {principal.texto}
             </Boton>
-          )}
-          {r.acciones.enviar && (
-            <Boton disabled={ocupado} onClick={() => accion.mutate('enviar')}>
-              <Send className="size-4" /> Enviar a autorizar
-            </Boton>
-          )}
-          {r.acciones.autorizar && (
-            <>
-              <Boton disabled={ocupado} onClick={() => accion.mutate('autorizar')}>
-                <Check className="size-4" /> Autorizar y apartar
-              </Boton>
-              <Boton
-                variante="secundario"
-                disabled={ocupado}
-                onClick={() => setConTexto({ que: 'rechazar', texto: '' })}
-              >
-                <X className="size-4" /> Rechazar
-              </Boton>
-            </>
-          )}
-          {r.acciones.surtir && (
-            <Boton disabled={ocupado} onClick={() => setSurtiendo(true)}>
-              <PackageCheck className="size-4" /> Surtir (vale)
-            </Boton>
-          )}
-          {r.acciones.reservar && (
-            <Boton
-              variante="secundario"
-              disabled={ocupado}
-              title="Aparta lo que ya hay libre en el almacén para los renglones pendientes"
-              onClick={() => accion.mutate('reservar')}
-            >
-              <Lock className="size-4" /> Apartar lo que llegó
-            </Boton>
-          )}
-          {r.acciones.cerrar && (
-            <Boton
-              variante="fantasma"
-              disabled={ocupado}
-              onClick={() => setConTexto({ que: 'cerrar', texto: '' })}
-            >
-              Cerrar
-            </Boton>
-          )}
-          {r.acciones.cancelar && (
-            <Boton
-              variante="fantasma"
-              disabled={ocupado}
-              onClick={() => setConTexto({ que: 'cancelar', texto: '' })}
-            >
-              <Ban className="size-4" /> Cancelar
-            </Boton>
-          )}
-        </div>
-      </header>
+          )
+        }
+        acciones={disponibles.filter((o) => o !== principal)}
+        ocupado={accion.isPending || conNota.isPending}
+      />
 
-      {error && <Aviso>{mensajeDe(error)}</Aviso>}
+      {accion.error && <Aviso>{mensajeDe(accion.error)}</Aviso>}
       {r.notaRechazo && r.estado === 'borrador' && (
         <Aviso>Regresada para corregir: {r.notaRechazo}</Aviso>
       )}
 
-      {conTexto && (
-        <Tarjeta className="flex flex-col gap-3 md:flex-row md:items-end">
-          <div className="flex-1">
-            <Campo
-              etiqueta={PREGUNTA[conTexto.que]}
-              autoFocus
-              value={conTexto.texto}
-              onChange={(e) => setConTexto({ ...conTexto, texto: e.target.value })}
-            />
-          </div>
-          <Boton
-            disabled={!conTexto.texto.trim() || ocupado}
-            onClick={() => conNota.mutate(conTexto)}
-          >
-            {conTexto.que === 'rechazar' ? 'Regresar a quien la pidió' : 'Confirmar'}
-          </Boton>
-          <Boton variante="fantasma" onClick={() => setConTexto(undefined)}>
-            No
-          </Boton>
-        </Tarjeta>
-      )}
+      <DialogoConfirmar
+        abierto={!!confirmando}
+        alCerrar={() => {
+          setConfirmando(undefined)
+          conNota.reset()
+        }}
+        titulo={pregunta?.titulo ?? ''}
+        descripcion={pregunta?.descripcion}
+        confirmar={pregunta?.boton ?? ''}
+        motivo={pregunta && { etiqueta: pregunta.pregunta, obligatorio: true }}
+        ocupado={conNota.isPending}
+        error={conNota.error && mensajeDe(conNota.error)}
+        alConfirmar={(texto) => confirmando && conNota.mutate({ que: confirmando, texto })}
+      />
 
       {surtiendo && (
         <FormularioSurtido

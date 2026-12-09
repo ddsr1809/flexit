@@ -13,12 +13,18 @@ RUN npm run gen:api && npm run build
 # ---------- 2. Backend ----------
 FROM maven:3.9-eclipse-temurin-25 AS backend
 WORKDIR /src/backend
+# Las dependencias van en una capa de la imagen, no en un --mount=type=cache: la caché de GitHub
+# (type=gha) guarda capas pero no los montajes de caché, y sin esto cada build en CI bajaba todo
+# de Maven Central y Central respondía 429. Mientras el pom no cambie, la capa sale de la caché y
+# el empaquetado casi no sale a la red.
+ENV MAVEN_REPO=/src/m2
 COPY backend/pom.xml ./
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
+COPY backend/.mvn/maven.config ./.mvn/maven.config
+RUN mvn -B -q -Dmaven.repo.local=${MAVEN_REPO} dependency:go-offline
 COPY backend/src ./src
 COPY --from=frontend /src/frontend/dist /src/frontend/dist
 # Las pruebas ya corrieron en CI contra PostgreSQL real; aquí solo se empaqueta.
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests -Djacoco.skip=true \
+RUN mvn -B -q -Dmaven.repo.local=${MAVEN_REPO} package -DskipTests -Djacoco.skip=true \
  && java -Djarmode=tools -jar target/constructora.jar extract --layers --launcher --destination /extraido
 
 # ---------- 3. Ejecución ----------

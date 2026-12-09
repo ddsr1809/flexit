@@ -1,7 +1,7 @@
-import { useId, type TextareaHTMLAttributes } from 'react'
+import { useId, type ComponentProps } from 'react'
 import { cn } from '@/lib/clases'
 
-type Props = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+type Props = ComponentProps<'textarea'> & {
   etiqueta: string
   error?: string
   ayuda?: string

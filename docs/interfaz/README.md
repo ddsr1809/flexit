@@ -11,6 +11,21 @@ decide y lo que usa el código.
 | `maqueta/index.html` | Maqueta navegable: marco, buscar empleados, alta, ficha y requisición por estado | Lista para probar (issue 101); también en https://claude.ai/artifact/1KuijnxdCRaR73nCo8nnwM |
 | `prueba-maqueta.md` | Guion de la prueba con almacenista, residente y administración | Por hacer las sesiones (issue 101) |
 
+## Piezas de interfaz (I2)
+
+En `frontend/src/components/ui/`. Se ven todas con sus estados en `/muestrario` (solo en
+desarrollo, con `make front`, sin iniciar sesión).
+
+| Pieza | Para qué | Primera pantalla que la usa |
+| --- | --- | --- |
+| `EncabezadoPagina` | Migas, título, estado, «Más acciones» y la acción principal | Requisición, Requisiciones, Nueva requisición, Reportes |
+| `MenuAcciones` | «Más acciones ▾» con teclado; las peligrosas al final | Requisición |
+| `Pestanas` | Pestañas con teclado; la ruta guarda la pestaña en `?vista=` | Reportes |
+| `DialogoConfirmar` | Confirmar lo que no se deshace, con motivo opcional u obligatorio | Requisición (rechazar, cerrar, cancelar) |
+| `BarraFiltros` | Filtros de una búsqueda con «Quitar filtros» | Requisiciones |
+| `PieAcciones` | Barra fija al pie de una captura larga | Nueva requisición |
+| `Cajon` | Panel lateral; en I3 también el menú en tablet | Reportar un problema |
+
 ## Hitos
 
 | Hito | Qué entrega | Issues |
@@ -30,3 +45,6 @@ decide y lo que usa el código.
 3. Las acciones dependen del estado y del permiso que ya decide el backend (`acciones` de cada
    documento); la interfaz no muestra botones apagados.
 4. La interfaz no cambia consultas, validaciones ni permisos.
+5. Con las piezas de I2: `EncabezadoPagina` arriba, `BarraFiltros` en las búsquedas, `PieAcciones`
+   en las capturas largas y `DialogoConfirmar` para lo peligroso. Los diálogos y cajones se abren
+   desde el estado de la pantalla; el foco regresa solo.

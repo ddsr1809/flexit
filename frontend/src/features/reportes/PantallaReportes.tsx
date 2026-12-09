@@ -5,12 +5,13 @@ import { mensajeDe } from '@/api/errores'
 import { Tabla } from '@/components/Tabla'
 import { Aviso } from '@/components/ui/aviso'
 import { Campo } from '@/components/ui/campo'
+import { EncabezadoPagina } from '@/components/ui/encabezado'
 import { Insignia } from '@/components/ui/insignia'
+import { Pestanas, type Pestana } from '@/components/ui/pestanas'
 import { Seleccion } from '@/components/ui/seleccion'
 import { Tarjeta } from '@/components/ui/tarjeta'
 import { Avance, DescargaExcel, Semaforo } from '@/features/abastecimiento/Comunes'
 import { consultasInventario, formatearDia } from '@/features/inventario/consultas'
-import { cn } from '@/lib/clases'
 import { formatearMoneda, formatearNumero } from '@/lib/formato'
 import { PERMISOS, puedeAlguno, useSesion } from '@/sesion/sesion'
 import {
@@ -21,14 +22,14 @@ import {
   type FiltroCosto,
 } from './consultas'
 
-type Pestana = 'contratos' | 'agrupado' | 'avisos' | 'surtido' | 'inventario'
+export type VistaReporte = 'contratos' | 'agrupado' | 'avisos' | 'surtido' | 'inventario'
 
-const PESTANAS: { clave: Pestana; texto: string }[] = [
-  { clave: 'contratos', texto: 'Por contrato' },
-  { clave: 'agrupado', texto: 'Costo agrupado' },
-  { clave: 'avisos', texto: 'Avisos de presupuesto' },
-  { clave: 'surtido', texto: 'Requisición vs surtido' },
-  { clave: 'inventario', texto: 'Valor del inventario' },
+const PESTANAS: Pestana<VistaReporte>[] = [
+  { valor: 'contratos', texto: 'Por contrato' },
+  { valor: 'agrupado', texto: 'Costo agrupado' },
+  { valor: 'avisos', texto: 'Avisos de presupuesto' },
+  { valor: 'surtido', texto: 'Requisición vs surtido' },
+  { valor: 'inventario', texto: 'Valor del inventario' },
 ]
 
 /**
@@ -36,47 +37,42 @@ const PESTANAS: { clave: Pestana; texto: string }[] = [
  * y destajo por contrato, lote, paquete y razón, el presupuesto con sus avisos, lo pedido contra
  * lo surtido y el valor del inventario. Todos se descargan en Excel.
  */
-export function PantallaReportes() {
+export function PantallaReportes({
+  vista,
+  alCambiarVista,
+}: {
+  /** La pestaña que pide la dirección (`?vista=`); sin ella o sin permiso, la primera. */
+  vista?: VistaReporte
+  alCambiarVista: (vista: VistaReporte) => void
+}) {
   const sesion = useSesion()
   const veCostos = puedeAlguno(sesion, PERMISOS.costoVerPropio, PERMISOS.costoVerTodo)
   const veInventario = puedeAlguno(sesion, PERMISOS.costoVerTodo, PERMISOS.precioVer)
   const disponibles = PESTANAS.filter((p) =>
-    p.clave === 'inventario' ? veInventario : p.clave === 'surtido' ? true : veCostos,
+    p.valor === 'inventario' ? veInventario : p.valor === 'surtido' ? true : veCostos,
   )
-  const [pestana, setPestana] = useState<Pestana>(disponibles[0]?.clave ?? 'surtido')
+  const pestana =
+    disponibles.find((p) => p.valor === vista)?.valor ?? disponibles[0]?.valor ?? 'surtido'
 
   return (
     <div className="flex max-w-7xl flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Reportes</h1>
-        <p className="text-tenue">
-          El costo suma el histórico migrado del Excel y lo que ya se captura en el sistema; cada
-          reporte se descarga en Excel.
-        </p>
-      </header>
-      <nav className="flex flex-wrap gap-1 border-b border-borde" aria-label="Reportes">
-        {disponibles.map((p) => (
-          <button
-            key={p.clave}
-            type="button"
-            aria-current={pestana === p.clave ? 'page' : undefined}
-            onClick={() => setPestana(p.clave)}
-            className={cn(
-              'min-h-11 border-b-2 px-4 text-sm font-medium',
-              pestana === p.clave
-                ? 'border-marca text-marca'
-                : 'border-transparent text-tenue hover:text-texto',
-            )}
-          >
-            {p.texto}
-          </button>
-        ))}
-      </nav>
-      {pestana === 'contratos' && <PorContrato />}
-      {pestana === 'agrupado' && <Agrupado />}
-      {pestana === 'avisos' && <Avisos />}
-      {pestana === 'surtido' && <Surtido />}
-      {pestana === 'inventario' && <Inventario />}
+      <EncabezadoPagina
+        migas={[{ texto: 'Reportes' }]}
+        titulo="Reportes"
+        descripcion="El costo suma el histórico migrado del Excel y lo que ya se captura en el sistema; cada reporte se descarga en Excel."
+      />
+      <Pestanas
+        etiqueta="Reportes"
+        pestanas={disponibles}
+        valor={pestana}
+        alCambiar={alCambiarVista}
+      >
+        {pestana === 'contratos' && <PorContrato />}
+        {pestana === 'agrupado' && <Agrupado />}
+        {pestana === 'avisos' && <Avisos />}
+        {pestana === 'surtido' && <Surtido />}
+        {pestana === 'inventario' && <Inventario />}
+      </Pestanas>
     </div>
   )
 }
